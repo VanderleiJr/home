@@ -4,6 +4,15 @@ O que muda no site a cada versão. A numeração segue o [SemVer](https://semver
 patch (0.2.1) = correções; minor (0.3.0) = projeto novo ou funcionalidade grande; major = mudança que quebra algo
 (URLs, dados salvos no navegador). A série 0.x é o site em desenvolvimento, ainda não divulgado; a 1.0.0 será o lançamento.
 
+## 0.4.0 — 2026-12-01
+
+### Novo
+
+- **d&d.exe — Guia do Mestre**: além do Livro do Jogador, o seu PDF do Guia do Mestre (2014) pode ser carregado junto.
+  Ele acrescenta duas subclasses (Clérigo: Domínio da Morte; Paladino: Quebrador de Juramento) e 15 dádivas épicas novas,
+  adaptadas às regras de 2024: subclasse a partir do 3º nível (o nível original aparece ao lado), e nas dádivas que
+  existem nos dois livros vale a versão de 2024. As opções do Guia aparecem com a etiqueta 📕 Guia do Mestre.
+
 ## 0.3.0 — 2026-11-22
 
 ### Novo
