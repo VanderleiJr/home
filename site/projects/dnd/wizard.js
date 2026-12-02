@@ -2075,6 +2075,144 @@ const Wizard = (() => {
     );
   }
 
+  // ---------- Controles do jogo ----------
+
+  // Toda mudança de jogo passa por aqui: função pura do rules.js → salva → redesenha.
+  const play = (fn) => update(() => (c.play = fn(c.play)));
+
+  /*
+    Valor digitado para dano/cura. Fica numa variável porque o redesenho
+    recria o <input>: sem isso o número sumiria a cada clique.
+  */
+  let amount = "";
+
+  /*
+    Caixinhas de uso (espaços, testes, recursos): marcar a k-ésima gasta
+    k; desmarcar volta para k − 1. Assim elas enchem sempre em ordem.
+  */
+  function pips(id, labelText, total, used, onChange) {
+    return el(
+      "span",
+      { className: "w-pips", role: "group", "aria-label": labelText },
+      Array.from({ length: total }, (_, k) =>
+        el("input", {
+          type: "checkbox",
+          id: `${id}-${k + 1}`,
+          checked: k < used,
+          title: `${labelText} ${k + 1}`,
+          "aria-label": `${labelText} ${k + 1}`,
+          onchange: (e) => onChange(e.target.checked ? k + 1 : k),
+        }),
+      ),
+    );
+  }
+
+  // Vida: PV atual/máximo, temporários, dados de vida e testes contra a morte.
+  function playHp(d) {
+    const max = d.hp || 0;
+    const p = c.play;
+    const hp = R.currentHp(p, max);
+    const dead = p.death.fail >= 3;
+    const button = (id, text, fn) =>
+      el(
+        "button",
+        {
+          type: "button",
+          className: "btn",
+          id,
+          disabled: !max,
+          onclick: () => {
+            const n = amount;
+            amount = "";
+            play((x) => fn(x, n));
+          },
+        },
+        text,
+      );
+    return box(
+      t("p.life"),
+      el(
+        "p",
+        { className: "w-hp" + (hp === 0 && max ? " is-down" : "") },
+        el("strong", {}, `${hp} / ${max || "—"}`),
+        ` ${t("hpShort")}`,
+        p.temp ? el("span", {}, ` ${t("p.tempHp", { n: p.temp })}`) : null,
+      ),
+      el(
+        "p",
+        { className: "w-row" },
+        el(
+          "label",
+          { className: "visually-hidden", htmlFor: "hp-amount" },
+          t("p.amount"),
+        ),
+        el("input", {
+          type: "number",
+          id: "hp-amount",
+          className: "w-num",
+          min: 0,
+          inputMode: "numeric",
+          value: amount,
+          placeholder: "0",
+          oninput: (e) => (amount = e.target.value),
+        }),
+        button("hp-damage", t("p.damage"), (x, n) => R.takeDamage(x, n, max)),
+        button("hp-heal", t("p.heal"), (x, n) => R.heal(x, n, max)),
+        button("hp-temp", t("p.temp"), (x, n) => R.setTemp(x, n)),
+      ),
+      d.cls
+        ? el(
+            "p",
+            { className: "w-row" },
+            t("p.hitDice", {
+              die: `d${d.cls.hitDie}`,
+              n: c.level - p.hitDiceUsed,
+              total: c.level,
+            }),
+            " ",
+            button("hp-hitdie", t("p.spendHitDie"), (x, n) =>
+              R.spendHitDie(x, n, c.level, max),
+            ),
+          )
+        : null,
+      d.cls ? el("p", { className: "w-hint" }, t("p.hitDieHint")) : null,
+      // Os testes contra a morte só aparecem com 0 PV.
+      hp === 0 && max
+        ? el(
+            "div",
+            { className: "w-death" },
+            el(
+              "p",
+              {},
+              t("p.deathOk"),
+              " ",
+              pips("death-ok", t("p.deathOk"), 3, p.death.ok, (n) =>
+                play((x) => ({ ...x, death: { ...x.death, ok: n } })),
+              ),
+            ),
+            el(
+              "p",
+              {},
+              t("p.deathFail"),
+              " ",
+              pips("death-fail", t("p.deathFail"), 3, p.death.fail, (n) =>
+                play((x) => ({ ...x, death: { ...x.death, fail: n } })),
+              ),
+            ),
+            el(
+              "p",
+              { className: dead ? "w-warn" : "w-hint", role: "status" },
+              dead
+                ? t("p.dead")
+                : p.death.ok >= 3
+                  ? t("p.stable")
+                  : t("p.dying"),
+            ),
+          )
+        : null,
+    );
+  }
+
   function stepSheet(d) {
     return [
       d.pending.length
@@ -2088,6 +2226,7 @@ const Wizard = (() => {
         "article",
         { className: "sheet" },
         sheetHead(d),
+        el("div", { className: "sheet-cols" }, playHp(d)),
         sheetAbilities(d),
         el(
           "div",

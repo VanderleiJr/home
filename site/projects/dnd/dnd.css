@@ -531,6 +531,37 @@
   columns: 2 140px;
 }
 
+/* ---------- Controles do jogo ---------- */
+
+.w-hp {
+  margin: 0 0 4px;
+}
+
+.w-hp strong {
+  font-size: 1.6rem;
+}
+
+/* 0 PV em vermelho: o estado mais importante da mesa salta aos olhos. */
+.w-hp.is-down strong {
+  color: #a00;
+}
+
+.w-num {
+  width: 5em;
+}
+
+/* Caixinhas de uso: marcadas = gastas. */
+.w-pips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  vertical-align: middle;
+}
+
+.w-death p {
+  margin: 2px 0;
+}
+
 /* Listas com ⓘ: sem marcador, uma linha por item. */
 .sheet-box .sheet-list {
   padding: 0;

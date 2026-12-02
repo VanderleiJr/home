@@ -417,6 +417,112 @@
     return result;
   }
 
+  // ---------- Jogo (aba Ficha) ----------
+
+  /*
+    O estado do jogo guarda o que foi gasto (dano, dados de vida, usos),
+    nunca o que sobra: o máximo vem da ficha. Cada função recebe o
+    estado e devolve um NOVO objeto (não altera o de entrada), o que
+    deixa as contas fáceis de testar no Node.
+  */
+  const whole = (n) => Math.max(0, Math.floor(Number(n) || 0));
+  const currentHp = (play, maxHp) => Math.max(0, maxHp - play.damage);
+
+  /*
+    Dano: os PV temporários absorvem primeiro. Já caído (0 PV), cada
+    golpe é uma falha no teste contra a morte. Dano maciço: o que sobra
+    depois de zerar os PV, se chegar ao máximo, mata na hora.
+  */
+  function takeDamage(play, amount, maxHp) {
+    amount = whole(amount);
+    if (!amount) return play;
+    const absorbed = Math.min(play.temp, amount);
+    const left = amount - absorbed;
+    const hp = currentHp(play, maxHp);
+    const death = { ...play.death };
+    if (left && hp === 0)
+      death.fail = left >= maxHp ? 3 : Math.min(3, death.fail + 1);
+    else if (left - hp >= maxHp) death.fail = 3;
+    return {
+      ...play,
+      temp: play.temp - absorbed,
+      damage: Math.min(maxHp, play.damage + left),
+      death,
+    };
+  }
+
+  // Cura nunca passa do máximo; qualquer cura tira de 0 PV e zera os testes.
+  function heal(play, amount, maxHp) {
+    amount = whole(amount);
+    if (!amount || play.death.fail >= 3) return play;
+    return {
+      ...play,
+      damage: Math.max(0, Math.min(play.damage, maxHp) - amount),
+      death: { ok: 0, fail: 0 },
+    };
+  }
+
+  // PV temporários não se somam: fica o maior dos dois.
+  const setTemp = (play, amount) => ({
+    ...play,
+    temp: Math.max(play.temp, whole(amount)),
+  });
+
+  /*
+    Gastar um dado de vida (descanso curto): a rolagem é feita na mesa
+    e o resultado (dado + Constituição) entra como cura. Total = nível.
+  */
+  function spendHitDie(play, amount, level, maxHp) {
+    if (play.hitDiceUsed >= level) return play;
+    return {
+      ...heal(play, Math.max(1, whole(amount)), maxHp),
+      hitDiceUsed: play.hitDiceUsed + 1,
+    };
+  }
+
+  /*
+    Recursos da classe (Fúrias, Pontos de Foco…). Cada um diz quando
+    volta: "short" = tudo no descanso curto; "one" = 1 uso no curto;
+    "long" = só no longo. O descanso longo devolve tudo.
+  */
+  function restoreResources(used, rules, kind) {
+    if (kind === "long") return {};
+    const out = { ...used };
+    for (const r of rules) {
+      if (r.rest === "short") delete out[r.column];
+      if (r.rest === "one" && out[r.column])
+        out[r.column] = Math.max(0, out[r.column] - 1);
+    }
+    return out;
+  }
+
+  // Descanso curto: espaços de Pacto e recursos de descanso curto voltam.
+  const shortRest = (play, resources = []) => ({
+    ...play,
+    pactUsed: 0,
+    resources: restoreResources(play.resources, resources, "short"),
+  });
+
+  /*
+    Descanso longo (regras de 2024): todos os PV e dados de vida, todos
+    os espaços e recursos; os PV temporários acabam e a exaustão cai 1.
+  */
+  const longRest = (play) => ({
+    ...play,
+    damage: 0,
+    temp: 0,
+    hitDiceUsed: 0,
+    death: { ok: 0, fail: 0 },
+    slotsUsed: [],
+    pactUsed: 0,
+    resources: {},
+    concentration: null,
+    exhaustion: Math.max(0, play.exhaustion - 1),
+  });
+
+  // Exaustão (2024): −2 por nível nos testes de d20 e −1,5 m no deslocamento.
+  const exhaustionPenalty = (level) => ({ d20: -2 * level, speed: -1.5 * level });
+
   const api = {
     ABILITIES,
     STANDARD_ARRAY,
@@ -449,6 +555,15 @@
     remaining,
     catalog,
     itemsFrom,
+    currentHp,
+    takeDamage,
+    heal,
+    setTemp,
+    spendHitDie,
+    restoreResources,
+    shortRest,
+    longRest,
+    exhaustionPenalty,
   };
   root.Rules = api;
   if (typeof module !== "undefined") module.exports = api;
