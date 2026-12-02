@@ -259,7 +259,14 @@
     "unknownBook": "⚠️ {name}: versão de livro não reconhecida",
     "progress": "⏳ Lendo página {done} de {total}…",
     "map": "🗺 Mapa do livro",
-    "summary": "{classes} classes, {species} espécies, {backgrounds} antecedentes, {feats} talentos, {spells} magias",
+    "count": {
+      "classes": "{n} classes",
+      "subclasses": "{n} subclasses",
+      "species": "{n} espécies",
+      "backgrounds": "{n} antecedentes",
+      "feats": "{n} talentos",
+      "spells": "{n} magias"
+    },
     "cached": "📚 {name}, guardado neste navegador em {date} · {summary}",
     "books": "📚 Livros guardados neste navegador",
     "forget": "🗑 Esquecer",

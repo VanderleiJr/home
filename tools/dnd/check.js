@@ -35,6 +35,17 @@ function expect(label, ok, detail = "") {
   const source = DND.identify(hash);
   expect("versão do PDF reconhecida", !!source, source ? source.name : hash);
   if (!source) process.exit(1);
+  const finish = () => {
+    console.log(
+      failures ? `\n${failures} verificação(ões) falharam` : "\nTudo certo",
+    );
+    process.exit(failures ? 1 : 0);
+  };
+  // Livro de expansão como argumento: só as verificações dele.
+  if (source.id === "dmg2014") {
+    await require("./check-dmg2014.js")({ DND, PDF, expect, file });
+    return finish();
+  }
 
   const doc = await PDF.open(ab);
   const book = await DND.readBook(doc);
@@ -612,8 +623,16 @@ function expect(label, ok, detail = "") {
     );
   }
 
-  console.log(
-    failures ? `\n${failures} verificação(ões) falharam` : "\nTudo certo",
-  );
-  process.exit(failures ? 1 : 0);
+  // Guia do Mestre na pasta: confere também ele e a junção com este livro.
+  const dmg = path.join(__dirname, "livros", "guia-do-mestre.pdf");
+  if (fs.existsSync(dmg))
+    await require("./check-dmg2014.js")({
+      DND,
+      PDF,
+      expect,
+      file: dmg,
+      base: data,
+    });
+
+  finish();
 })();

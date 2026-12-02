@@ -25,15 +25,21 @@ function formatSize(bytes) {
   }).format(bytes / 1e6);
 }
 
-// Resumo do que foi extraído, para a barra de status.
+// Resumo do que foi extraído, só com o que o livro trouxe: um livro de
+// expansão (Guia do Mestre) pode ter só subclasses e talentos.
+const COUNTS = [
+  "classes",
+  "subclasses",
+  "species",
+  "backgrounds",
+  "feats",
+  "spells",
+];
 const summary = (data) =>
-  i18n.t("dnd.summary", {
-    classes: data.classes.length,
-    species: data.species.length,
-    backgrounds: data.backgrounds.length,
-    feats: data.feats.length,
-    spells: data.spells.length,
-  });
+  COUNTS.map((k) => [k, (data[k] || []).length])
+    .filter(([, n]) => n)
+    .map(([k, n]) => i18n.t(`dnd.count.${k}`, { n }))
+    .join(", ");
 
 async function receive(file) {
   await i18n.ready;
