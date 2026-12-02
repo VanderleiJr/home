@@ -484,6 +484,30 @@ function expect(label, ok, detail = "") {
       R.takeDamage({ ...fresh, concentration: "x" }, 5, 20).concentration ===
         "x",
   );
+  const rope = { id: "corda", name: "Corda" };
+  const inv = R.inventory(
+    [
+      { item: rope, qty: 1, text: "Corda" },
+      { item: rope, qty: 1, text: "Corda" },
+      { item: null, qty: 1, text: "Livro" },
+    ],
+    {
+      added: [{ key: "adaga", id: "adaga", text: "Adaga" }],
+      qty: { "txt:Livro": 0, adaga: 3 },
+    },
+    [{ id: "adaga", name: "Adaga" }],
+  );
+  const coins = R.coinsFrom(15.57);
+  expect(
+    "inventário: soma repetidos, adiciona, muda e tira; ouro vira moedas",
+    inv.length === 2 &&
+      inv[0].qty === 2 &&
+      inv[1].item?.name === "Adaga" &&
+      inv[1].qty === 3 &&
+      coins.po === 15 &&
+      coins.pp === 5 &&
+      coins.pc === 7,
+  );
   const hd = R.spendHitDie(R.spendHitDie(down, 6, 1, 20), 6, 1, 20);
   expect(
     "dado de vida: cura o valor rolado e não passa do nível",

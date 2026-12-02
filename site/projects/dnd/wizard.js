@@ -112,7 +112,7 @@ const Wizard = (() => {
       inspiration: false,
       concentration: null, // id da magia
       coins: null, // null = ainda o ouro da criação
-      items: { added: [], removed: {} },
+      items: { added: [], qty: {} }, // veja Rules.inventory
       notes: "",
     };
   }
@@ -305,8 +305,11 @@ const Wizard = (() => {
     ];
     d.gold = cg.gold + bgg.gold;
     d.spent = bought.reduce((s, i) => s + (i.cost?.cp || 0), 0) / 100;
+    // O que o personagem carrega agora: a criação + as mudanças da mesa.
+    // Armadura e armas saem daqui, então um item achado no jogo conta na CA.
+    d.carried = R.inventory(d.items, c.play.items, d.catalog);
     d.owned = (kind) =>
-      d.items.filter((x) => x.item?.kind === kind).map((x) => x.item);
+      d.carried.filter((x) => x.item?.kind === kind).map((x) => x.item);
     d.trained = R.armorTraining(d.cls?.armor);
     const armor = d
       .owned("armor")
@@ -2072,23 +2075,186 @@ const Wizard = (() => {
     );
   }
 
+  // Moedas: sem valor salvo ainda, começam com o ouro que sobrou da criação.
+  const COINS = ["pc", "pp", "pe", "po", "pl"];
+  const coins = (d) =>
+    c.play.coins || R.coinsFrom(Math.max(0, d.gold - d.spent));
+
+  /*
+    Inventário: − / + na quantidade (0 tira da lista), vestir armadura ou
+    escudo (muda a CA) e um campo para adicionar: a <datalist> sugere os
+    itens do catálogo, mas aceita qualquer texto ("Mapa do tesouro").
+  */
   function sheetInventory(d) {
+    const setQty = (key, n) =>
+      play((x) => ({
+        ...x,
+        items: { ...x.items, qty: { ...x.items.qty, [key]: Math.max(0, n) } },
+      }));
+    const add = (text) => {
+      text = text.trim();
+      if (!text) return;
+      const item = d.catalog.find((i) => R.norm(i.name) === R.norm(text));
+      const key = item?.id || `txt:${text}`;
+      const have = d.carried.find((x) => x.key === key);
+      if (have) return setQty(key, have.qty + 1);
+      play((x) => ({
+        ...x,
+        items: {
+          added: [
+            ...x.items.added.filter((a) => a.key !== key),
+            { key, id: item?.id || null, text: item?.name || text },
+          ],
+          qty: { ...x.items.qty, [key]: 1 },
+        },
+      }));
+    };
+    const wear = (x) => {
+      if (x.item?.kind !== "armor") return null;
+      const shield = x.item.category === "shield";
+      const on = shield ? c.shield : c.armor === x.item.id;
+      return el(
+        "button",
+        {
+          type: "button",
+          className: "btn w-small",
+          "aria-pressed": String(!!on),
+          onclick: () =>
+            update(() => {
+              if (shield) c.shield = !on;
+              else c.armor = on ? null : x.item.id;
+            }),
+        },
+        on ? t("p.worn") : t("p.wear"),
+      );
+    };
+    const id = (x) => `inv-${R.norm(x.key).replace(/[^a-z0-9]+/g, "-")}`;
     return box(
       t("inventory"),
-      plainList(
-        d.items.map(
-          (x) => `${x.qty > 1 ? `${x.qty}× ` : ""}${x.item?.name || x.text}`,
+      el(
+        "ul",
+        { className: "sheet-list w-inventory" },
+        d.carried.map((x) =>
+          el(
+            "li",
+            {},
+            el(
+              "button",
+              {
+                type: "button",
+                className: "btn w-small",
+                id: `${id(x)}-less`,
+                "aria-label": t("p.less", { name: x.item?.name || x.text }),
+                onclick: () => setQty(x.key, x.qty - 1),
+              },
+              "−",
+            ),
+            el("span", {}, `${x.qty}×`),
+            el(
+              "button",
+              {
+                type: "button",
+                className: "btn w-small",
+                id: `${id(x)}-more`,
+                "aria-label": t("p.more", { name: x.item?.name || x.text }),
+                onclick: () => setQty(x.key, x.qty + 1),
+              },
+              "+",
+            ),
+            " ",
+            x.item?.name || x.text,
+            " ",
+            wear(x),
+          ),
         ),
       ),
       el(
-        "p",
-        {},
-        t("goldLeft", {
-          n: Math.max(0, d.gold - d.spent)
-            .toFixed(2)
-            .replace(/\.?0+$/, ""),
-        }),
+        "form",
+        {
+          className: "w-row",
+          onsubmit: (e) => {
+            e.preventDefault();
+            add(e.target.elements.newItem.value);
+          },
+        },
+        el(
+          "label",
+          { className: "visually-hidden", htmlFor: "inv-add" },
+          t("p.addItem"),
+        ),
+        // input.list é só leitura no DOM: a ligação com a <datalist> é
+        // pelo atributo, por isso o setAttribute.
+        (() => {
+          const input = el("input", {
+            id: "inv-add",
+            name: "newItem", // "item" colidiria com elements.item()
+            maxLength: 80,
+            placeholder: t("p.addItem"),
+            autocomplete: "off",
+          });
+          input.setAttribute("list", "inv-catalog");
+          return input;
+        })(),
+        el(
+          "datalist",
+          { id: "inv-catalog" },
+          d.catalog.map((i) => el("option", { value: i.name })),
+        ),
+        el("button", { type: "submit", className: "btn" }, t("p.add")),
       ),
+      el(
+        "div",
+        { className: "w-row w-coins" },
+        COINS.map((k) =>
+          el(
+            "label",
+            { className: "w-field" },
+            el("span", {}, t(`p.coin.${k}`)),
+            el("input", {
+              type: "number",
+              id: `coin-${k}`,
+              className: "w-num",
+              min: 0,
+              inputMode: "numeric",
+              value: coins(d)[k],
+              // change (não input): só grava ao sair do campo ou dar Enter.
+              onchange: (e) => {
+                const all = coins(d);
+                play((x) => ({
+                  ...x,
+                  coins: {
+                    ...all,
+                    [k]: Math.max(0, Math.floor(e.target.value) || 0),
+                  },
+                }));
+              },
+            }),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Notas da sessão: como os detalhes, não redesenha a cada tecla.
+  function playNotes() {
+    return box(
+      t("p.notes"),
+      el(
+        "label",
+        { className: "visually-hidden", htmlFor: "play-notes" },
+        t("p.notes"),
+      ),
+      el("textarea", {
+        id: "play-notes",
+        className: "w-notes",
+        rows: 6,
+        maxLength: 8000,
+        value: c.play.notes,
+        oninput: (e) => {
+          c.play.notes = e.target.value;
+          saveDraft();
+        },
+      }),
     );
   }
 
@@ -2519,7 +2685,7 @@ const Wizard = (() => {
           "div",
           { className: "sheet-cols" },
           sheetInventory(d),
-          sheetProficiencies(d),
+          el("div", {}, playNotes(), sheetProficiencies(d)),
         ),
       ),
     ];

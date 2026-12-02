@@ -477,6 +477,20 @@
         "none": "nenhuma",
         "exhaustionEffect": "Testes de d20 {d20}; deslocamento {speed} m.",
         "conditions": "Condições",
+        "wear": "vestir",
+        "worn": "✔ vestida",
+        "less": "Tirar 1 de {name}",
+        "more": "Mais 1 de {name}",
+        "addItem": "Adicionar item",
+        "add": "Adicionar",
+        "coin": {
+          "pc": "PC",
+          "pp": "PP",
+          "pe": "PE",
+          "po": "PO",
+          "pl": "PL"
+        },
+        "notes": "Notas da sessão",
         "longConfirm": "Fazer um descanso longo? Voltam todos os PV, dados de vida, espaços e recursos; a exaustão cai 1."
       },
       "passive": "Percepção passiva",

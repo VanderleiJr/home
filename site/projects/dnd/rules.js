@@ -547,6 +547,49 @@
     exhaustion: Math.max(0, play.exhaustion - 1),
   });
 
+  /*
+    Inventário em jogo: os itens da criação somados por item (dois
+    "Símbolo Sagrado" viram 2×), mais os adicionados na mesa, com as
+    quantidades mudadas por cima. changes = { added: [{ key, id, text }],
+    qty: { chave: quantidade } }. Quantidade 0 some da lista.
+  */
+  function inventory(items, changes = {}, catalog = []) {
+    const map = new Map();
+    for (const x of items) {
+      const key = x.item?.id || `txt:${x.text}`;
+      const cur = map.get(key);
+      if (cur) cur.qty += x.qty || 1;
+      else map.set(key, { key, item: x.item, text: x.text, qty: x.qty || 1 });
+    }
+    for (const a of changes.added || [])
+      if (!map.has(a.key))
+        map.set(a.key, {
+          key: a.key,
+          item: (a.id && catalog.find((i) => i.id === a.id)) || null,
+          text: a.text,
+          qty: 1,
+          added: true,
+        });
+    for (const [key, qty] of Object.entries(changes.qty || {}))
+      if (map.has(key)) map.get(key).qty = qty;
+    return [...map.values()].filter((x) => x.qty > 0);
+  }
+
+  /*
+    Ouro com fração (15,5 PO) em moedas: 1 PO = 10 PP = 100 PC. A
+    electrum (PE) e a platina (PL) começam zeradas.
+  */
+  function coinsFrom(gold) {
+    const cp = Math.round(Math.max(0, gold) * 100);
+    return {
+      pc: cp % 10,
+      pp: Math.floor(cp / 10) % 10,
+      pe: 0,
+      po: Math.floor(cp / 100),
+      pl: 0,
+    };
+  }
+
   // Exaustão (2024): −2 por nível nos testes de d20 e −1,5 m no deslocamento.
   const exhaustionPenalty = (level) => ({ d20: -2 * level, speed: -1.5 * level });
 
@@ -594,6 +637,8 @@
     longRest,
     exhaustionPenalty,
     concentrationDc,
+    inventory,
+    coinsFrom,
   };
   root.Rules = api;
   if (typeof module !== "undefined") module.exports = api;

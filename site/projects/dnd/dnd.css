@@ -576,7 +576,28 @@
 
 /* Condições em quantas colunas couberem: a lista é longa. */
 .sheet-box .w-grid {
+  /* O fieldset do Win98 é flex: sem a base, a grade encolhe a 1 coluna. */
+  flex-basis: 100%;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+}
+
+.w-inventory li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.w-coins .w-num {
+  width: 4.5em;
+}
+
+.w-notes {
+  box-sizing: border-box;
+  font: inherit;
+  width: 100%;
+  resize: vertical;
 }
 
 /* Listas com ⓘ: sem marcador, uma linha por item. */
