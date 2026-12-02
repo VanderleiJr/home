@@ -1905,9 +1905,7 @@ const Wizard = (() => {
           String(10 + (perception ? skillBonus(d, perception) : d.mods.wis)),
         ),
         d.casting ? bigStat("dc", String(d.casting.dc)) : null,
-        d.casting
-          ? bigStat("spellAttack", signed(d.casting.attack))
-          : null,
+        d.casting ? bigStat("spellAttack", signed(d.casting.attack)) : null,
       ),
     ];
   }
@@ -2039,7 +2037,11 @@ const Wizard = (() => {
     if (!s.level)
       return el(
         "button",
-        { type: "button", className: "btn w-icon w-cast w-cast-gap", tabIndex: -1 },
+        {
+          type: "button",
+          className: "btn w-icon w-cast w-cast-gap",
+          tabIndex: -1,
+        },
         "🪄",
       );
     const label = t("p.cast", { name: s.name });
@@ -2501,8 +2503,12 @@ const Wizard = (() => {
             "p",
             { className: "w-row" },
             el("span", {}, t("p.pact", { circle: sc.pact.level })),
-            pips("pact", t("p.pact", { circle: sc.pact.level }), sc.pact.slots, p.pactUsed, (n) =>
-              play((x) => ({ ...x, pactUsed: n })),
+            pips(
+              "pact",
+              t("p.pact", { circle: sc.pact.level }),
+              sc.pact.slots,
+              p.pactUsed,
+              (n) => play((x) => ({ ...x, pactUsed: n })),
             ),
           ),
         ]
@@ -2511,13 +2517,22 @@ const Wizard = (() => {
             ? el(
                 "p",
                 { className: "w-row" },
-                el("span", { className: "w-circle" }, t("p.circle", { n: k + 1 })),
-                pips(`slot-${k + 1}`, t("p.circle", { n: k + 1 }), total, p.slotsUsed[k] || 0, (n) =>
-                  play((x) => {
-                    const used = [...x.slotsUsed];
-                    used[k] = n;
-                    return { ...x, slotsUsed: used };
-                  }),
+                el(
+                  "span",
+                  { className: "w-circle" },
+                  t("p.circle", { n: k + 1 }),
+                ),
+                pips(
+                  `slot-${k + 1}`,
+                  t("p.circle", { n: k + 1 }),
+                  total,
+                  p.slotsUsed[k] || 0,
+                  (n) =>
+                    play((x) => {
+                      const used = [...x.slotsUsed];
+                      used[k] = n;
+                      return { ...x, slotsUsed: used };
+                    }),
                 ),
               )
             : null,
@@ -2554,7 +2569,10 @@ const Wizard = (() => {
     const set = (r, n) =>
       play((x) => ({
         ...x,
-        resources: { ...x.resources, [r.name]: Math.max(0, Math.min(r.total, n)) },
+        resources: {
+          ...x.resources,
+          [r.name]: Math.max(0, Math.min(r.total, n)),
+        },
       }));
     const id = (r) => `res-${R.norm(r.name).replace(/\s+/g, "-")}`;
     return box(
@@ -2752,12 +2770,7 @@ const Wizard = (() => {
         ),
         playStatus(d),
         sheetAbilities(d),
-        el(
-          "div",
-          { className: "sheet-cols" },
-          sheetAttacks(d),
-          sheetSpells(d),
-        ),
+        el("div", { className: "sheet-cols" }, sheetAttacks(d), sheetSpells(d)),
         sheetFeatures(d),
         el(
           "div",

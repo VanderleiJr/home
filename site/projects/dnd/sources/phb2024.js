@@ -447,15 +447,27 @@
     clerigo: [{ column: "Canalizar Divindade", rest: "one" }],
     druida: [{ column: "Forma Selvagem", rest: "one" }],
     feiticeiro: [
-      { column: "Pontos de Feitiçaria", feature: "Fonte de Magia", rest: "long" },
+      {
+        column: "Pontos de Feitiçaria",
+        feature: "Fonte de Magia",
+        rest: "long",
+      },
     ],
     guardiao: [{ column: "Inimigo Favorito", rest: "long" }],
     guerreiro: [
       { column: "Recuperar Fôlego", rest: "one" },
-      { name: "Surto de Ação", uses: { byLevel: { 2: 1, 17: 2 } }, rest: "short" },
+      {
+        name: "Surto de Ação",
+        uses: { byLevel: { 2: 1, 17: 2 } },
+        rest: "short",
+      },
     ],
-    mago: [{ name: "Recuperação Arcana", uses: { byLevel: { 1: 1 } }, rest: "long" }],
-    monge: [{ column: "Pontos de Foco", feature: "Foco do Monge", rest: "short" }],
+    mago: [
+      { name: "Recuperação Arcana", uses: { byLevel: { 1: 1 } }, rest: "long" },
+    ],
+    monge: [
+      { column: "Pontos de Foco", feature: "Foco do Monge", rest: "short" },
+    ],
     paladino: [
       { column: "Canalizar Divindade", rest: "one" },
       { name: "Mãos Consagradas", uses: { perLevel: 5 }, rest: "long" },

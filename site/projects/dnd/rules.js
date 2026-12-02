@@ -610,7 +610,10 @@
   }
 
   // Exaustão (2024): −2 por nível nos testes de d20 e −1,5 m no deslocamento.
-  const exhaustionPenalty = (level) => ({ d20: -2 * level, speed: -1.5 * level });
+  const exhaustionPenalty = (level) => ({
+    d20: -2 * level,
+    speed: -1.5 * level,
+  });
 
   const api = {
     ABILITIES,

@@ -451,14 +451,16 @@ function expect(label, ok, detail = "") {
     death: { ok: 0, fail: 0 },
     slotsUsed: [2],
     pactUsed: 1,
-    resources: { "Fúrias": 2, "Pontos de Foco": 3 },
+    resources: { Fúrias: 2, "Pontos de Foco": 3 },
     exhaustion: 2,
   };
   let p = R.setTemp(fresh, 5);
   p = R.takeDamage(p, 8, 20);
   expect(
     "dano: PV temporários absorvem primeiro; temporários não se somam",
-    p.temp === 0 && p.damage === 3 && R.setTemp(R.setTemp(fresh, 5), 3).temp === 5,
+    p.temp === 0 &&
+      p.damage === 3 &&
+      R.setTemp(R.setTemp(fresh, 5), 3).temp === 5,
   );
   p = R.takeDamage(p, 30, 20);
   expect(
@@ -561,10 +563,18 @@ function expect(label, ok, detail = "") {
   );
   expect(
     "recursos: toda classe com contador tem a coluna achada na tabela",
-    classes.every((c) => (c.resources || []).every((r) => r.column || r.uses)) &&
-      ["Bárbaro", "Clérigo", "Druida", "Feiticeiro", "Guardião", "Monge", "Paladino"].every(
-        (n) => by(classes, n).resources?.some((r) => r.column),
-      ),
+    classes.every((c) =>
+      (c.resources || []).every((r) => r.column || r.uses),
+    ) &&
+      [
+        "Bárbaro",
+        "Clérigo",
+        "Druida",
+        "Feiticeiro",
+        "Guardião",
+        "Monge",
+        "Paladino",
+      ].every((n) => by(classes, n).resources?.some((r) => r.column)),
   );
   const mail = by(eq.armor, "Cota de Malha");
   const shield = eq.armor.find((a) => a.category === "shield");
