@@ -52,6 +52,21 @@ module.exports = async function checkDmg({ DND, PDF, expect, file, base }) {
     );
   }
 
+  // Dádivas épicas: talentos "epic-boon" a partir do 19º nível, sem
+  // aumento de atributo e sem vazar a folha de rosto da parte seguinte.
+  const boons = data.feats;
+  expect("26 dádivas épicas", boons.length === 26, `${boons.length}`);
+  expect(
+    "dádivas com texto e nível 19",
+    boons.every(
+      (f) =>
+        f.category === "epic-boon" &&
+        f.prerequisite.level === 19 &&
+        f.text.length &&
+        !/PARTE \d/.test(f.text.at(-1).text),
+    ),
+  );
+
   if (!base) return;
   // Junção com o Livro do Jogador: subclasse na classe certa, magia achada.
   console.log("\n🔗 Livro do Jogador + Guia do Mestre");
@@ -69,6 +84,25 @@ module.exports = async function checkDmg({ DND, PDF, expect, file, base }) {
       `${s.name}: magias achadas no Livro do Jogador`,
       !lost.length,
       lost.map((x) => x.name).join(", "),
+    );
+  }
+
+  // Dádiva repetida: fica a de 2024 (com aumento de atributo), em
+  // qualquer ordem de carga; as inéditas do Guia são somadas.
+  for (const order of [
+    [base, data],
+    [data, base],
+  ]) {
+    const all = DND.merge(order).feats.filter(
+      (f) => f.category === "epic-boon",
+    );
+    const old = all.filter((f) => f.source === "dmg2014");
+    const kept = base.feats.filter((f) => f.category === "epic-boon");
+    expect(
+      `dádivas: 2024 prevalece, 15 inéditas do Guia (${order[0].source} primeiro)`,
+      kept.every((k) => all.find((f) => f.id === k.id)?.source === "phb2024") &&
+        old.length === 15,
+      `${all.length} no total, ${old.length} do Guia`,
     );
   }
 };

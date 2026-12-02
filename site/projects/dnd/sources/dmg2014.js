@@ -28,17 +28,20 @@
   // Rodapé: só o número da página, em Calibri, no pé da folha.
   const isFooter = (l) => l.y > 800 && /^\d{1,3}$/.test(l.text);
   // Tabelas e quadros laterais (Calibri) não entram no texto corrido.
-  const isNoise = (l) => isFooter(l) || l.font.startsWith("Calibri");
+  // A folha de rosto de cada parte do livro (corpo 36) também não.
+  const isNoise = (l) =>
+    isFooter(l) || l.font.startsWith("Calibri") || l.size >= 36;
 
   const slug = (s) => DND.norm(s).replace(/ /g, "-");
 
   /*
-    Os títulos estão em CAIXA ALTA ("DÁDIVA DA RESISTÊNCIA À MAGIA").
-    Para exibir junto dos nomes do Livro do Jogador, viram "Título de
+    Os títulos estão em CAIXA ALTA. Para exibir junto dos nomes do Livro do Jogador, viram "Título de
     Livro": cada palavra com inicial maiúscula, menos as partículas.
     toLocaleLowerCase("pt-BR") cuida das letras acentuadas.
   */
-  const SMALL = new Set(["a", "à", "o", "e", "da", "de", "do", "das", "dos"]);
+  const SMALL = new Set(
+    "a à o e em da de do das dos na no nas nos com para por".split(" "),
+  );
   const titleCase = (s) =>
     s
       .toLocaleLowerCase("pt-BR")
@@ -72,8 +75,8 @@
   };
 
   /*
-    Rótulo em negrito com o ponto fora do negrito ("Controlar Morto-vivo"
-    + ". Com uma ação…"): o ponto volta para o rótulo, como no Livro do
+    Rótulo em negrito cujo ponto final ficou fora do negrito (o texto
+    começa com "."): o ponto volta para o rótulo, como no Livro do
     Jogador, onde o rótulo já termina em ".".
   */
   const paragraphs = (lines) =>
@@ -85,8 +88,7 @@
 
   /*
     Regra de 2024 para material antigo: toda subclasse começa no 3º
-    nível. O que o livro de 2014 dava antes disso (Domínio da Morte: 1º
-    e 2º nível) passa a vir no 3º. "levelOriginal" guarda o nível do
+    nível. O que o livro de 2014 dava antes disso passa a vir no 3º. "levelOriginal" guarda o nível do
     livro, para a interface poder avisar da adaptação.
   */
   const FIRST_LEVEL = 3;
@@ -95,8 +97,8 @@
       ? { level: FIRST_LEVEL, levelOriginal: level }
       : { level };
 
-  // "No 1° nível", "A partir do 6° nível", "de 3° nível ou superior".
-  // O livro usa tanto ° (grau) quanto º (ordinal).
+  // O nível de cada característica vem no próprio texto ("N° nível"), e
+  // o livro usa tanto ° (grau) quanto º (ordinal) depois do número.
   const levelIn = (paragraphs) => {
     for (const p of paragraphs) {
       const m = /(\d+)\s*[°º]\s*n[ií]vel/i.exec(p.text);
@@ -106,9 +108,9 @@
   };
 
   /*
-    Tabela "Nível de Clérigo | Magias": as magias que a subclasse sempre
-    tem preparadas. Linhas que caem no mesmo nível depois da adaptação
-    (1º e 3º do Domínio da Morte → 3º) são juntadas.
+    Tabela de duas colunas (nível da classe | magias): as magias que a
+    subclasse sempre tem preparadas. Linhas que caem no mesmo nível
+    depois da adaptação (1º e 3º → 3º) são juntadas.
   */
   function spellList(book, node) {
     const lines = book.lines.slice(node.index, node.end);
@@ -140,7 +142,7 @@
   }
 
   /*
-    "Opções de Classes Vilanescas": cada subseção é "CLASSE: SUBCLASSE".
+    Seção de opções de classe: cada subseção se chama "CLASSE: SUBCLASSE".
     A classe não está neste livro — o campo "class" (o id dela no Livro
     do Jogador) diz ao DND.merge onde encaixar a subclasse.
   */
@@ -184,10 +186,49 @@
       });
   }
 
+  /*
+    Dádivas épicas de 2014 que continuam no Livro do Jogador de 2024,
+    mas com outro nome. Com o mesmo id, o DND.merge fica com a versão
+    da edição mais nova (2024) e só as dádivas inéditas são somadas.
+  */
+  const BOON_ALIASES = {
+    "dadiva-da-ofensiva-irresistivel": "dadiva-do-ataque-irresistivel",
+    "dadiva-do-poderio-de-combate": "dadiva-da-proeza-em-combate",
+    "dadiva-da-recapitulacao-de-magia": "dadiva-da-recordacao-de-magia",
+  };
+
+  /*
+    Dádivas épicas: em 2014, recompensa que o Mestre dá no 20º nível.
+    Em 2024 viraram talentos (categoria "epic-boon") escolhidos a partir
+    do 19º nível — é assim que entram no criador, como opções a mais.
+    Diferente das de 2024, não trazem aumento de atributo (sem "asi").
+  */
+  function extractBoons(book, outline) {
+    const section = DND.find(
+      outline,
+      (n) => DND.norm(n.title) === "dadivas epicas",
+    );
+    if (!section) return [];
+    return section.children.map((node) => {
+      const id = slug(node.title);
+      return {
+        id: BOON_ALIASES[id] || id,
+        name: titleCase(node.title),
+        source: "dmg2014",
+        page: node.page,
+        category: "epic-boon",
+        categoryName: "Dádiva Épica",
+        prerequisite: { level: 19, other: [] },
+        repeatable: false,
+        text: paragraphs(DND.body(book, node, { skip: isNoise })),
+      };
+    });
+  }
+
   DND.registerSource({
     id: "dmg2014",
     name: "Guia do Mestre (2014)",
-    version: 1,
+    version: 2,
     edition: "2014",
     lang: "pt-BR",
     sha256: [
@@ -202,6 +243,7 @@
         offset: pageOffset(book),
         outline,
         subclasses: extractSubclasses(book, outline),
+        feats: extractBoons(book, outline),
       };
     },
   });
