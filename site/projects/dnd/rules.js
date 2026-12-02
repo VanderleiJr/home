@@ -443,13 +443,20 @@
     if (left && hp === 0)
       death.fail = left >= maxHp ? 3 : Math.min(3, death.fail + 1);
     else if (left - hp >= maxHp) death.fail = 3;
+    const damage = Math.min(maxHp, play.damage + left);
     return {
       ...play,
       temp: play.temp - absorbed,
-      damage: Math.min(maxHp, play.damage + left),
+      damage,
       death,
+      // Com 0 PV o personagem fica inconsciente: a concentração acaba.
+      concentration: damage >= maxHp ? null : play.concentration,
     };
   }
+
+  // Concentração: CD do teste de Constituição = metade do dano, de 10 a 30.
+  const concentrationDc = (damage) =>
+    Math.min(30, Math.max(10, Math.floor(whole(damage) / 2)));
 
   // Cura nunca passa do máximo; qualquer cura tira de 0 PV e zera os testes.
   function heal(play, amount, maxHp) {
@@ -586,6 +593,7 @@
     shortRest,
     longRest,
     exhaustionPenalty,
+    concentrationDc,
   };
   root.Rules = api;
   if (typeof module !== "undefined") module.exports = api;

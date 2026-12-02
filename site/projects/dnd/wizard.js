@@ -1878,7 +1878,19 @@ const Wizard = (() => {
         { className: "w-stats sheet-stats" },
         bigStat(t("acShort"), String(d.ac)),
         bigStat(t("initiative"), signed(R.initiative(d.scores))),
-        bigStat(t("speed"), d.sp ? t("meters", { n: d.sp.speed }) : "—"),
+        bigStat(
+          t("speed"),
+          d.sp
+            ? t("meters", {
+                n: String(
+                  Math.max(
+                    0,
+                    d.sp.speed + R.exhaustionPenalty(c.play.exhaustion).speed,
+                  ),
+                ).replace(".", ","),
+              })
+            : "—",
+        ),
         bigStat(t("proficiency"), signed(d.prof)),
         bigStat(
           t("passive"),
@@ -1961,8 +1973,8 @@ const Wizard = (() => {
     );
   }
 
-  // Magias com ⓘ: na mesa é comum precisar do alcance ou da duração.
-  function sheetSpells(d) {
+  // Todas as magias do personagem (classe, subclasse, talentos), por círculo.
+  function knownSpells(d) {
     const featSpells = d.feats
       .filter((f) => f.feat.spells)
       .flatMap((f) => [
@@ -1972,10 +1984,15 @@ const Wizard = (() => {
     const ids = [
       ...new Set([...c.cantrips, ...d.granted, ...c.spells, ...featSpells]),
     ];
-    const spells = ids
+    return ids
       .map((id) => byId(data.spells, id))
       .filter(Boolean)
       .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+  }
+
+  // Magias com ⓘ: na mesa é comum precisar do alcance ou da duração.
+  function sheetSpells(d) {
+    const spells = knownSpells(d);
     if (!spells.length) return null;
     return box(
       t("spellsTitle"),
@@ -2078,7 +2095,16 @@ const Wizard = (() => {
   // ---------- Controles do jogo ----------
 
   // Toda mudança de jogo passa por aqui: função pura do rules.js → salva → redesenha.
-  const play = (fn) => update(() => (c.play = fn(c.play)));
+  /*
+    CD do teste de Constituição depois de levar dano concentrado. Não é
+    salva no personagem: é um aviso sobre a última ação.
+  */
+  let concentrationCheck = null;
+  // O aviso de concentração vale só para a última ação (o dano que o gerou).
+  const play = (fn) => {
+    concentrationCheck = null;
+    update(() => (c.play = fn(c.play)));
+  };
 
   /*
     Valor digitado para dano/cura. Fica numa variável porque o redesenho
@@ -2156,7 +2182,10 @@ const Wizard = (() => {
           placeholder: "0",
           oninput: (e) => (amount = e.target.value),
         }),
-        button("hp-damage", t("p.damage"), (x, n) => R.takeDamage(x, n, max)),
+        button("hp-damage", t("p.damage"), (x, n) => {
+          concentrationCheck = x.concentration ? R.concentrationDc(n) : null;
+          return R.takeDamage(x, n, max);
+        }),
         button("hp-heal", t("p.heal"), (x, n) => R.heal(x, n, max)),
         button("hp-temp", t("p.temp"), (x, n) => R.setTemp(x, n)),
       ),
@@ -2332,6 +2361,97 @@ const Wizard = (() => {
     );
   }
 
+  // Condições do jogo (termos, não texto do livro): chaves dnd.w.cond.*.
+  const CONDITIONS = [
+    "agarrado",
+    "amedrontado",
+    "atordoado",
+    "caido",
+    "cego",
+    "contido",
+    "enfeiticado",
+    "envenenado",
+    "incapacitado",
+    "inconsciente",
+    "invisivel",
+    "paralisado",
+    "petrificado",
+    "surdo",
+  ];
+
+  // Estado: inspiração, concentração, exaustão e condições.
+  function playStatus(d) {
+    const p = c.play;
+    const conc = knownSpells(d).filter((s) => s.concentration);
+    const ex = R.exhaustionPenalty(p.exhaustion);
+    return box(
+      t("p.status"),
+      el(
+        "p",
+        { className: "w-row" },
+        el(
+          "label",
+          { className: "w-check" },
+          el("input", {
+            type: "checkbox",
+            id: "inspiration",
+            checked: p.inspiration,
+            onchange: (e) =>
+              play((x) => ({ ...x, inspiration: e.target.checked })),
+          }),
+          " ",
+          t("p.inspiration"),
+        ),
+      ),
+      conc.length
+        ? choice(
+            t("p.concentration"),
+            conc.map((s) => ({ value: s.id, label: s.name })),
+            p.concentration,
+            (v) => play((x) => ({ ...x, concentration: v })),
+            { id: "concentration" },
+          )
+        : null,
+      p.concentration && concentrationCheck
+        ? el(
+            "p",
+            { className: "w-warn", role: "status" },
+            t("p.concentrationCheck", { dc: concentrationCheck }),
+          )
+        : null,
+      choice(
+        t("p.exhaustion"),
+        Array.from({ length: 7 }, (_, n) => ({
+          value: String(n),
+          label: n ? String(n) : t("p.none"),
+        })),
+        String(p.exhaustion),
+        (v) => play((x) => ({ ...x, exhaustion: Number(v) || 0 })),
+        { id: "exhaustion", empty: false },
+      ),
+      p.exhaustion
+        ? el(
+            "p",
+            { className: "w-warn" },
+            p.exhaustion >= 6
+              ? t("p.dead")
+              : t("p.exhaustionEffect", {
+                  d20: signed(ex.d20),
+                  speed: signed(ex.speed).replace(".", ","),
+                }),
+          )
+        : null,
+      checks(
+        t("p.conditions"),
+        CONDITIONS.map((k) => ({ value: k, label: t(`cond.${k}`) })),
+        p.conditions,
+        null,
+        (list) => play((x) => ({ ...x, conditions: list })),
+        { name: "cond" },
+      ),
+    );
+  }
+
   // Descansos: as regras de recuperação ficam no rules.js.
   function playRest(d) {
     const rules = classResources(d);
@@ -2386,6 +2506,7 @@ const Wizard = (() => {
           playHp(d),
           el("div", {}, playResources(d), playSlots(d)),
         ),
+        playStatus(d),
         sheetAbilities(d),
         el(
           "div",

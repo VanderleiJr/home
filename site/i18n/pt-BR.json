@@ -404,6 +404,22 @@
         "appearance": "Aparência",
         "story": "História e personalidade"
       },
+      "cond": {
+        "agarrado": "Agarrado",
+        "amedrontado": "Amedrontado",
+        "atordoado": "Atordoado",
+        "caido": "Caído",
+        "cego": "Cego",
+        "contido": "Contido",
+        "enfeiticado": "Enfeitiçado",
+        "envenenado": "Envenenado",
+        "incapacitado": "Incapacitado",
+        "inconsciente": "Inconsciente",
+        "invisivel": "Invisível",
+        "paralisado": "Paralisado",
+        "petrificado": "Petrificado",
+        "surdo": "Surdo"
+      },
       "align": {
         "lg": "Leal e Bom",
         "ng": "Neutro e Bom",
@@ -453,6 +469,14 @@
           "one": "1 volta no curto; todos no longo",
           "long": "volta no descanso longo"
         },
+        "status": "Estado",
+        "inspiration": "Inspiração Heroica",
+        "concentration": "Concentrado em",
+        "concentrationCheck": "Levou dano concentrado: teste de Constituição CD {dc} para manter a magia.",
+        "exhaustion": "Exaustão",
+        "none": "nenhuma",
+        "exhaustionEffect": "Testes de d20 {d20}; deslocamento {speed} m.",
+        "conditions": "Condições",
         "longConfirm": "Fazer um descanso longo? Voltam todos os PV, dados de vida, espaços e recursos; a exaustão cai 1."
       },
       "passive": "Percepção passiva",

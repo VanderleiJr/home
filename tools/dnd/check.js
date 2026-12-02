@@ -474,6 +474,16 @@ function expect(label, ok, detail = "") {
       R.heal(down, 50, 20).damage === 0 &&
       R.heal(down, 5, 20).death.fail === 0,
   );
+  expect(
+    "concentração: CD 10 a 30 pela metade do dano; acaba com 0 PV",
+    R.concentrationDc(7) === 10 &&
+      R.concentrationDc(45) === 22 &&
+      R.concentrationDc(100) === 30 &&
+      R.takeDamage({ ...fresh, concentration: "x" }, 25, 20).concentration ===
+        null &&
+      R.takeDamage({ ...fresh, concentration: "x" }, 5, 20).concentration ===
+        "x",
+  );
   const hd = R.spendHitDie(R.spendHitDie(down, 6, 1, 20), 6, 1, 20);
   expect(
     "dado de vida: cura o valor rolado e não passa do nível",

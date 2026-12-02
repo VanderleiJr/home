@@ -574,6 +574,11 @@
   align-items: center;
 }
 
+/* Condições em quantas colunas couberem: a lista é longa. */
+.sheet-box .w-grid {
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+}
+
 /* Listas com ⓘ: sem marcador, uma linha por item. */
 .sheet-box .sheet-list {
   padding: 0;
