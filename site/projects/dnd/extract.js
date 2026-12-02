@@ -583,15 +583,21 @@
     item com o mesmo id de outro livro substitui o anterior (uma errata
     ou edição nova). Subclasse de uma expansão sem a classe no próprio
     livro ("class": "mago") entra na classe da base com esse id.
+    Entre edições diferentes vale a mais nova: uma dádiva do Guia do
+    Mestre de 2014 não substitui a mesma dádiva do Livro do Jogador de
+    2024, seja qual for a ordem em que os livros foram carregados.
   */
   DND.merge = (datasets) => {
     const out = { equipment: {} };
+    // "2024" > "2014" como texto; sem fonte conhecida conta como antiga.
+    const edition = (item) =>
+      DND.sources.find((s) => s.id === item.source)?.edition || "";
     const add = (list, items) => {
       for (const item of items || []) {
         const k =
           item.id == null ? -1 : list.findIndex((x) => x.id === item.id);
-        if (k >= 0) list[k] = item;
-        else list.push(item);
+        if (k < 0) list.push(item);
+        else if (edition(item) >= edition(list[k])) list[k] = item;
       }
       return list;
     };

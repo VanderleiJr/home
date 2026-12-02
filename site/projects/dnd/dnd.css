@@ -206,6 +206,13 @@
   color: #404040;
 }
 
+/* Nível original de uma característica de 2014: discreto, ao lado do nome. */
+.w-adapted {
+  color: #606060;
+  font-style: italic;
+  cursor: help;
+}
+
 /* :has() pinta o cartão marcado sem JS (o .is-on é o plano B). */
 .w-card:has(input:checked),
 .w-card.is-on {
