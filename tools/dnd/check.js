@@ -443,6 +443,129 @@ function expect(label, ok, detail = "") {
     R.hitPoints({ hitDie: fighter.hitDie, level: 1, con: 2 }) === 12 &&
       R.hitPoints({ hitDie: fighter.hitDie, level: 5, con: 2 }) === 44,
   );
+  // Estado de jogo: dano, cura, morte e descansos (só números).
+  const fresh = {
+    damage: 0,
+    temp: 0,
+    hitDiceUsed: 0,
+    death: { ok: 0, fail: 0 },
+    slotsUsed: [2],
+    pactUsed: 1,
+    resources: { "Fúrias": 2, "Pontos de Foco": 3 },
+    exhaustion: 2,
+  };
+  let p = R.setTemp(fresh, 5);
+  p = R.takeDamage(p, 8, 20);
+  expect(
+    "dano: PV temporários absorvem primeiro; temporários não se somam",
+    p.temp === 0 && p.damage === 3 && R.setTemp(R.setTemp(fresh, 5), 3).temp === 5,
+  );
+  p = R.takeDamage(p, 30, 20);
+  expect(
+    "dano: PV param em 0; dano maciço (sobra ≥ máximo) mata na hora",
+    R.currentHp(p, 20) === 0 &&
+      p.death.fail === 0 &&
+      R.takeDamage(fresh, 40, 20).death.fail === 3,
+  );
+  const down = R.takeDamage(p, 4, 20);
+  expect(
+    "caído: dano = 1 falha; cura tira de 0 PV e zera os testes",
+    down.death.fail === 1 &&
+      R.heal(down, 50, 20).damage === 0 &&
+      R.heal(down, 5, 20).death.fail === 0,
+  );
+  expect(
+    "concentração: CD 10 a 30 pela metade do dano; acaba com 0 PV",
+    R.concentrationDc(7) === 10 &&
+      R.concentrationDc(45) === 22 &&
+      R.concentrationDc(100) === 30 &&
+      R.takeDamage({ ...fresh, concentration: "x" }, 25, 20).concentration ===
+        null &&
+      R.takeDamage({ ...fresh, concentration: "x" }, 5, 20).concentration ===
+        "x",
+  );
+  const rope = { id: "corda", name: "Corda" };
+  const inv = R.inventory(
+    [
+      { item: rope, qty: 1, text: "Corda" },
+      { item: rope, qty: 1, text: "Corda" },
+      { item: null, qty: 1, text: "Livro" },
+    ],
+    {
+      added: [{ key: "adaga", id: "adaga", text: "Adaga" }],
+      qty: { "txt:Livro": 0, adaga: 3 },
+    },
+    [{ id: "adaga", name: "Adaga" }],
+  );
+  const coins = R.coinsFrom(15.57);
+  expect(
+    "inventário: soma repetidos, adiciona, muda e tira; ouro vira moedas",
+    inv.length === 2 &&
+      inv[0].qty === 2 &&
+      inv[1].item?.name === "Adaga" &&
+      inv[1].qty === 3 &&
+      coins.po === 15 &&
+      coins.pp === 5 &&
+      coins.pc === 7,
+  );
+  const caster = { slots: [4, 2, 0] };
+  const c1 = R.castSpell({ ...fresh, slotsUsed: [4] }, 1, caster);
+  expect(
+    "conjurar: gasta o menor espaço livre do círculo ou acima; Pacto à parte",
+    c1?.circle === 2 &&
+      c1.play.slotsUsed[1] === 1 &&
+      R.castSpell({ ...fresh, slotsUsed: [4, 2] }, 1, caster) === null &&
+      R.castSpell({ ...fresh, slotsUsed: [] }, 3, caster) === null &&
+      R.castSpell(fresh, 1, { pact: { slots: 2, level: 3 } })?.circle === 3 &&
+      R.castSpell(fresh, 1, { pact: { slots: 1, level: 3 } }) === null,
+  );
+  const hd = R.spendHitDie(R.spendHitDie(down, 6, 1, 20), 6, 1, 20);
+  expect(
+    "dado de vida: cura o valor rolado e não passa do nível",
+    hd.hitDiceUsed === 1 && R.currentHp(hd, 20) === 6,
+  );
+  const rules = [
+    { column: "Fúrias", rest: "one" },
+    { column: "Pontos de Foco", rest: "short" },
+  ];
+  const sr = R.shortRest(fresh, rules);
+  const lr = R.longRest(down);
+  expect(
+    "descanso curto: Pacto e recursos de descanso curto; longo devolve tudo",
+    sr.pactUsed === 0 &&
+      sr.resources["Fúrias"] === 1 &&
+      !("Pontos de Foco" in sr.resources) &&
+      sr.slotsUsed[0] === 2 &&
+      lr.damage === 0 &&
+      lr.death.fail === 0 &&
+      lr.slotsUsed.length === 0 &&
+      R.longRest(fresh).exhaustion === 1,
+  );
+  // Recursos da classe: quantidade pela tabela ou pela regra da fonte.
+  const res = (cls, name) =>
+    by(classes, cls).resources?.find((r) => r.name === name);
+  const at = (cls, lv) => R.progressionAt(by(classes, cls).progression, lv);
+  const rage = res("Bárbaro", "Fúrias");
+  const actionSurge = res("Guerreiro", "Surto de Ação");
+  const bardic = res("Bardo", "Inspiração de Bardo");
+  expect(
+    "recursos: Fúrias pela tabela, Surto de Ação por nível, Inspiração pelo Carisma",
+    !!rage &&
+      R.resourceTotal(rage, { level: 3, values: at("Bárbaro", 3).values }) ===
+        3 &&
+      R.resourceTotal(actionSurge, { level: 17 }) === 2 &&
+      R.resourceTotal(actionSurge, { level: 1 }) === 0 &&
+      R.resourceTotal(bardic, { level: 1, mods: { cha: 3 } }) === 3 &&
+      R.resourceRest(bardic, 1) === "long" &&
+      R.resourceRest(bardic, 5) === "short",
+  );
+  expect(
+    "recursos: toda classe com contador tem a coluna achada na tabela",
+    classes.every((c) => (c.resources || []).every((r) => r.column || r.uses)) &&
+      ["Bárbaro", "Clérigo", "Druida", "Feiticeiro", "Guardião", "Monge", "Paladino"].every(
+        (n) => by(classes, n).resources?.some((r) => r.column),
+      ),
+  );
   const mail = by(eq.armor, "Cota de Malha");
   const shield = eq.armor.find((a) => a.category === "shield");
   const barb = by(classes, "Bárbaro");

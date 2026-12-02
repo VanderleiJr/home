@@ -417,6 +417,201 @@
     return result;
   }
 
+  // ---------- Jogo (aba Ficha) ----------
+
+  /*
+    O estado do jogo guarda o que foi gasto (dano, dados de vida, usos),
+    nunca o que sobra: o máximo vem da ficha. Cada função recebe o
+    estado e devolve um NOVO objeto (não altera o de entrada), o que
+    deixa as contas fáceis de testar no Node.
+  */
+  const whole = (n) => Math.max(0, Math.floor(Number(n) || 0));
+  const currentHp = (play, maxHp) => Math.max(0, maxHp - play.damage);
+
+  /*
+    Dano: os PV temporários absorvem primeiro. Já caído (0 PV), cada
+    golpe é uma falha no teste contra a morte. Dano maciço: o que sobra
+    depois de zerar os PV, se chegar ao máximo, mata na hora.
+  */
+  function takeDamage(play, amount, maxHp) {
+    amount = whole(amount);
+    if (!amount) return play;
+    const absorbed = Math.min(play.temp, amount);
+    const left = amount - absorbed;
+    const hp = currentHp(play, maxHp);
+    const death = { ...play.death };
+    if (left && hp === 0)
+      death.fail = left >= maxHp ? 3 : Math.min(3, death.fail + 1);
+    else if (left - hp >= maxHp) death.fail = 3;
+    const damage = Math.min(maxHp, play.damage + left);
+    return {
+      ...play,
+      temp: play.temp - absorbed,
+      damage,
+      death,
+      // Com 0 PV o personagem fica inconsciente: a concentração acaba.
+      concentration: damage >= maxHp ? null : play.concentration,
+    };
+  }
+
+  // Concentração: CD do teste de Constituição = metade do dano, de 10 a 30.
+  const concentrationDc = (damage) =>
+    Math.min(30, Math.max(10, Math.floor(whole(damage) / 2)));
+
+  // Cura nunca passa do máximo; qualquer cura tira de 0 PV e zera os testes.
+  function heal(play, amount, maxHp) {
+    amount = whole(amount);
+    if (!amount || play.death.fail >= 3) return play;
+    return {
+      ...play,
+      damage: Math.max(0, Math.min(play.damage, maxHp) - amount),
+      death: { ok: 0, fail: 0 },
+    };
+  }
+
+  // PV temporários não se somam: fica o maior dos dois.
+  const setTemp = (play, amount) => ({
+    ...play,
+    temp: Math.max(play.temp, whole(amount)),
+  });
+
+  /*
+    Gastar um dado de vida (descanso curto): a rolagem é feita na mesa
+    e o resultado (dado + Constituição) entra como cura. Total = nível.
+  */
+  function spendHitDie(play, amount, level, maxHp) {
+    if (play.hitDiceUsed >= level) return play;
+    return {
+      ...heal(play, Math.max(1, whole(amount)), maxHp),
+      hitDiceUsed: play.hitDiceUsed + 1,
+    };
+  }
+
+  /*
+    Recursos da classe (Fúrias, Pontos de Foco…). Cada um diz quando
+    volta: "short" = tudo no descanso curto; "one" = 1 uso no curto;
+    "long" = só no longo. O descanso longo devolve tudo.
+  */
+  function restoreResources(used, rules, kind) {
+    if (kind === "long") return {};
+    const out = { ...used };
+    for (const r of rules) {
+      if (r.rest === "short") delete out[r.column];
+      if (r.rest === "one" && out[r.column])
+        out[r.column] = Math.max(0, out[r.column] - 1);
+    }
+    return out;
+  }
+
+  /*
+    Quantos usos um recurso tem no nível atual: da coluna da tabela da
+    classe ou da regra que a fonte deu (modificador, vezes o nível, por
+    faixa de nível). E quando volta, que pode mudar com o nível.
+  */
+  function resourceTotal(r, { level, values = {}, mods = {} }) {
+    if (r.column) return parseInt(values[r.column], 10) || 0;
+    const u = r.uses || {};
+    if (u.ability) return Math.max(1, mods[u.ability] ?? 0);
+    if (u.perLevel) return u.perLevel * level;
+    if (u.byLevel)
+      return Object.entries(u.byLevel).reduce(
+        (n, [lv, v]) => (level >= Number(lv) ? v : n),
+        0,
+      );
+    return 0;
+  }
+  const resourceRest = (r, level) =>
+    r.shortAt && level >= r.shortAt ? "short" : r.rest;
+
+  // Descanso curto: espaços de Pacto e recursos de descanso curto voltam.
+  const shortRest = (play, resources = []) => ({
+    ...play,
+    pactUsed: 0,
+    resources: restoreResources(play.resources, resources, "short"),
+  });
+
+  /*
+    Descanso longo (regras de 2024): todos os PV e dados de vida, todos
+    os espaços e recursos; os PV temporários acabam e a exaustão cai 1.
+  */
+  const longRest = (play) => ({
+    ...play,
+    damage: 0,
+    temp: 0,
+    hitDiceUsed: 0,
+    death: { ok: 0, fail: 0 },
+    slotsUsed: [],
+    pactUsed: 0,
+    resources: {},
+    concentration: null,
+    exhaustion: Math.max(0, play.exhaustion - 1),
+  });
+
+  /*
+    Inventário em jogo: os itens da criação somados por item (dois
+    "Símbolo Sagrado" viram 2×), mais os adicionados na mesa, com as
+    quantidades mudadas por cima. changes = { added: [{ key, id, text }],
+    qty: { chave: quantidade } }. Quantidade 0 some da lista.
+  */
+  function inventory(items, changes = {}, catalog = []) {
+    const map = new Map();
+    for (const x of items) {
+      const key = x.item?.id || `txt:${x.text}`;
+      const cur = map.get(key);
+      if (cur) cur.qty += x.qty || 1;
+      else map.set(key, { key, item: x.item, text: x.text, qty: x.qty || 1 });
+    }
+    for (const a of changes.added || [])
+      if (!map.has(a.key))
+        map.set(a.key, {
+          key: a.key,
+          item: (a.id && catalog.find((i) => i.id === a.id)) || null,
+          text: a.text,
+          qty: 1,
+          added: true,
+        });
+    for (const [key, qty] of Object.entries(changes.qty || {}))
+      if (map.has(key)) map.get(key).qty = qty;
+    return [...map.values()].filter((x) => x.qty > 0);
+  }
+
+  /*
+    Ouro com fração (15,5 PO) em moedas: 1 PO = 10 PP = 100 PC. A
+    electrum (PE) e a platina (PL) começam zeradas.
+  */
+  function coinsFrom(gold) {
+    const cp = Math.round(Math.max(0, gold) * 100);
+    return {
+      pc: cp % 10,
+      pp: Math.floor(cp / 10) % 10,
+      pe: 0,
+      po: Math.floor(cp / 100),
+      pl: 0,
+    };
+  }
+
+  /*
+    Conjurar uma magia de círculo N gasta o menor espaço livre de
+    círculo N ou maior. Na Magia de Pacto todos os espaços são do mesmo
+    círculo. Devolve { play, circle } ou null se não houver espaço.
+  */
+  function castSpell(play, level, { slots = [], pact } = {}) {
+    if (pact)
+      return level <= pact.level && play.pactUsed < pact.slots
+        ? { play: { ...play, pactUsed: play.pactUsed + 1 }, circle: pact.level }
+        : null;
+    for (let k = Math.max(0, level - 1); k < slots.length; k++)
+      if ((play.slotsUsed[k] || 0) < slots[k]) {
+        const used = [...play.slotsUsed];
+        used[k] = (used[k] || 0) + 1;
+        return { play: { ...play, slotsUsed: used }, circle: k + 1 };
+      }
+    return null;
+  }
+
+  // Exaustão (2024): −2 por nível nos testes de d20 e −1,5 m no deslocamento.
+  const exhaustionPenalty = (level) => ({ d20: -2 * level, speed: -1.5 * level });
+
   const api = {
     ABILITIES,
     STANDARD_ARRAY,
@@ -449,6 +644,21 @@
     remaining,
     catalog,
     itemsFrom,
+    currentHp,
+    takeDamage,
+    heal,
+    setTemp,
+    spendHitDie,
+    restoreResources,
+    resourceTotal,
+    resourceRest,
+    shortRest,
+    longRest,
+    exhaustionPenalty,
+    concentrationDc,
+    castSpell,
+    inventory,
+    coinsFrom,
   };
   root.Rules = api;
   if (typeof module !== "undefined") module.exports = api;

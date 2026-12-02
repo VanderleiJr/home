@@ -168,6 +168,13 @@
 
 /* A etapa rola por dentro: a janela não cresce sem fim com 200 magias. */
 .w-panel {
+  /*
+    position: relative faz do painel o "bloco de contenção" dos rótulos
+    .visually-hidden (position: absolute). Sem isso eles se posicionam
+    pela janela, escapam do recorte do overflow e esticam a área de
+    trabalho, que ganha rolagem sem nada embaixo.
+  */
+  position: relative;
   /* Altura fixa (não máxima): a janela não muda de tamanho entre etapas. */
   height: min(70vh, 640px);
   padding: 8px;
@@ -453,21 +460,14 @@
   resize: vertical;
 }
 
-.w-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-
 /* A <label class="btn"> do importar abre o seletor de arquivo. */
-.w-toolbar label.btn {
+.w-summary label.btn {
   display: inline-flex;
   align-items: center;
   cursor: pointer;
 }
 
-.w-toolbar label.btn:focus-within {
+.w-summary label.btn:focus-within {
   outline: 1px dotted #000;
   outline-offset: -4px;
 }
@@ -475,6 +475,44 @@
 .sheet {
   display: grid;
   gap: 8px;
+}
+
+/*
+  Números da mesa: todos numa linha só, tenha a classe magia ou não.
+  grid-auto-flow: column põe cada item numa coluna nova, e
+  minmax(0, 1fr) divide a largura em partes iguais, quantas forem.
+*/
+.w-stats.sheet-stats {
+  grid-template-columns: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 4px;
+}
+
+.sheet-stats abbr {
+  text-decoration: none;
+  cursor: help;
+}
+
+.sheet-stats .w-stat {
+  padding: 4px;
+}
+
+.sheet-stats .w-stat small {
+  font-size: 0.85rem;
+}
+
+/* clamp: cresce com a largura, mas não estoura a coluna. */
+.sheet-stats .w-stat strong {
+  font-size: clamp(1.1rem, 3.2vw, 1.7rem);
+  white-space: nowrap;
+}
+
+/* Botões de ícone da Vida: quadrados e do mesmo tamanho. */
+.w-icon {
+  min-width: 2.2em;
+  padding: 0 4px;
+  font-size: 1.1rem;
 }
 
 .sheet-head h3 {
@@ -533,63 +571,118 @@
   columns: 2 140px;
 }
 
-/* pre-line: as quebras de linha digitadas nos detalhes continuam lá. */
-.sheet-text {
-  white-space: pre-line;
+/* ---------- Controles do jogo ---------- */
+
+.w-hp {
+  margin: 0 0 4px;
+}
+
+.w-hp strong {
+  font-size: 1.6rem;
+}
+
+/* 0 PV em vermelho: o estado mais importante da mesa salta aos olhos. */
+.w-hp.is-down strong {
+  color: #a00;
+}
+
+.w-num {
+  width: 5em;
+}
+
+/* Rótulos dos círculos e recursos alinhados numa coluna. */
+.w-circle,
+.w-res-name {
+  min-width: 6.5em;
+}
+
+.w-rest {
+  margin: 0;
+}
+
+/* Caixinhas de uso: marcadas = gastas. */
+.w-pips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  vertical-align: middle;
+}
+
+.w-death p,
+.sheet-box .w-row {
+  margin: 2px 0;
+  align-items: center;
+}
+
+/* Condições em quantas colunas couberem: a lista é longa. */
+.sheet-box .w-grid {
+  /* O fieldset do Win98 é flex: sem a base, a grade encolhe a 1 coluna. */
+  flex-basis: 100%;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+}
+
+.w-inventory li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  align-items: center;
+  margin-bottom: 2px;
+}
+
+.w-coins .w-num {
+  width: 4.5em;
+}
+
+/* Sigla da moeda e o ⓘ na mesma linha, acima do campo. */
+.w-coins .w-field > span {
+  display: flex;
+  gap: 4px;
+  align-items: center;
 }
 
 /*
-  Impressão: só a ficha. O resto da página (cenário, janelas, barra de
-  tarefas, etapas e resumo) some, e a etapa perde a altura fixa e a
-  rolagem, para a ficha seguir por quantas folhas precisar. Cores do
-  Win98 viram preto no branco, que é o que a impressora faz bem.
+  Vestir: só um ícone. Apagado = guardado; aceso e afundado = vestido.
+  O texto fica no title e no aria-label, para mouse e leitor de tela.
 */
-@media print {
-  html,
-  body {
-    background: #fff !important;
-  }
+.w-wear {
+  min-width: 0;
+  padding: 0 4px;
+  filter: grayscale(1);
+  opacity: 0.45;
+}
 
-  .scene,
-  .taskbar,
-  .win-book,
-  .win-info,
-  .win-wizard > .titlebar,
-  .steps,
-  .wizard > legend,
-  .w-summary,
-  .w-step-title,
-  .w-nav,
-  .no-print {
-    display: none !important;
-  }
+.w-wear[aria-pressed="true"] {
+  filter: none;
+  opacity: 1;
+}
 
-  .desktop,
-  .window,
-  .window-body,
-  .wizard,
-  .w-layout,
-  .w-panel {
-    display: block;
-    height: auto;
-    margin: 0;
-    padding: 0;
-    overflow: visible;
-    border: 0;
-    background: none;
-    box-shadow: none;
-  }
+.w-notes {
+  box-sizing: border-box;
+  font: inherit;
+  width: 100%;
+  resize: vertical;
+}
 
-  .w-stat {
-    border: 1px solid #000;
-    box-shadow: none;
-  }
+/* Listas com ⓘ: sem marcador, uma linha por item. */
+.sheet-box .sheet-list {
+  padding: 0;
+  list-style: none;
+}
 
-  /* Um bloco não é cortado ao meio entre duas folhas. */
-  .sheet-box,
-  .w-stat {
-    break-inside: avoid;
-  }
+/* 🪄 pequeno, antes do nome, alinhado com o texto da linha. */
+.w-cast {
+  margin-right: 4px;
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+.w-cast-gap {
+  visibility: hidden;
+}
+
+/* Sem espaço livre: o botão fica apagado. */
+.w-cast:disabled {
+  opacity: 0.35;
 }
 
 /*
@@ -598,6 +691,12 @@
   as de cima (o sticky do resumo, as duas colunas).
 */
 @media (width < 720px) {
+  /* No celular, sete colunas não cabem: os números voltam a quebrar. */
+  .w-stats.sheet-stats {
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+    grid-auto-flow: row;
+  }
+
   .w-layout {
     grid-template-columns: minmax(0, 1fr);
   }

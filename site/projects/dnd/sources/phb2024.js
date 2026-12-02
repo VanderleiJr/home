@@ -424,6 +424,60 @@
   // Nomes que o livro usa fora do capítulo de magias para a mesma magia.
   const SPELL_ALIASES = { "maos-ardentes": "maos-flamejantes" };
 
+  /*
+    Recursos com usos contados, para a aba Ficha. Quase todos têm a
+    quantidade numa coluna da tabela da classe; aqui fica só o que a
+    tabela não diz: quando os usos voltam ("short" = tudo no descanso
+    curto, "one" = um uso no curto, "long" = só no longo; shortAt = nível
+    a partir do qual passa a voltar no curto), qual característica os
+    explica (o ⓘ) e, para os que não têm coluna, a regra de usos
+    (ability = modificador, perLevel = vezes o nível, byLevel = por faixa).
+  */
+  const RESOURCES = {
+    barbaro: [{ column: "Fúrias", feature: "Fúria", rest: "one" }],
+    bardo: [
+      {
+        name: "Inspiração de Bardo",
+        die: "Dados de Inspiração",
+        uses: { ability: "cha" },
+        rest: "long",
+        shortAt: 5,
+      },
+    ],
+    clerigo: [{ column: "Canalizar Divindade", rest: "one" }],
+    druida: [{ column: "Forma Selvagem", rest: "one" }],
+    feiticeiro: [
+      { column: "Pontos de Feitiçaria", feature: "Fonte de Magia", rest: "long" },
+    ],
+    guardiao: [{ column: "Inimigo Favorito", rest: "long" }],
+    guerreiro: [
+      { column: "Recuperar Fôlego", rest: "one" },
+      { name: "Surto de Ação", uses: { byLevel: { 2: 1, 17: 2 } }, rest: "short" },
+    ],
+    mago: [{ name: "Recuperação Arcana", uses: { byLevel: { 1: 1 } }, rest: "long" }],
+    monge: [{ column: "Pontos de Foco", feature: "Foco do Monge", rest: "short" }],
+    paladino: [
+      { column: "Canalizar Divindade", rest: "one" },
+      { name: "Mãos Consagradas", uses: { perLevel: 5 }, rest: "long" },
+    ],
+  };
+
+  // Liga os recursos à classe, com o nome exato da coluna como o livro escreve.
+  function resources(cls) {
+    const columns = cls.progression?.columns || [];
+    const find = (name) =>
+      columns.find((c) => DND.norm(c) === DND.norm(name || ""));
+    cls.resources = (RESOURCES[cls.id] || [])
+      .map((r) => ({
+        ...r,
+        column: r.column && find(r.column),
+        die: r.die && find(r.die),
+        name: r.name || r.column,
+        feature: r.feature || r.name || r.column,
+      }))
+      .filter((r) => r.uses || r.column);
+  }
+
   function spellcasting(cls, _, classes) {
     const ids = classes.map((c) => c.id);
     /*
@@ -567,6 +621,7 @@
     });
     classes.forEach(linkFeatures);
     classes.forEach(spellcasting);
+    classes.forEach(resources);
     return classes;
   }
 
@@ -1270,7 +1325,7 @@
     name: "Livro do Jogador (2024)",
     // Versão do extrator: suba o número sempre que a leitura mudar, para
     // que os dados guardados no navegador (store.js) sejam relidos.
-    version: 5,
+    version: 6,
     edition: "2024",
     lang: "pt-BR",
     sha256: [
