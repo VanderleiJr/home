@@ -4,6 +4,31 @@ O que muda no site a cada versão. A numeração segue o [SemVer](https://semver
 patch (0.2.1) = correções; minor (0.3.0) = projeto novo ou funcionalidade grande; major = mudança que quebra algo
 (URLs, dados salvos no navegador). A série 0.x é o site em desenvolvimento, ainda não divulgado; a 1.0.0 será o lançamento.
 
+## 0.5.0 — 2026-12-01
+
+### Novo
+
+- **d&d.exe — ficha de jogo**: a última etapa deixa de ser a ficha para imprimir e vira o painel da mesa, salvo no
+  navegador a cada clique:
+  - Vida: dano (os PV temporários absorvem antes), cura, PV temporários, dados de vida e testes contra a morte, com morte
+    instantânea por dano maciço.
+  - Espaços de magia por círculo (o Pacto do Bruxo à parte) e o botão 🪄 nas magias, que conjura e já marca o menor
+    espaço livre (e a concentração, se a magia pedir).
+  - Recursos da classe (Fúrias, Canalizar Divindade, Pontos de Foco, Inspiração de Bardo, Mãos Consagradas…), cada um
+    voltando no descanso certo.
+  - Descanso curto e descanso longo pelas regras de 2024.
+  - Estado: Inspiração Heroica, concentração (com a CD do teste ao levar dano), exaustão com as penalidades e as
+    condições.
+  - Inventário com quantidades, itens novos do catálogo ou com texto livre, vestir armadura e escudo (a CA acompanha),
+    moedas PC/PP/PE/PO/PL e notas da sessão.
+  - Referência rápida: CA, iniciativa, deslocamento e demais números numa linha, atributos, perícias, ataques e magias,
+    características e talentos com o ⓘ.
+- d&d.exe: exportar e importar o personagem em JSON ficam no resumo e levam junto o estado do jogo.
+
+### Removido
+
+- d&d.exe: a impressão da ficha.
+
 ## 0.4.1 — 2026-12-01
 
 ### Corrigido
