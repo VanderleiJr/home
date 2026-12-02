@@ -590,6 +590,25 @@
     };
   }
 
+  /*
+    Conjurar uma magia de círculo N gasta o menor espaço livre de
+    círculo N ou maior. Na Magia de Pacto todos os espaços são do mesmo
+    círculo. Devolve { play, circle } ou null se não houver espaço.
+  */
+  function castSpell(play, level, { slots = [], pact } = {}) {
+    if (pact)
+      return level <= pact.level && play.pactUsed < pact.slots
+        ? { play: { ...play, pactUsed: play.pactUsed + 1 }, circle: pact.level }
+        : null;
+    for (let k = Math.max(0, level - 1); k < slots.length; k++)
+      if ((play.slotsUsed[k] || 0) < slots[k]) {
+        const used = [...play.slotsUsed];
+        used[k] = (used[k] || 0) + 1;
+        return { play: { ...play, slotsUsed: used }, circle: k + 1 };
+      }
+    return null;
+  }
+
   // Exaustão (2024): −2 por nível nos testes de d20 e −1,5 m no deslocamento.
   const exhaustionPenalty = (level) => ({ d20: -2 * level, speed: -1.5 * level });
 
@@ -637,6 +656,7 @@
     longRest,
     exhaustionPenalty,
     concentrationDc,
+    castSpell,
     inventory,
     coinsFrom,
   };

@@ -441,14 +441,26 @@
       "abilitiesTitle": "Atributos e salvaguardas",
       "p": {
         "life": "Vida",
+        "cast": "Conjurar {name} (marca o espaço de magia)",
+        "casted": "{name}: gastou um espaço de {circle}º círculo.",
+        "castConc": "{name}: gastou um espaço de {circle}º círculo e está em concentração.",
+        "short": {
+          "acShort": "CA",
+          "initiative": "Inic.",
+          "speed": "Desl.",
+          "proficiency": "Prof.",
+          "passive": "Perc. pass.",
+          "dc": "CD magia",
+          "spellAttack": "Atq. mágico"
+        },
         "tempHp": "(+{n} temporários)",
         "amount": "Valor de dano ou cura",
-        "damage": "− Dano",
-        "heal": "+ Cura",
-        "temp": "Temporários",
+        "damage": "Dano",
+        "heal": "Cura",
+        "temp": "PV temporários",
         "hitDice": "Dados de vida ({die}): {n} de {total}",
-        "spendHitDie": "Gastar 1",
-        "hitDieHint": "Descanso curto: role o dado + Constituição na mesa, digite o resultado e gaste o dado.",
+        "spendHitDie": "Gastar 1 dado de vida",
+        "hitDieHint": "Digite o valor e use 💥 dano, 💖 cura ou ✨ PV temporários. Descanso curto: role o dado de vida + Constituição na mesa, digite o resultado e use 🎲.",
         "deathOk": "Sucessos",
         "deathFail": "Falhas",
         "dying": "Caído: role os testes contra a morte.",
@@ -477,8 +489,8 @@
         "none": "nenhuma",
         "exhaustionEffect": "Testes de d20 {d20}; deslocamento {speed} m.",
         "conditions": "Condições",
-        "wear": "vestir",
-        "worn": "✔ vestida",
+        "wear": "Vestir {name}",
+        "worn": "Tirar {name} (vestido)",
         "less": "Tirar 1 de {name}",
         "more": "Mais 1 de {name}",
         "addItem": "Adicionar item",
@@ -489,6 +501,20 @@
           "pe": "PE",
           "po": "PO",
           "pl": "PL"
+        },
+        "coinName": {
+          "pc": "PC: peça de cobre",
+          "pp": "PP: peça de prata",
+          "pe": "PE: peça de electro",
+          "po": "PO: peça de ouro",
+          "pl": "PL: peça de platina"
+        },
+        "coinInfo": {
+          "pc": "A moeda de menor valor. 100 PC valem 1 PO.",
+          "pp": "10 PP valem 1 PO; 1 PP vale 10 PC.",
+          "pe": "Electro é uma liga de ouro e prata, rara de ver. 2 PE valem 1 PO; 1 PE vale 5 PP.",
+          "po": "A moeda de referência: preços de equipamento costumam ser dados em PO. 1 PO = 10 PP = 100 PC.",
+          "pl": "A moeda de maior valor. 1 PL vale 10 PO."
         },
         "notes": "Notas da sessão",
         "longConfirm": "Fazer um descanso longo? Voltam todos os PV, dados de vida, espaços e recursos; a exaustão cai 1."

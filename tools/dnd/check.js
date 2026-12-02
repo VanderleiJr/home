@@ -508,6 +508,17 @@ function expect(label, ok, detail = "") {
       coins.pp === 5 &&
       coins.pc === 7,
   );
+  const caster = { slots: [4, 2, 0] };
+  const c1 = R.castSpell({ ...fresh, slotsUsed: [4] }, 1, caster);
+  expect(
+    "conjurar: gasta o menor espaço livre do círculo ou acima; Pacto à parte",
+    c1?.circle === 2 &&
+      c1.play.slotsUsed[1] === 1 &&
+      R.castSpell({ ...fresh, slotsUsed: [4, 2] }, 1, caster) === null &&
+      R.castSpell({ ...fresh, slotsUsed: [] }, 3, caster) === null &&
+      R.castSpell(fresh, 1, { pact: { slots: 2, level: 3 } })?.circle === 3 &&
+      R.castSpell(fresh, 1, { pact: { slots: 1, level: 3 } }) === null,
+  );
   const hd = R.spendHitDie(R.spendHitDie(down, 6, 1, 20), 6, 1, 20);
   expect(
     "dado de vida: cura o valor rolado e não passa do nível",

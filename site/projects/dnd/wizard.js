@@ -1849,11 +1849,16 @@ const Wizard = (() => {
           items.map((x) => el("li", {}, x)),
         )
       : el("p", {}, "—");
-  const bigStat = (labelText, value) =>
+  /*
+    Número grande com rótulo curto: <abbr title> mostra o nome inteiro
+    ao passar o mouse e é o que o leitor de tela lê. Curto para caber
+    tudo numa linha só.
+  */
+  const bigStat = (key, value) =>
     el(
       "div",
       { className: "w-stat" },
-      el("small", {}, labelText),
+      el("small", {}, el("abbr", { title: t(key) }, t(`p.short.${key}`))),
       el("strong", {}, value),
     );
   const spellNames = (ids) =>
@@ -1879,10 +1884,10 @@ const Wizard = (() => {
       el(
         "div",
         { className: "w-stats sheet-stats" },
-        bigStat(t("acShort"), String(d.ac)),
-        bigStat(t("initiative"), signed(R.initiative(d.scores))),
+        bigStat("acShort", String(d.ac)),
+        bigStat("initiative", signed(R.initiative(d.scores))),
         bigStat(
-          t("speed"),
+          "speed",
           d.sp
             ? t("meters", {
                 n: String(
@@ -1894,14 +1899,14 @@ const Wizard = (() => {
               })
             : "—",
         ),
-        bigStat(t("proficiency"), signed(d.prof)),
+        bigStat("proficiency", signed(d.prof)),
         bigStat(
-          t("passive"),
+          "passive",
           String(10 + (perception ? skillBonus(d, perception) : d.mods.wis)),
         ),
-        d.casting ? bigStat(t("dc"), String(d.casting.dc)) : null,
+        d.casting ? bigStat("dc", String(d.casting.dc)) : null,
         d.casting
-          ? bigStat(t("spellAttack"), signed(d.casting.attack))
+          ? bigStat("spellAttack", signed(d.casting.attack))
           : null,
       ),
     ];
@@ -2004,9 +2009,66 @@ const Wizard = (() => {
         { className: "sheet-list" },
         spells.map((s) => {
           const item = spellItem(s);
-          return el("li", {}, item.label, " ", item.more);
+          return el("li", {}, castButton(d, s), item.label, " ", item.more);
         }),
       ),
+      castNotice
+        ? el(
+            "p",
+            { className: castNotice.ok ? "w-hint" : "w-warn", role: "status" },
+            castNotice.text,
+          )
+        : null,
+    );
+  }
+
+  /*
+    🪄 conjurar: marca sozinho o espaço (o menor livre do círculo da
+    magia ou acima, pelo Rules.castSpell) e, se a magia pede
+    concentração, ela passa a ser a magia em concentração. Truques não
+    gastam espaço, então não têm o botão. Para conjurar num círculo
+    maior de propósito, marque a caixinha do círculo à mão.
+  */
+  function castButton(d, s) {
+    if (!d.casting) return null;
+    /*
+      Truque: um botão igual, mas invisível (visibility: hidden ocupa o
+      mesmo espaço e sai do Tab e do leitor de tela), para os nomes
+      ficarem alinhados com os das magias que têm o 🪄.
+    */
+    if (!s.level)
+      return el(
+        "button",
+        { type: "button", className: "btn w-icon w-cast w-cast-gap", tabIndex: -1 },
+        "🪄",
+      );
+    const label = t("p.cast", { name: s.name });
+    return el(
+      "button",
+      {
+        type: "button",
+        className: "btn w-icon w-cast",
+        id: `cast-${s.id}`,
+        title: label,
+        "aria-label": label,
+        disabled: !R.castSpell(c.play, s.level, d.casting),
+        onclick: () =>
+          play((x) => {
+            const cast = R.castSpell(x, s.level, d.casting);
+            if (!cast) return x;
+            castNotice = {
+              ok: true,
+              text: t(s.concentration ? "p.castConc" : "p.casted", {
+                name: s.name,
+                circle: cast.circle,
+              }),
+            };
+            return s.concentration
+              ? { ...cast.play, concentration: s.id }
+              : cast.play;
+          }),
+      },
+      "🪄",
     );
   }
 
@@ -2113,11 +2175,16 @@ const Wizard = (() => {
       if (x.item?.kind !== "armor") return null;
       const shield = x.item.category === "shield";
       const on = shield ? c.shield : c.armor === x.item.id;
+      const label = t(on ? "p.worn" : "p.wear", {
+        name: x.item.name,
+      });
       return el(
         "button",
         {
           type: "button",
-          className: "btn w-small",
+          className: "btn w-wear",
+          title: label,
+          "aria-label": label,
           "aria-pressed": String(!!on),
           onclick: () =>
             update(() => {
@@ -2125,7 +2192,7 @@ const Wizard = (() => {
               else c.armor = on ? null : x.item.id;
             }),
         },
-        on ? t("p.worn") : t("p.wear"),
+        "🛡️",
       );
     };
     const id = (x) => `inv-${R.norm(x.key).replace(/[^a-z0-9]+/g, "-")}`;
@@ -2209,7 +2276,12 @@ const Wizard = (() => {
           el(
             "label",
             { className: "w-field" },
-            el("span", {}, t(`p.coin.${k}`)),
+            el(
+              "span",
+              {},
+              t(`p.coin.${k}`),
+              more(t(`p.coinName.${k}`), [{ text: t(`p.coinInfo.${k}`) }], "ⓘ"),
+            ),
             el("input", {
               type: "number",
               id: `coin-${k}`,
@@ -2266,9 +2338,12 @@ const Wizard = (() => {
     salva no personagem: é um aviso sobre a última ação.
   */
   let concentrationCheck = null;
-  // O aviso de concentração vale só para a última ação (o dano que o gerou).
+  // Aviso da última magia conjurada pelo 🪄 (mesma ideia: só a última ação).
+  let castNotice = null;
+  // Os avisos valem só para a última ação (o dano ou a magia que os gerou).
   const play = (fn) => {
     concentrationCheck = null;
+    castNotice = null;
     update(() => (c.play = fn(c.play)));
   };
 
@@ -2305,13 +2380,16 @@ const Wizard = (() => {
     const p = c.play;
     const hp = R.currentHp(p, max);
     const dead = p.death.fail >= 3;
-    const button = (id, text, fn) =>
+    // Botões só com ícone (não quebram a linha); o nome vai no title e no aria-label.
+    const button = (id, [icon, text], fn) =>
       el(
         "button",
         {
           type: "button",
-          className: "btn",
+          className: "btn w-icon",
           id,
+          title: text,
+          "aria-label": text,
           disabled: !max,
           onclick: () => {
             const n = amount;
@@ -2319,7 +2397,7 @@ const Wizard = (() => {
             play((x) => fn(x, n));
           },
         },
-        text,
+        icon,
       );
     return box(
       t("p.life"),
@@ -2348,12 +2426,12 @@ const Wizard = (() => {
           placeholder: "0",
           oninput: (e) => (amount = e.target.value),
         }),
-        button("hp-damage", t("p.damage"), (x, n) => {
+        button("hp-damage", ["💥", t("p.damage")], (x, n) => {
           concentrationCheck = x.concentration ? R.concentrationDc(n) : null;
           return R.takeDamage(x, n, max);
         }),
-        button("hp-heal", t("p.heal"), (x, n) => R.heal(x, n, max)),
-        button("hp-temp", t("p.temp"), (x, n) => R.setTemp(x, n)),
+        button("hp-heal", ["💖", t("p.heal")], (x, n) => R.heal(x, n, max)),
+        button("hp-temp", ["✨", t("p.temp")], (x, n) => R.setTemp(x, n)),
       ),
       d.cls
         ? el(
@@ -2365,7 +2443,7 @@ const Wizard = (() => {
               total: c.level,
             }),
             " ",
-            button("hp-hitdie", t("p.spendHitDie"), (x, n) =>
+            button("hp-hitdie", ["🎲", t("p.spendHitDie")], (x, n) =>
               R.spendHitDie(x, n, c.level, max),
             ),
           )
@@ -2838,14 +2916,11 @@ const Wizard = (() => {
           },
           t("delete"),
         ),
-      ),
-      /*
-        Exportar/importar o JSON do personagem. A <label class="btn">
-        abre o seletor de arquivo; o <input type=file> fica escondido.
-      */
-      el(
-        "p",
-        { className: "w-row" },
+        /*
+          Exportar/importar o JSON do personagem, na mesma linha (o resumo
+          não cresce). A <label class="btn"> abre o seletor de arquivo; o
+          <input type=file> fica escondido.
+        */
         el(
           "button",
           { type: "button", className: "btn", onclick: exportCharacter },
@@ -2863,7 +2938,8 @@ const Wizard = (() => {
           }),
         ),
       ),
-      notice ? el("p", { className: "w-hint", role: "status" }, notice) : null,
+      // replaceChildren não ignora null: viraria o texto "null".
+      notice ? el("p", { className: "w-hint", role: "status" }, notice) : "",
     );
   }
 
