@@ -100,6 +100,7 @@
   margin: 6px 0 0;
   padding: 4px 4px 4px 20px;
   overflow: auto;
+  scrollbar-gutter: stable;
   font-size: 0.85rem;
 }
 
@@ -153,6 +154,12 @@
   media query. O resumo nunca fica mais estreito que 220px.
 */
 .w-layout {
+  /*
+    O <fieldset> do Win98 é flex com quebra de linha, e um item flex sem
+    base fica do tamanho do conteúdo: a cada classe escolhida a grade
+    encolhia ou esticava. flex-basis: 100% a prende à linha inteira.
+  */
+  flex-basis: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(220px, 260px);
   gap: 8px;
@@ -165,6 +172,8 @@
   height: min(70vh, 640px);
   padding: 8px;
   overflow: auto;
+  /* Espaço da barra reservado: a etapa não se desloca quando ela surge. */
+  scrollbar-gutter: stable;
   overflow-wrap: anywhere;
 }
 
@@ -306,6 +315,7 @@
   max-height: min(60vh, 520px);
   padding: 6px 8px;
   overflow: auto;
+  scrollbar-gutter: stable;
   overflow-wrap: anywhere;
 }
 
@@ -318,6 +328,16 @@
   margin: 6px 0;
   padding: 4px 0;
   border-top: 1px solid #c0c0c0;
+}
+
+/*
+  Opção de um traço (ancestralidade, linhagem…): flex em vez de
+  inline-flex vira bloco, e bloco sempre começa numa linha nova, abaixo
+  do nome do traço. fit-content impede que o campo estique na largura.
+*/
+.w-trait > .w-field {
+  display: flex;
+  width: fit-content;
 }
 
 .w-row {

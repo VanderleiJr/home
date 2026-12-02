@@ -273,6 +273,13 @@ input[type="checkbox"] {
     height: calc(100dvh - var(--taskbar-h));
     padding-bottom: 24px;
     overflow-y: auto;
+    /*
+      scrollbar-gutter: stable reserva o espaço da barra de rolagem mesmo
+      quando ela não aparece. Sem isso, quando o conteúdo passa da altura
+      a barra surge, a largura útil diminui e tudo se desloca para o lado.
+      Vale para toda área com overflow: auto que muda de conteúdo.
+    */
+    scrollbar-gutter: stable;
   }
 }
 

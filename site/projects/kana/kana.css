@@ -439,6 +439,8 @@
   max-height: 460px;
   margin-bottom: 8px;
   overflow-y: auto;
+  /* Espaço da barra reservado (veja win98.css): o mapa não pula. */
+  scrollbar-gutter: stable;
 }
 
 .level-map h3 {
@@ -532,6 +534,8 @@
 .kana-table {
   max-height: 460px;
   overflow-y: auto;
+  /* Espaço da barra reservado (veja win98.css): a tabela não pula. */
+  scrollbar-gutter: stable;
 }
 
 .kana-table h3 {

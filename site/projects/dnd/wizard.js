@@ -795,7 +795,10 @@ const Wizard = (() => {
           el(
             "div",
             { className: "w-trait" },
+            // Nome e ⓘ na 1ª linha; a escolha (se houver) na linha de baixo.
             el("strong", {}, tr.name),
+            " ",
+            more(tr.name, tr.text, "ⓘ"),
             tr.options
               ? choice(
                   t("option"),
@@ -805,7 +808,6 @@ const Wizard = (() => {
                   { id: `trait-${R.norm(tr.name).replace(/\W+/g, "-")}` },
                 )
               : null,
-            more(tr.name, tr.text, "ⓘ"),
           ),
         );
         if (tr.grants?.feat)
