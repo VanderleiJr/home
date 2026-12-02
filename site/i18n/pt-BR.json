@@ -444,6 +444,15 @@
         "shortRest": "☕ Descanso curto",
         "longRest": "🌙 Descanso longo",
         "shortConfirm": "Fazer um descanso curto? Voltam os espaços de Pacto e os recursos de descanso curto. Gaste os dados de vida na seção Vida.",
+        "resources": "Recursos da classe",
+        "use": "Gastar 1 de {name}",
+        "restore": "Devolver 1 de {name}",
+        "left": "{n} de {total}",
+        "rest": {
+          "short": "volta no descanso curto",
+          "one": "1 volta no curto; todos no longo",
+          "long": "volta no descanso longo"
+        },
         "longConfirm": "Fazer um descanso longo? Voltam todos os PV, dados de vida, espaços e recursos; a exaustão cai 1."
       },
       "passive": "Percepção passiva",

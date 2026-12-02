@@ -496,6 +496,26 @@
     return out;
   }
 
+  /*
+    Quantos usos um recurso tem no nível atual: da coluna da tabela da
+    classe ou da regra que a fonte deu (modificador, vezes o nível, por
+    faixa de nível). E quando volta, que pode mudar com o nível.
+  */
+  function resourceTotal(r, { level, values = {}, mods = {} }) {
+    if (r.column) return parseInt(values[r.column], 10) || 0;
+    const u = r.uses || {};
+    if (u.ability) return Math.max(1, mods[u.ability] ?? 0);
+    if (u.perLevel) return u.perLevel * level;
+    if (u.byLevel)
+      return Object.entries(u.byLevel).reduce(
+        (n, [lv, v]) => (level >= Number(lv) ? v : n),
+        0,
+      );
+    return 0;
+  }
+  const resourceRest = (r, level) =>
+    r.shortAt && level >= r.shortAt ? "short" : r.rest;
+
   // Descanso curto: espaços de Pacto e recursos de descanso curto voltam.
   const shortRest = (play, resources = []) => ({
     ...play,
@@ -561,6 +581,8 @@
     setTemp,
     spendHitDie,
     restoreResources,
+    resourceTotal,
+    resourceRest,
     shortRest,
     longRest,
     exhaustionPenalty,

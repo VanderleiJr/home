@@ -496,6 +496,31 @@ function expect(label, ok, detail = "") {
       lr.slotsUsed.length === 0 &&
       R.longRest(fresh).exhaustion === 1,
   );
+  // Recursos da classe: quantidade pela tabela ou pela regra da fonte.
+  const res = (cls, name) =>
+    by(classes, cls).resources?.find((r) => r.name === name);
+  const at = (cls, lv) => R.progressionAt(by(classes, cls).progression, lv);
+  const rage = res("Bárbaro", "Fúrias");
+  const actionSurge = res("Guerreiro", "Surto de Ação");
+  const bardic = res("Bardo", "Inspiração de Bardo");
+  expect(
+    "recursos: Fúrias pela tabela, Surto de Ação por nível, Inspiração pelo Carisma",
+    !!rage &&
+      R.resourceTotal(rage, { level: 3, values: at("Bárbaro", 3).values }) ===
+        3 &&
+      R.resourceTotal(actionSurge, { level: 17 }) === 2 &&
+      R.resourceTotal(actionSurge, { level: 1 }) === 0 &&
+      R.resourceTotal(bardic, { level: 1, mods: { cha: 3 } }) === 3 &&
+      R.resourceRest(bardic, 1) === "long" &&
+      R.resourceRest(bardic, 5) === "short",
+  );
+  expect(
+    "recursos: toda classe com contador tem a coluna achada na tabela",
+    classes.every((c) => (c.resources || []).every((r) => r.column || r.uses)) &&
+      ["Bárbaro", "Clérigo", "Druida", "Feiticeiro", "Guardião", "Monge", "Paladino"].every(
+        (n) => by(classes, n).resources?.some((r) => r.column),
+      ),
+  );
   const mail = by(eq.armor, "Cota de Malha");
   const shield = eq.armor.find((a) => a.category === "shield");
   const barb = by(classes, "Bárbaro");

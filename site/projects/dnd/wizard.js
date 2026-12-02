@@ -2252,9 +2252,89 @@ const Wizard = (() => {
     return box(t("p.slots"), rows);
   }
 
+  // Recursos da classe no nível atual: quantos usos e quando voltam.
+  const classResources = (d) =>
+    (d.cls?.resources || [])
+      .map((r) => ({
+        ...r,
+        total: R.resourceTotal(r, {
+          level: c.level,
+          values: d.at?.values,
+          mods: d.mods,
+        }),
+        rest: R.resourceRest(r, c.level),
+        feature: [...(d.cls.features || [])].find(
+          (f) => f.name === r.feature && f.level <= c.level,
+        ),
+      }))
+      .filter((r) => r.total > 0 && r.feature);
+
+  /*
+    Recursos (Fúrias, Pontos de Foco…). Poucos usos viram caixinhas;
+    muitos (Mãos Consagradas, Pontos de Feitiçaria) viram um contador
+    com − e +, que não enche a tela de caixinhas.
+  */
+  function playResources(d) {
+    const list = classResources(d);
+    if (!list.length) return null;
+    const used = (r) => Math.min(r.total, c.play.resources[r.name] || 0);
+    const set = (r, n) =>
+      play((x) => ({
+        ...x,
+        resources: { ...x.resources, [r.name]: Math.max(0, Math.min(r.total, n)) },
+      }));
+    const id = (r) => `res-${R.norm(r.name).replace(/\s+/g, "-")}`;
+    return box(
+      t("p.resources"),
+      list.map((r) => {
+        const die = r.die ? ` (${d.at?.values?.[r.die]})` : "";
+        return el(
+          "p",
+          { className: "w-row" },
+          el("span", { className: "w-res-name" }, `${r.name}${die}`),
+          r.total <= 6
+            ? pips(id(r), r.name, r.total, used(r), (n) => set(r, n))
+            : el(
+                "span",
+                { className: "w-row" },
+                el(
+                  "button",
+                  {
+                    type: "button",
+                    className: "btn w-small",
+                    id: `${id(r)}-use`,
+                    "aria-label": t("p.use", { name: r.name }),
+                    onclick: () => set(r, used(r) + 1),
+                  },
+                  "−",
+                ),
+                el(
+                  "strong",
+                  { role: "status" },
+                  t("p.left", { n: r.total - used(r), total: r.total }),
+                ),
+                el(
+                  "button",
+                  {
+                    type: "button",
+                    className: "btn w-small",
+                    id: `${id(r)}-back`,
+                    "aria-label": t("p.restore", { name: r.name }),
+                    onclick: () => set(r, used(r) - 1),
+                  },
+                  "+",
+                ),
+              ),
+          el("small", {}, t(`p.rest.${r.rest}`)),
+          more(r.feature.name, r.feature.text, "ⓘ"),
+        );
+      }),
+    );
+  }
+
   // Descansos: as regras de recuperação ficam no rules.js.
   function playRest(d) {
-    const rules = d.cls?.resources || [];
+    const rules = classResources(d);
     return el(
       "p",
       { className: "w-row w-rest" },
@@ -2300,7 +2380,12 @@ const Wizard = (() => {
         { className: "sheet" },
         sheetHead(d),
         playRest(d),
-        el("div", { className: "sheet-cols" }, playHp(d), playSlots(d)),
+        el(
+          "div",
+          { className: "sheet-cols" },
+          playHp(d),
+          el("div", {}, playResources(d), playSlots(d)),
+        ),
         sheetAbilities(d),
         el(
           "div",

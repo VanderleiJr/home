@@ -550,8 +550,9 @@
   width: 5em;
 }
 
-/* Rótulos dos círculos alinhados numa coluna. */
-.w-circle {
+/* Rótulos dos círculos e recursos alinhados numa coluna. */
+.w-circle,
+.w-res-name {
   min-width: 6.5em;
 }
 
