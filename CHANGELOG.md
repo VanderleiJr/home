@@ -4,6 +4,16 @@ O que muda no site a cada versão. A numeração segue o [SemVer](https://semver
 patch (0.2.1) = correções; minor (0.3.0) = projeto novo ou funcionalidade grande; major = mudança que quebra algo
 (URLs, dados salvos no navegador). A série 0.x é o site em desenvolvimento, ainda não divulgado; a 1.0.0 será o lançamento.
 
+## 0.4.1 — 2026-12-01
+
+### Corrigido
+
+- d&d.exe: a área da etapa e o resumo não mudam mais de largura ao trocar de classe.
+- d&d.exe: a escolha de opção de um traço de espécie (como a Ancestralidade Gigante do Golias) fica na linha de baixo do
+  nome do traço.
+- d&d.exe, kana.exe e libras.exe: o espaço da barra de rolagem fica reservado, então o conteúdo não se desloca quando ela
+  aparece.
+
 ## 0.4.0 — 2026-12-01
 
 ### Novo
