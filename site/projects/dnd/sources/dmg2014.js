@@ -228,6 +228,8 @@
   DND.registerSource({
     id: "dmg2014",
     name: "Guia do Mestre (2014)",
+    // Nome curto: etiqueta das opções que vêm deste livro no criador.
+    short: "Guia do Mestre",
     version: 2,
     edition: "2014",
     lang: "pt-BR",

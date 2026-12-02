@@ -1163,7 +1163,11 @@ const Wizard = (() => {
                   }),
               }),
               el("strong", {}, s.name),
-              el("small", {}, s.tagline || ""),
+              el(
+                "small",
+                {},
+                fromBook(s) ? `📕 ${fromBook(s)}` : s.tagline || "",
+              ),
             ),
           ),
         ),
@@ -1196,7 +1200,10 @@ const Wizard = (() => {
               const ok = R.featAllowed(f, ctx);
               return {
                 value: f.id,
-                label: f.name + (ok.ok ? "" : " ✗"),
+                label:
+                  f.name +
+                  (fromBook(f) ? ` · ${fromBook(f)}` : "") +
+                  (ok.ok ? "" : " ✗"),
                 disabled: !ok.ok,
               };
             }),
@@ -1287,6 +1294,7 @@ const Wizard = (() => {
             "li",
             {},
             `${f.level || ""} · ${f.name} `,
+            adapted(f),
             more(f.name, f.text, "ⓘ"),
           ),
         ),
@@ -1294,6 +1302,27 @@ const Wizard = (() => {
     );
     return out;
   }
+
+  /*
+    Livro de origem de um item que veio de uma expansão (o Guia do
+    Mestre). O livro base é o que traz as classes; o que vier de outro
+    livro ganha uma etiqueta, para o jogador saber de onde é a opção.
+  */
+  const fromBook = (item) => {
+    if (!item?.source || item.source === data.classes?.[0]?.source) return "";
+    const src = DND.sources.find((x) => x.id === item.source);
+    return src?.short || src?.name || item.source;
+  };
+
+  // Característica de 2014 que mudou de nível para seguir a regra de 2024.
+  const adapted = (f) =>
+    f.levelOriginal
+      ? el(
+          "small",
+          { className: "w-adapted", title: t("adaptedHint") },
+          t("adapted", { level: f.levelOriginal }),
+        )
+      : null;
 
   // Características da classe e da subclasse até o nível atual.
   const gainedFeatures = (d) =>
@@ -2000,7 +2029,11 @@ const Wizard = (() => {
             t("features"),
             list(
               gainedFeatures(d).map(
-                (f) => `${f.level ? `${f.level} · ` : ""}${f.name}`,
+                (f) =>
+                  `${f.level ? `${f.level} · ` : ""}${f.name}` +
+                  (f.levelOriginal
+                    ? ` ${t("adapted", { level: f.levelOriginal })}`
+                    : ""),
               ),
             ),
           ),
