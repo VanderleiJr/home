@@ -89,6 +89,31 @@ const Wizard = (() => {
       armor: null,
       shield: false,
       details: { name: "", alignment: null, appearance: "", story: "" },
+      play: blankPlay(),
+    };
+  }
+
+  /*
+    Estado do jogo (aba Ficha): guarda o que foi GASTO, não o que sobra.
+    O máximo (PV, espaços, recursos) sai do derive(); assim, se o nível
+    ou a Constituição mudarem, o que resta continua certo sem migração.
+  */
+  function blankPlay() {
+    return {
+      damage: 0, // PV perdidos (PV atual = máximo − damage)
+      temp: 0, // PV temporários
+      hitDiceUsed: 0,
+      death: { ok: 0, fail: 0 }, // testes contra a morte
+      slotsUsed: [], // por círculo: [1º, 2º, …]
+      pactUsed: 0,
+      resources: {}, // coluna da tabela da classe → usos gastos
+      conditions: [],
+      exhaustion: 0,
+      inspiration: false,
+      concentration: null, // id da magia
+      coins: null, // null = ainda o ouro da criação
+      items: { added: [], removed: {} },
+      notes: "",
     };
   }
 
@@ -98,6 +123,7 @@ const Wizard = (() => {
     ...blank(),
     ...saved,
     details: { ...blank().details, ...saved?.details },
+    play: { ...blankPlay(), ...saved?.play },
   });
 
   // ---------- Guardar os personagens (só neste navegador) ----------
@@ -1802,41 +1828,36 @@ const Wizard = (() => {
     ];
   }
 
-  // ---------- Etapa 8: ficha final (imprimir, exportar, importar) ----------
+  // ---------- Etapa 8: ficha de jogo ----------
 
   /*
-    A ficha reúne o que as etapas calcularam. Só nomes e números: o texto
-    das regras continua no ⓘ. Na impressão (@media print, no dnd.css)
-    só ela aparece, sem janelas, botões nem cenário.
+    A ficha é o painel da mesa: em cima o que muda a cada rodada (vida,
+    espaços, recursos, condições), embaixo a referência rápida (números,
+    perícias, ataques, magias). Só nomes e números; o texto das regras
+    continua no ⓘ. O que muda no jogo fica em c.play (veja blank()).
   */
-  function stepSheet(d) {
-    const box = (title, ...content) =>
-      el(
-        "section",
-        { className: "sheet-box" },
-        el("h4", {}, title),
-        ...content,
-      );
-    const list = (items) =>
-      items.length
-        ? el(
-            "ul",
-            {},
-            items.map((x) => el("li", {}, x)),
-          )
-        : el("p", {}, "—");
-    const big = (labelText, value) =>
-      el(
-        "div",
-        { className: "w-stat" },
-        el("small", {}, labelText),
-        el("strong", {}, value),
-      );
-    const spellNames = (ids) =>
-      ids.map((id) => byId(data.spells, id)?.name).filter(Boolean);
-    const saves = new Set(d.cls?.savingThrows || []);
-    const skillBonus = (s) =>
-      d.mods[s.ability] + (d.skills.has(s.id) ? d.prof : 0);
+  const box = (title, ...content) =>
+    el("section", { className: "sheet-box" }, el("h4", {}, title), ...content);
+  const plainList = (items) =>
+    items.length
+      ? el(
+          "ul",
+          {},
+          items.map((x) => el("li", {}, x)),
+        )
+      : el("p", {}, "—");
+  const bigStat = (labelText, value) =>
+    el(
+      "div",
+      { className: "w-stat" },
+      el("small", {}, labelText),
+      el("strong", {}, value),
+    );
+  const spellNames = (ids) =>
+    ids.map((id) => byId(data.spells, id)?.name).filter(Boolean);
+
+  // Cabeçalho + números fixos que se consultam toda hora na mesa.
+  function sheetHead(d) {
     const perception = data.skills.find((s) => s.id === "percepcao");
     const header = [
       d.cls ? `${d.cls.name} ${c.level}` : null,
@@ -1845,82 +1866,43 @@ const Wizard = (() => {
       d.bg?.name,
       c.details.alignment ? t(`align.${c.details.alignment}`) : null,
     ].filter(Boolean);
-
-    // Truques e magias de talentos (Iniciado em Magia…), com o nome do talento.
-    const featSpells = d.feats
-      .filter((f) => f.feat.spells)
-      .map(
-        (f) =>
-          `${f.feat.name}: ${spellNames([
-            ...(c.featPicks[`${f.where}:cantrips`] || []),
-            ...(c.featPicks[`${f.where}:spells`] || []),
-          ]).join(", ")}`,
-      );
-    const tools = [d.cls?.tools, d.bg?.tool].filter(Boolean);
-    const languages = [
-      "comum",
-      ...c.languages.filter((id) => id !== "comum"),
-    ].map((id) => byId(data.languages, id)?.name || id);
-
     return [
       el(
-        "div",
-        { className: "w-toolbar no-print" },
-        el(
-          "button",
-          { type: "button", className: "btn", onclick: () => print() },
-          t("print"),
-        ),
-        el(
-          "button",
-          { type: "button", className: "btn", onclick: exportCharacter },
-          t("export"),
-        ),
-        // A <label> abre o seletor de arquivo; o input fica escondido.
-        el(
-          "label",
-          { className: "btn" },
-          t("import"),
-          el("input", {
-            type: "file",
-            accept: "application/json,.json",
-            className: "visually-hidden",
-            onchange: (e) => importCharacter(e.target.files[0]),
-          }),
-        ),
+        "header",
+        { className: "sheet-head" },
+        el("h3", {}, c.details.name || t("unnamed")),
+        el("p", {}, header.join(" · ")),
       ),
-      notice
-        ? el("p", { className: "w-hint no-print", role: "status" }, notice)
-        : null,
-      d.pending.length
-        ? el(
-            "p",
-            { className: "w-warn no-print" },
-            t("sheetPending", { n: d.pending.length }),
-          )
-        : null,
       el(
-        "article",
-        { className: "sheet" },
-        el(
-          "header",
-          { className: "sheet-head" },
-          el("h3", {}, c.details.name || t("unnamed")),
-          el("p", {}, header.join(" · ")),
+        "div",
+        { className: "w-stats sheet-stats" },
+        bigStat(t("acShort"), String(d.ac)),
+        bigStat(t("initiative"), signed(R.initiative(d.scores))),
+        bigStat(t("speed"), d.sp ? t("meters", { n: d.sp.speed }) : "—"),
+        bigStat(t("proficiency"), signed(d.prof)),
+        bigStat(
+          t("passive"),
+          String(10 + (perception ? skillBonus(d, perception) : d.mods.wis)),
         ),
-        el(
-          "div",
-          { className: "w-stats sheet-stats" },
-          big(t("acShort"), String(d.ac)),
-          big(t("hpShort"), d.hp ? String(d.hp) : "—"),
-          big(t("initiative"), signed(R.initiative(d.scores))),
-          big(t("speed"), d.sp ? t("meters", { n: d.sp.speed }) : "—"),
-          big(t("proficiency"), signed(d.prof)),
-          big(
-            t("passive"),
-            String(10 + (perception ? skillBonus(perception) : d.mods.wis)),
-          ),
-        ),
+        d.casting ? bigStat(t("dc"), String(d.casting.dc)) : null,
+        d.casting
+          ? bigStat(t("spellAttack"), signed(d.casting.attack))
+          : null,
+      ),
+    ];
+  }
+
+  const skillBonus = (d, s) =>
+    d.mods[s.ability] + (d.skills.has(s.id) ? d.prof : 0);
+
+  // Atributos com salvaguarda (● = proficiente) e perícias lado a lado.
+  function sheetAbilities(d) {
+    const saves = new Set(d.cls?.savingThrows || []);
+    return el(
+      "div",
+      { className: "sheet-cols" },
+      box(
+        t("abilitiesTitle"),
         el(
           "div",
           { className: "sheet-abilities" },
@@ -1939,152 +1921,187 @@ const Wizard = (() => {
             ),
           ),
         ),
+      ),
+      box(
+        t("skills"),
         el(
-          "div",
-          { className: "sheet-cols" },
-          box(
-            t("skills"),
+          "ul",
+          { className: "sheet-skills" },
+          data.skills.map((s) =>
             el(
-              "ul",
-              { className: "sheet-skills" },
-              data.skills.map((s) =>
-                el(
-                  "li",
-                  {},
-                  d.skills.has(s.id) ? "● " : "○ ",
-                  `${signed(skillBonus(s))} ${s.name} (${abilityShort(s.ability)})`,
-                ),
-              ),
-            ),
-          ),
-          el(
-            "div",
-            {},
-            box(
-              t("attacks"),
-              list(
-                d.attacks.map(
-                  (a) =>
-                    `${a.weapon.name}: ${signed(a.attack)} · ${a.damage} ${a.type}`,
-                ),
-              ),
-            ),
-            d.casting || featSpells.length
-              ? box(
-                  t("spellsTitle"),
-                  d.casting
-                    ? el(
-                        "p",
-                        {},
-                        `${abilityName(d.casting.ability)} · ${t("dc")} ${d.casting.dc} · ${t("spellAttack")} ${signed(d.casting.attack)}`,
-                      )
-                    : null,
-                  d.casting
-                    ? el(
-                        "p",
-                        {},
-                        `${t("slots")}: `,
-                        d.casting.pact
-                          ? t("pact", {
-                              n: d.casting.pact.slots,
-                              circle: d.casting.pact.level,
-                            })
-                          : d.casting.slots
-                              .map((n, k) => (n ? `${k + 1}º: ${n}` : null))
-                              .filter(Boolean)
-                              .join(" · ") || "—",
-                      )
-                    : null,
-                  list([
-                    ...(c.cantrips.length
-                      ? [
-                          `${t("cantrips")}: ${spellNames(c.cantrips).join(", ")}`,
-                        ]
-                      : []),
-                    ...(c.spells.length
-                      ? [`${t("prepared")}: ${spellNames(c.spells).join(", ")}`]
-                      : []),
-                    ...(d.granted.length
-                      ? [`${t("granted")}: ${spellNames(d.granted).join(", ")}`]
-                      : []),
-                    ...featSpells,
-                  ]),
-                )
-              : null,
-            box(
-              t("proficienciesTitle"),
-              list(
-                [
-                  d.cls?.armor && `${t("armor")}: ${d.cls.armor}`,
-                  d.cls?.weapons && `${t("weapons")}: ${d.cls.weapons}`,
-                  tools.length && `${t("tools")}: ${tools.join(", ")}`,
-                  `${t("languages")}: ${languages.join(", ")}`,
-                ].filter(Boolean),
-              ),
+              "li",
+              {},
+              d.skills.has(s.id) ? "● " : "○ ",
+              `${signed(skillBonus(d, s))} ${s.name} (${abilityShort(s.ability)})`,
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /*
+    Ataques + os valores da tabela da classe que não são contadores
+    ("Dano da Fúria +2", "Ataque Furtivo 3d6"): números de consulta.
+  */
+  function sheetAttacks(d) {
+    const extras = Object.entries(d.at?.values || {})
+      .filter(([, v]) => v && v !== "—" && !/^\d+$/.test(v))
+      .filter(([k]) => !/magia/.test(R.norm(k)))
+      .map(([k, v]) => `${k}: ${v}`);
+    return box(
+      t("attacks"),
+      plainList([
+        ...d.attacks.map(
+          (a) =>
+            `${a.weapon.name}: ${signed(a.attack)} · ${a.damage} ${a.type}`,
+        ),
+        ...extras,
+      ]),
+    );
+  }
+
+  // Magias com ⓘ: na mesa é comum precisar do alcance ou da duração.
+  function sheetSpells(d) {
+    const featSpells = d.feats
+      .filter((f) => f.feat.spells)
+      .flatMap((f) => [
+        ...(c.featPicks[`${f.where}:cantrips`] || []),
+        ...(c.featPicks[`${f.where}:spells`] || []),
+      ]);
+    const ids = [
+      ...new Set([...c.cantrips, ...d.granted, ...c.spells, ...featSpells]),
+    ];
+    const spells = ids
+      .map((id) => byId(data.spells, id))
+      .filter(Boolean)
+      .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
+    if (!spells.length) return null;
+    return box(
+      t("spellsTitle"),
+      el(
+        "ul",
+        { className: "sheet-list" },
+        spells.map((s) => {
+          const item = spellItem(s);
+          return el("li", {}, item.label, " ", item.more);
+        }),
+      ),
+    );
+  }
+
+  // Características, talentos e traços, cada um com o seu ⓘ.
+  function sheetFeatures(d) {
+    const row = (name, text, extra) =>
+      el("li", {}, name, extra ? ` ${extra}` : "", " ", more(name, text, "ⓘ"));
+    return el(
+      "div",
+      { className: "sheet-cols" },
+      box(
+        t("features"),
         el(
-          "div",
-          { className: "sheet-cols" },
-          box(
-            t("features"),
-            list(
-              gainedFeatures(d).map(
-                (f) =>
-                  `${f.level ? `${f.level} · ` : ""}${f.name}` +
-                  (f.levelOriginal
-                    ? ` ${t("adapted", { level: f.levelOriginal })}`
-                    : ""),
-              ),
+          "ul",
+          { className: "sheet-list" },
+          gainedFeatures(d).map((f) =>
+            row(
+              `${f.level ? `${f.level} · ` : ""}${f.name}`,
+              f.text,
+              f.levelOriginal ? t("adapted", { level: f.levelOriginal }) : "",
             ),
           ),
+        ),
+      ),
+      el(
+        "div",
+        {},
+        box(
+          t("speciesTraits"),
           el(
-            "div",
-            {},
-            box(
-              t("speciesTraits"),
-              list(
-                (d.sp?.traits || []).map((tr) =>
-                  c.traits[tr.name]
-                    ? `${tr.name}: ${c.traits[tr.name]}`
-                    : tr.name,
-                ),
-              ),
+            "ul",
+            { className: "sheet-list" },
+            (d.sp?.traits || []).map((tr) =>
+              row(tr.name, tr.text, c.traits[tr.name] || ""),
             ),
-            box(t("feats"), list(d.feats.map((f) => f.feat.name))),
           ),
         ),
         box(
-          t("inventory"),
-          list(
-            d.items.map(
-              (x) =>
-                `${x.qty > 1 ? `${x.qty}× ` : ""}${x.item?.name || x.text}`,
-            ),
-          ),
+          t("feats"),
           el(
-            "p",
-            {},
-            t("goldLeft", {
-              n: Math.max(0, d.gold - d.spent)
-                .toFixed(2)
-                .replace(/\.?0+$/, ""),
-            }),
+            "ul",
+            { className: "sheet-list" },
+            d.feats.map((f) => row(f.feat.name, f.feat.text)),
           ),
         ),
-        c.details.appearance
-          ? box(
-              t("d.appearance"),
-              el("p", { className: "sheet-text" }, c.details.appearance),
-            )
-          : null,
-        c.details.story
-          ? box(
-              t("d.story"),
-              el("p", { className: "sheet-text" }, c.details.story),
-            )
-          : null,
+      ),
+    );
+  }
+
+  function sheetProficiencies(d) {
+    const tools = [d.cls?.tools, d.bg?.tool].filter(Boolean);
+    const languages = [
+      "comum",
+      ...c.languages.filter((id) => id !== "comum"),
+    ].map((id) => byId(data.languages, id)?.name || id);
+    return box(
+      t("proficienciesTitle"),
+      plainList(
+        [
+          d.cls?.armor && `${t("armor")}: ${d.cls.armor}`,
+          d.cls?.weapons && `${t("weapons")}: ${d.cls.weapons}`,
+          tools.length && `${t("tools")}: ${tools.join(", ")}`,
+          `${t("languages")}: ${languages.join(", ")}`,
+        ].filter(Boolean),
+      ),
+    );
+  }
+
+  function sheetInventory(d) {
+    return box(
+      t("inventory"),
+      plainList(
+        d.items.map(
+          (x) => `${x.qty > 1 ? `${x.qty}× ` : ""}${x.item?.name || x.text}`,
+        ),
+      ),
+      el(
+        "p",
+        {},
+        t("goldLeft", {
+          n: Math.max(0, d.gold - d.spent)
+            .toFixed(2)
+            .replace(/\.?0+$/, ""),
+        }),
+      ),
+    );
+  }
+
+  function stepSheet(d) {
+    return [
+      d.pending.length
+        ? el(
+            "p",
+            { className: "w-warn" },
+            t("sheetPending", { n: d.pending.length }),
+          )
+        : null,
+      el(
+        "article",
+        { className: "sheet" },
+        sheetHead(d),
+        sheetAbilities(d),
+        el(
+          "div",
+          { className: "sheet-cols" },
+          sheetAttacks(d),
+          sheetSpells(d),
+        ),
+        sheetFeatures(d),
+        el(
+          "div",
+          { className: "sheet-cols" },
+          sheetInventory(d),
+          sheetProficiencies(d),
+        ),
       ),
     ];
   }
@@ -2237,6 +2254,31 @@ const Wizard = (() => {
           t("delete"),
         ),
       ),
+      /*
+        Exportar/importar o JSON do personagem. A <label class="btn">
+        abre o seletor de arquivo; o <input type=file> fica escondido.
+      */
+      el(
+        "p",
+        { className: "w-row" },
+        el(
+          "button",
+          { type: "button", className: "btn", onclick: exportCharacter },
+          t("export"),
+        ),
+        el(
+          "label",
+          { className: "btn" },
+          t("import"),
+          el("input", {
+            type: "file",
+            accept: "application/json,.json",
+            className: "visually-hidden",
+            onchange: (e) => importCharacter(e.target.files[0]),
+          }),
+        ),
+      ),
+      notice ? el("p", { className: "w-hint", role: "status" }, notice) : null,
     );
   }
 

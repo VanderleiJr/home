@@ -415,7 +415,6 @@
         "ne": "Neutro e Mau",
         "ce": "Caótico e Mau"
       },
-      "print": "🖨 Imprimir",
       "export": "💾 Exportar JSON",
       "import": "📂 Importar JSON",
       "exported": "Personagem exportado em {file}.",
@@ -423,6 +422,7 @@
       "importError": "Este arquivo não é um personagem do d&d.exe.",
       "sheetPending": "Ainda falta escolher {n} coisa(s): veja as pendências no resumo.",
       "unnamed": "Personagem sem nome",
+      "abilitiesTitle": "Atributos e salvaguardas",
       "passive": "Percepção passiva",
       "saveShort": "Salv.",
       "spellsTitle": "Magias",

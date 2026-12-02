@@ -453,21 +453,14 @@
   resize: vertical;
 }
 
-.w-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 8px;
-}
-
 /* A <label class="btn"> do importar abre o seletor de arquivo. */
-.w-toolbar label.btn {
+.w-summary label.btn {
   display: inline-flex;
   align-items: center;
   cursor: pointer;
 }
 
-.w-toolbar label.btn:focus-within {
+.w-summary label.btn:focus-within {
   outline: 1px dotted #000;
   outline-offset: -4px;
 }
@@ -475,6 +468,11 @@
 .sheet {
   display: grid;
   gap: 8px;
+}
+
+/* Números da mesa: quantas caixinhas couberem por linha. */
+.w-stats.sheet-stats {
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
 }
 
 .sheet-head h3 {
@@ -533,63 +531,10 @@
   columns: 2 140px;
 }
 
-/* pre-line: as quebras de linha digitadas nos detalhes continuam lá. */
-.sheet-text {
-  white-space: pre-line;
-}
-
-/*
-  Impressão: só a ficha. O resto da página (cenário, janelas, barra de
-  tarefas, etapas e resumo) some, e a etapa perde a altura fixa e a
-  rolagem, para a ficha seguir por quantas folhas precisar. Cores do
-  Win98 viram preto no branco, que é o que a impressora faz bem.
-*/
-@media print {
-  html,
-  body {
-    background: #fff !important;
-  }
-
-  .scene,
-  .taskbar,
-  .win-book,
-  .win-info,
-  .win-wizard > .titlebar,
-  .steps,
-  .wizard > legend,
-  .w-summary,
-  .w-step-title,
-  .w-nav,
-  .no-print {
-    display: none !important;
-  }
-
-  .desktop,
-  .window,
-  .window-body,
-  .wizard,
-  .w-layout,
-  .w-panel {
-    display: block;
-    height: auto;
-    margin: 0;
-    padding: 0;
-    overflow: visible;
-    border: 0;
-    background: none;
-    box-shadow: none;
-  }
-
-  .w-stat {
-    border: 1px solid #000;
-    box-shadow: none;
-  }
-
-  /* Um bloco não é cortado ao meio entre duas folhas. */
-  .sheet-box,
-  .w-stat {
-    break-inside: avoid;
-  }
+/* Listas com ⓘ: sem marcador, uma linha por item. */
+.sheet-box .sheet-list {
+  padding: 0;
+  list-style: none;
 }
 
 /*
