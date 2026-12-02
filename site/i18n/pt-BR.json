@@ -437,7 +437,14 @@
         "deathFail": "Falhas",
         "dying": "Caído: role os testes contra a morte.",
         "stable": "Estabilizado (fica com 0 PV até ser curado).",
-        "dead": "Morto. Só magia traz de volta."
+        "dead": "Morto. Só magia traz de volta.",
+        "slots": "Espaços de magia",
+        "circle": "{n}º círculo",
+        "pact": "Pacto ({circle}º círculo)",
+        "shortRest": "☕ Descanso curto",
+        "longRest": "🌙 Descanso longo",
+        "shortConfirm": "Fazer um descanso curto? Voltam os espaços de Pacto e os recursos de descanso curto. Gaste os dados de vida na seção Vida.",
+        "longConfirm": "Fazer um descanso longo? Voltam todos os PV, dados de vida, espaços e recursos; a exaustão cai 1."
       },
       "passive": "Percepção passiva",
       "saveShort": "Salv.",

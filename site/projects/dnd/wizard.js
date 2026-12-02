@@ -2213,6 +2213,79 @@ const Wizard = (() => {
     );
   }
 
+  /*
+    Espaços de magia por círculo (marcado = gasto). O Bruxo usa a Magia
+    de Pacto: poucos espaços, todos do mesmo círculo, que voltam no
+    descanso curto; por isso eles têm uma linha própria.
+  */
+  function playSlots(d) {
+    const sc = d.casting;
+    if (!sc) return null;
+    const p = c.play;
+    const rows = sc.pact
+      ? [
+          el(
+            "p",
+            { className: "w-row" },
+            el("span", {}, t("p.pact", { circle: sc.pact.level })),
+            pips("pact", t("p.pact", { circle: sc.pact.level }), sc.pact.slots, p.pactUsed, (n) =>
+              play((x) => ({ ...x, pactUsed: n })),
+            ),
+          ),
+        ]
+      : sc.slots.map((total, k) =>
+          total
+            ? el(
+                "p",
+                { className: "w-row" },
+                el("span", { className: "w-circle" }, t("p.circle", { n: k + 1 })),
+                pips(`slot-${k + 1}`, t("p.circle", { n: k + 1 }), total, p.slotsUsed[k] || 0, (n) =>
+                  play((x) => {
+                    const used = [...x.slotsUsed];
+                    used[k] = n;
+                    return { ...x, slotsUsed: used };
+                  }),
+                ),
+              )
+            : null,
+        );
+    return box(t("p.slots"), rows);
+  }
+
+  // Descansos: as regras de recuperação ficam no rules.js.
+  function playRest(d) {
+    const rules = d.cls?.resources || [];
+    return el(
+      "p",
+      { className: "w-row w-rest" },
+      el(
+        "button",
+        {
+          type: "button",
+          className: "btn",
+          id: "rest-short",
+          onclick: () => {
+            if (confirm(t("p.shortConfirm")))
+              play((x) => R.shortRest(x, rules));
+          },
+        },
+        t("p.shortRest"),
+      ),
+      el(
+        "button",
+        {
+          type: "button",
+          className: "btn",
+          id: "rest-long",
+          onclick: () => {
+            if (confirm(t("p.longConfirm"))) play(R.longRest);
+          },
+        },
+        t("p.longRest"),
+      ),
+    );
+  }
+
   function stepSheet(d) {
     return [
       d.pending.length
@@ -2226,7 +2299,8 @@ const Wizard = (() => {
         "article",
         { className: "sheet" },
         sheetHead(d),
-        el("div", { className: "sheet-cols" }, playHp(d)),
+        playRest(d),
+        el("div", { className: "sheet-cols" }, playHp(d), playSlots(d)),
         sheetAbilities(d),
         el(
           "div",

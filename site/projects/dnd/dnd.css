@@ -550,6 +550,15 @@
   width: 5em;
 }
 
+/* Rótulos dos círculos alinhados numa coluna. */
+.w-circle {
+  min-width: 6.5em;
+}
+
+.w-rest {
+  margin: 0;
+}
+
 /* Caixinhas de uso: marcadas = gastas. */
 .w-pips {
   display: inline-flex;
@@ -558,8 +567,10 @@
   vertical-align: middle;
 }
 
-.w-death p {
+.w-death p,
+.sheet-box .w-row {
   margin: 2px 0;
+  align-items: center;
 }
 
 /* Listas com ⓘ: sem marcador, uma linha por item. */
