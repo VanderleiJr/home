@@ -27,7 +27,8 @@
       "objects": "object(s)",
       "libras": "🤟 libras.exe — learn the Libras manual alphabet",
       "dnd": "🐉 d&d.exe — build your D&D 2024 character",
-      "teclado": "🎹 teclado.exe — learn to play the keyboard"
+      "teclado": "🎹 teclado.exe — learn to play the keyboard",
+      "bola": "⚔ bola.exe — bet on the ball fight"
     },
     "about": {
       "title": "📝 about.txt - Notepad",
@@ -495,5 +496,60 @@
     "newRecord": "🏆 New record!",
     "staffChordAsk": "Read the chord and play its {n} notes: together or one at a time, with the bottom one as the lowest.",
     "sharedHands": "⚠ Short keyboard: the chord and the melody share keys. Release the chord before the next note — or widen the window to see more octaves."
+  },
+  "bola": {
+    "description": "Two balls fight on their own in an arena — warrior, mage and archer — and you bet on the winner. Plain HTML, CSS and JavaScript.",
+    "close": "Close and go back to the home page",
+    "back": "Back to the home page",
+    "home": "🌴 Home",
+    "arenaLabel": "Fight arena",
+    "tie": "Draw!",
+    "fighting": "Fight in progress…",
+    "class": {
+      "warrior": "Warrior",
+      "mage": "Mage",
+      "archer": "Archer",
+      "priest": "Priest"
+    },
+    "advantage": "⚡ advantage",
+    "hp": "{name}'s health",
+    "winner": "{name} wins!",
+    "draw": "🎲 Draw a fight",
+    "betTitle": "💰 bets",
+    "coins": "Coins",
+    "debt": "Debt",
+    "stake": "Bet amount",
+    "allIn": "All",
+    "watch": "👀 Just watch",
+    "rules": "Right: you get your bet + 75%. Wrong: you lose it all. Draw: your bet comes back.",
+    "next": "🎲 Next fight",
+    "borrow": "🏦 Borrow 100",
+    "loanHint": "10% of every prize pays the debt until it is cleared.",
+    "saved": "Coins saved in this browser",
+    "coinsValue": "🪙 {n}",
+    "betOn": "Bet on {name}",
+    "placeBet": "Place your bet (or just watch).",
+    "brokeBet": "Out of coins: borrow some or just watch.",
+    "betPlaced": "🪙 {n} on {name}. Fight!",
+    "result": {
+      "win": "✅ You got it! Received 🪙 {n}.",
+      "lose": "❌ Wrong: lost 🪙 {stake}.",
+      "tie": "🤝 Draw: 🪙 {n} back."
+    },
+    "paidDebt": "(🪙 {n} went to the debt.)",
+    "badStake": "Bet from 1 to {max} coins.",
+    "borrowed": "🏦 A 🪙 {n} loan is in your wallet.",
+    "special": {
+      "charge": "Charge!",
+      "repel": "Repel!",
+      "orb": "Arcane orb!",
+      "shield": "Shield!",
+      "volley": "Arrow volley!",
+      "rapid": "Rapid fire!",
+      "beam": "Holy ray!",
+      "heal": "Heal!"
+    },
+    "fast": "⏩ 2× speed",
+    "cycle": "Advantages (each one punishes the next):"
   }
 }

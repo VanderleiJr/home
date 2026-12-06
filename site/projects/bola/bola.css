@@ -1,0 +1,230 @@
+/*
+  Estilo do bola.exe. O visual Windows 98 vem do assets/win98.css e o
+  cenário do assets/scene.css; aqui fica só o que é desta página: a
+  largura da janela, os cartões dos lutadores e a arena.
+*/
+
+.win-arena {
+  flex: 0 1 560px;
+}
+
+/* ---------- Lutadores: A × B ---------- */
+
+.fighters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.fighter {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* B espelhado: o nome fica do lado de fora, colado à borda direita. */
+.fighter-b {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+/* A bolinha colorida usa a cor da classe, vinda do JS por variável CSS. */
+.fighter-dot {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color);
+  box-shadow: inset -3px -3px 0 rgb(0 0 0 / 0.25);
+}
+
+.versus {
+  font-weight: bold;
+}
+
+/* ---------- Arena ---------- */
+
+/*
+  O canvas tem 600×600 pixels internos, mas na tela ocupa a largura da
+  janela: aspect-ratio mantém o quadrado e o navegador escala o desenho.
+*/
+.arena {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  padding: 0;
+  background: #1a0b2e;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.fighter-info {
+  display: grid;
+  /* minmax(0, 1fr): a coluna pode encolher abaixo do texto sem quebra. */
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Linha do nome: numa linha só (reticências se faltar espaço). */
+.fighter-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.fighter-head b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fighter-b .fighter-head,
+.fighter-b .fighter-life {
+  flex-direction: row-reverse;
+}
+
+.edge {
+  color: #000080;
+}
+
+/* Linha da vida: barra + número. */
+.fighter-life {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hp-number {
+  min-width: 2.5ch;
+  font-variant-numeric: tabular-nums; /* algarismos de mesma largura */
+  text-align: center;
+}
+
+/* Barra de vida: o <progress> nativo, redesenhado no estilo Win98. */
+.hp {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 12px;
+  border: 1px solid #808080;
+  background: #fff;
+}
+
+.hp::-webkit-progress-bar {
+  background: #fff;
+}
+
+.hp::-webkit-progress-value {
+  background: #000080;
+}
+
+.hp::-moz-progress-bar {
+  background: #000080;
+}
+
+/* ---------- Apostas ---------- */
+
+.win-bet {
+  flex: 0 1 260px;
+}
+
+/* Carteira: lista de definições em duas colunas (rótulo | valor). */
+.wallet {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 0 0 8px;
+  padding: 6px 8px;
+}
+
+.wallet dd {
+  margin: 0;
+  font-weight: bold;
+  text-align: right;
+}
+
+.bet-form {
+  display: grid;
+  gap: 6px;
+}
+
+.stake-label {
+  display: grid;
+  gap: 2px;
+}
+
+.stake-quick {
+  display: flex;
+  gap: 4px;
+}
+
+.stake-quick .btn {
+  flex: 1;
+}
+
+.result {
+  min-height: 1.2em;
+  font-weight: bold;
+}
+
+.hint {
+  font-size: 0.9em;
+}
+
+.win-bet > .window-body > .btn {
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+/* ---------- Legenda do ciclo de vantagens ---------- */
+
+.cycle-title {
+  margin-bottom: 2px;
+}
+
+/*
+  Lista ordenada em linha; o "›" entre os itens vem do CSS (::after),
+  e o último aponta de volta ao primeiro: é um ciclo.
+*/
+.cycle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9em;
+}
+
+.cycle li {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.cycle li::after {
+  content: "›";
+  margin-left: 2px;
+  font-weight: bold;
+}
+
+.cycle li:last-child::after {
+  content: "↺";
+}
+
+.cycle .fighter-dot {
+  width: 10px;
+  height: 10px;
+}

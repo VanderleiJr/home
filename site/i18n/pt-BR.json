@@ -27,7 +27,8 @@
       "objects": "objeto(s)",
       "libras": "🤟 libras.exe — aprenda o alfabeto manual de Libras",
       "dnd": "🐉 d&d.exe — crie seu personagem de D&D 2024",
-      "teclado": "🎹 teclado.exe — aprenda a tocar teclado"
+      "teclado": "🎹 teclado.exe — aprenda a tocar teclado",
+      "bola": "⚔ bola.exe — aposte na luta de bolas"
     },
     "about": {
       "title": "📝 sobre.txt - Bloco de notas",
@@ -814,5 +815,60 @@
     "newRecord": "🏆 Novo recorde!",
     "staffChordAsk": "Leia o acorde e toque as {n} notas: juntas ou uma de cada vez, a de baixo como a mais grave.",
     "sharedHands": "⚠ Teclado curto: o acorde e a melodia dividem teclas. Solte o acorde antes da nota seguinte — ou aumente a janela para ver mais oitavas."
+  },
+  "bola": {
+    "description": "Duas bolas lutam sozinhas numa arena — guerreiro, mago e arqueiro — e você aposta em quem vence. HTML, CSS e JavaScript puro.",
+    "close": "Fechar e voltar à página inicial",
+    "back": "Voltar à página inicial",
+    "home": "🌴 Início",
+    "arenaLabel": "Arena da luta",
+    "tie": "Empate!",
+    "fighting": "Luta em andamento…",
+    "class": {
+      "warrior": "Guerreiro",
+      "mage": "Mago",
+      "archer": "Arqueiro",
+      "priest": "Sacerdote"
+    },
+    "advantage": "⚡ vantagem",
+    "hp": "Vida de {name}",
+    "winner": "{name} venceu!",
+    "draw": "🎲 Sortear luta",
+    "betTitle": "💰 apostas",
+    "coins": "Moedas",
+    "debt": "Dívida",
+    "stake": "Valor da aposta",
+    "allIn": "Tudo",
+    "watch": "👀 Só assistir",
+    "rules": "Acertou: recebe a aposta + 75%. Errou: perde tudo. Empate: a aposta volta.",
+    "next": "🎲 Próxima luta",
+    "borrow": "🏦 Pedir empréstimo de 100",
+    "loanHint": "10% de cada prêmio paga a dívida até quitar.",
+    "saved": "Moedas salvas neste navegador",
+    "coinsValue": "🪙 {n}",
+    "betOn": "Apostar no {name}",
+    "placeBet": "Faça sua aposta (ou só assista).",
+    "brokeBet": "Sem moedas: peça um empréstimo ou só assista.",
+    "betPlaced": "🪙 {n} no {name}. Valendo!",
+    "result": {
+      "win": "✅ Acertou! Recebeu 🪙 {n}.",
+      "lose": "❌ Errou: perdeu 🪙 {stake}.",
+      "tie": "🤝 Empate: 🪙 {n} de volta."
+    },
+    "paidDebt": "(🪙 {n} foram para a dívida.)",
+    "badStake": "Aposte de 1 a {max} moedas.",
+    "borrowed": "🏦 Empréstimo de 🪙 {n} na carteira.",
+    "special": {
+      "charge": "Investida!",
+      "repel": "Rebater!",
+      "orb": "Esfera arcana!",
+      "shield": "Escudo!",
+      "volley": "Chuva de flechas!",
+      "rapid": "Tiro rápido!",
+      "beam": "Raio sagrado!",
+      "heal": "Cura!"
+    },
+    "fast": "⏩ Velocidade 2×",
+    "cycle": "Vantagens (cada uma castiga a seguinte):"
   }
 }
