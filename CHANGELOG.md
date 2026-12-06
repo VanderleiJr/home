@@ -4,6 +4,21 @@ O que muda no site a cada versão. A numeração segue o [SemVer](https://semver
 patch (0.2.1) = correções; minor (0.3.0) = projeto novo ou funcionalidade grande; major = mudança que quebra algo
 (URLs, dados salvos no navegador). A série 0.x é o site em desenvolvimento, ainda não divulgado; a 1.0.0 será o lançamento.
 
+## 0.6.0 — 2026-12-06
+
+### Novo
+
+- **teclado.exe**: aprenda a tocar teclado num piano virtual, com o mouse, o dedo (vários ao mesmo tempo no tablet) ou o
+  teclado do computador. O som é sintetizado na hora, sem arquivos de áudio.
+  - Modo livre para tocar à vontade: piano, órgão ou synth, troca de oitava, volume, pedal e o nome do acorde que você
+    está tocando aparecendo ao vivo.
+  - Jornada com estrelas e progresso salvo no navegador, em 8 grupos: teclas brancas, teclas pretas, escalas com
+    dedilhado, acordes (maiores, menores, com sétima e invertidos), leitura na pauta (claves de sol e de fá), acordes na
+    pauta, treino de ouvido e músicas de domínio público no modo "siga as teclas" — as últimas com acordes na mão
+    esquerda, terminando na Ode à Alegria completa.
+  - Contra o tempo e Sem fim, com recordes para cada combinação de assuntos.
+  - Janela acordes.txt: tabela de consulta que toca e mostra cada acorde.
+
 ## 0.5.0 — 2026-12-01
 
 ### Novo
