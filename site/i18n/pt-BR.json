@@ -868,6 +868,7 @@
       "beam": "Raio sagrado!",
       "heal": "Cura!"
     },
-    "fast": "⏩ Velocidade 2×"
+    "fast": "⏩ Velocidade 2×",
+    "cycle": "Vantagens (cada uma castiga a seguinte):"
   }
 }

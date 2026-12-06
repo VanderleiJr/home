@@ -23,10 +23,14 @@ const loanHint = document.querySelector(".loan-hint");
 let fight = null; // estado da luta (arena.js)
 let popups = []; // números de dano subindo na tela
 /*
-  A rodada tem três fases: "betting" (luta sorteada, parada, esperando
-  a aposta), "fighting" (o relógio roda) e "done" (resultado na tela).
+  A rodada tem quatro fases: "betting" (luta sorteada, parada,
+  esperando a aposta), "countdown" (3, 2, 1), "fighting" (o relógio
+  roda) e "done" (resultado na tela).
 */
 let phase = "betting";
+let countdown = 0; // segundos da contagem "3, 2, 1" antes da luta
+const flash = { a: 0, b: 0 }; // segundos de "piscar branco" após levar dano
+let shake = 0; // segundos de tremida da arena (golpes com vantagem)
 let bet = null; // { side, stake } ou null (só assistindo)
 
 // ---------- Carteira ----------
@@ -97,9 +101,12 @@ function drawFight() {
 const fighterName = (ball) =>
   `${ball.side.toUpperCase()} · ${t(`class.${ball.cls}`)}`;
 
+const COUNTDOWN = 1.8; // três números de 0,6 s
+
 function start(newBet) {
   bet = newBet;
-  phase = "fighting";
+  phase = "countdown";
+  countdown = COUNTDOWN;
   lockForm(true);
   renderWallet();
   status.textContent = bet
@@ -120,31 +127,60 @@ function renderFighter(ball) {
   const dot = document.createElement("span");
   dot.className = "fighter-dot";
   dot.style.setProperty("--color", Arena.CLASSES[ball.cls].color);
-  const info = document.createElement("span");
-  info.className = "fighter-info";
+  // Duas linhas fixas (nome | barra): as barras de A e B ficam alinhadas.
+  const head = document.createElement("span");
+  head.className = "fighter-head";
   const name = document.createElement("b");
   name.textContent = fighterName(ball);
-  info.append(name);
+  head.append(name);
   if (Arena.BEATS[ball.cls] === enemy.cls) {
     const edge = document.createElement("small");
+    edge.className = "edge";
     edge.textContent = t("advantage");
-    info.append(" ", edge);
+    head.append(edge);
   }
   const bar = document.createElement("progress");
   bar.className = "hp";
   bar.max = ball.maxHp;
-  bar.value = ball.hp;
   bar.setAttribute("aria-label", t("hp", { name: name.textContent }));
-  info.append(bar);
+  const number = document.createElement("span");
+  number.className = "hp-number";
+  const life = document.createElement("span");
+  life.className = "fighter-life";
+  life.append(bar, number);
+  const info = document.createElement("span");
+  info.className = "fighter-info";
+  info.append(head, life);
   fighterEls[ball.side].replaceChildren(dot, info);
 }
 
 function updateBars() {
   for (const ball of fight.balls) {
-    const bar = fighterEls[ball.side].querySelector(".hp");
-    bar.value = ball.hp;
-    bar.title = `${Math.ceil(ball.hp)} / ${ball.maxHp}`;
+    const el = fighterEls[ball.side];
+    el.querySelector(".hp").value = ball.hp;
+    // Meio ponto de vida aparece como 1 até zerar de verdade.
+    el.querySelector(".hp-number").textContent = Math.ceil(ball.hp);
   }
+}
+
+/*
+  Legenda do ciclo de vantagens, montada a partir do BEATS: começa no
+  guerreiro e segue "quem castiga quem" até voltar ao começo.
+*/
+function renderCycle() {
+  const list = document.querySelector(".cycle");
+  const items = [];
+  let cls = Arena.CLASS_IDS[0];
+  do {
+    const item = document.createElement("li");
+    const dot = document.createElement("span");
+    dot.className = "fighter-dot";
+    dot.style.setProperty("--color", Arena.CLASSES[cls].color);
+    item.append(dot, t(`class.${cls}`));
+    items.push(item);
+    cls = Arena.BEATS[cls];
+  } while (cls !== Arena.CLASS_IDS[0]);
+  list.replaceChildren(...items);
 }
 
 function announce() {
@@ -184,6 +220,10 @@ function frame(now) {
   last = now;
   // Acelerar = dar mais tempo de simulação por quadro: a luta é a mesma.
   pending += elapsed * speed;
+  if (phase === "countdown") {
+    countdown -= elapsed;
+    if (countdown <= 0) phase = "fighting";
+  }
   if (phase !== "fighting") pending = 0;
   if (fight) {
     while (pending >= Arena.DT) {
@@ -191,12 +231,19 @@ function frame(now) {
       pending -= Arena.DT;
     }
     // Os acertos do arena.js viram números flutuantes na tela.
-    for (const event of fight.events) popups.push({ ...event, age: 0 });
+    for (const event of fight.events) {
+      popups.push({ ...event, age: 0 });
+      if (event.amount) flash[event.side] = 0.15;
+      if (event.strong) shake = 0.18;
+    }
     fight.events.length = 0;
     updateBars();
     if (fight.over && phase === "fighting") announce();
   }
   for (const popup of popups) popup.age += elapsed;
+  flash.a = Math.max(0, flash.a - elapsed);
+  flash.b = Math.max(0, flash.b - elapsed);
+  shake = Math.max(0, shake - elapsed);
   popups = popups.filter((popup) => popup.age < 0.9);
   paint();
   requestAnimationFrame(frame);
@@ -260,18 +307,46 @@ function paint() {
     ctx.fillRect(x, y, w, h);
 
   if (!fight) return;
-  for (const shot of fight.shots) paintShot(shot);
+  /*
+    Tremida: desloca o desenho todo uns pixels ao acaso por alguns
+    quadros. save/restore desfaz o deslocamento no fim.
+  */
+  ctx.save();
+  if (shake > 0) {
+    const power = (shake / 0.18) * 6;
+    ctx.translate((Math.random() - 0.5) * power, (Math.random() - 0.5) * power);
+  }
+  // No fim, os projéteis no ar somem: a arena fica limpa para o resultado.
+  if (!fight.over) for (const shot of fight.shots) paintShot(shot);
   const [a, b] = fight.balls;
   paintWeapon(a, b);
   paintWeapon(b, a);
   for (const ball of fight.balls) paintBall(ball);
   for (const popup of popups) paintPopup(popup);
+  ctx.restore();
+  if (phase === "countdown") paintCountdown();
   if (fight.over) paintResult();
+}
+
+// "3, 2, 1": o número cresce e some dentro de cada 0,6 s.
+function paintCountdown() {
+  const S = Arena.SIZE;
+  const step = COUNTDOWN / 3;
+  const n = Math.ceil(countdown / step);
+  const k = 1 - (countdown % step) / step; // 0 → 1 dentro do número
+  ctx.globalAlpha = 1 - k * 0.8;
+  ctx.fillStyle = "#fff";
+  ctx.font = `bold ${90 + k * 60}px sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(String(n), S / 2, S / 2);
+  ctx.globalAlpha = 1;
 }
 
 function paintBall(ball) {
   // Bola derrotada fica cinza e meio transparente.
-  ctx.globalAlpha = ball.hp > 0 ? 1 : 0.4;
+  const alpha = ball.hp > 0 ? 1 : 0.4;
+  ctx.globalAlpha = alpha;
   // Dash: três "fantasmas" atrás da bola, cada vez mais apagados.
   if (ball.dash > 0) {
     const v = Math.hypot(ball.vx, ball.vy) || 1;
@@ -288,7 +363,7 @@ function paintBall(ball) {
       );
       ctx.fill();
     }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = alpha;
   }
   // Um brilho no alto à esquerda: o gradiente radial dá volume à bola.
   const g = ctx.createRadialGradient(
@@ -306,12 +381,20 @@ function paintBall(ball) {
   ctx.beginPath();
   ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
   ctx.fill();
+  // Levou dano: um véu branco por um instante (o "piscar" dos jogos).
+  if (flash[ball.side] > 0) {
+    ctx.fillStyle = `rgb(255 255 255 / ${flash[ball.side] / 0.15})`;
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
   // A letra do lado (A ou B): no espelho, é ela que diz quem é quem.
   ctx.fillStyle = "#fff";
   ctx.font = "bold 26px sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(ball.side.toUpperCase(), ball.x, ball.y + 1);
+  if (fight.over && fight.winner === ball.side) paintCrown(ball);
   /*
     Anel de carga do especial: um arco que cresce de 0 a 360° conforme
     o relógio do especial anda (começa no topo: -π/2).
@@ -519,15 +602,38 @@ function paintPopup(popup) {
   ctx.globalAlpha = 1;
 }
 
+// Coroa do vencedor: um polígono dourado de três pontas sobre a bola.
+function paintCrown(ball) {
+  const x = ball.x;
+  const y = ball.y - ball.r - 14;
+  ctx.fillStyle = "#ffd34d";
+  ctx.strokeStyle = "#7a5a00";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x - 20, y + 10);
+  ctx.lineTo(x - 20, y - 8);
+  ctx.lineTo(x - 10, y + 1);
+  ctx.lineTo(x, y - 14);
+  ctx.lineTo(x + 10, y + 1);
+  ctx.lineTo(x + 20, y - 8);
+  ctx.lineTo(x + 20, y + 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+// Faixa do resultado na metade oposta à do vencedor, sem cobrir a coroa.
 function paintResult() {
   const S = Arena.SIZE;
-  ctx.fillStyle = "rgb(0 0 0 / 0.45)";
-  ctx.fillRect(0, S / 2 - 40, S, 80);
+  const winner = fight.balls.find((ball) => ball.side === fight.winner);
+  const y = winner && winner.y < S / 2 ? S * 0.78 : S * 0.22;
+  ctx.fillStyle = "rgb(0 0 0 / 0.55)";
+  ctx.fillRect(0, y - 40, S, 80);
   ctx.fillStyle = "#fff";
   ctx.font = "bold 34px sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(status.textContent, S / 2, S / 2);
+  ctx.fillText(status.textContent, S / 2, y);
 }
 
 // ---------- Botões ----------
@@ -581,6 +687,7 @@ borrowButton.addEventListener("click", () => {
 // ---------- Início ----------
 
 i18n.ready.then(() => {
+  renderCycle();
   drawFight();
   requestAnimationFrame(frame);
 });

@@ -68,21 +68,55 @@
 }
 
 .fighter-info {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 6px;
+  display: grid;
+  /* minmax(0, 1fr): a coluna pode encolher abaixo do texto sem quebra. */
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  gap: 2px;
   min-width: 0;
 }
 
-.fighter-b .fighter-info {
-  justify-content: flex-end;
+/* Linha do nome: numa linha só (reticências se faltar espaço). */
+.fighter-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.fighter-head b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fighter-b .fighter-head,
+.fighter-b .fighter-life {
+  flex-direction: row-reverse;
+}
+
+.edge {
+  color: #000080;
+}
+
+/* Linha da vida: barra + número. */
+.fighter-life {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hp-number {
+  min-width: 2.5ch;
+  font-variant-numeric: tabular-nums; /* algarismos de mesma largura */
+  text-align: center;
 }
 
 /* Barra de vida: o <progress> nativo, redesenhado no estilo Win98. */
 .hp {
   appearance: none;
-  flex: 1 1 100%;
+  flex: 1;
+  min-width: 0;
   height: 12px;
   border: 1px solid #808080;
   background: #fff;
@@ -152,4 +186,45 @@
 .win-bet > .window-body > .btn {
   width: 100%;
   margin-bottom: 6px;
+}
+
+/* ---------- Legenda do ciclo de vantagens ---------- */
+
+.cycle-title {
+  margin-bottom: 2px;
+}
+
+/*
+  Lista ordenada em linha; o "›" entre os itens vem do CSS (::after),
+  e o último aponta de volta ao primeiro: é um ciclo.
+*/
+.cycle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9em;
+}
+
+.cycle li {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.cycle li::after {
+  content: "›";
+  margin-left: 2px;
+  font-weight: bold;
+}
+
+.cycle li:last-child::after {
+  content: "↺";
+}
+
+.cycle .fighter-dot {
+  width: 10px;
+  height: 10px;
 }

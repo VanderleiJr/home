@@ -140,6 +140,11 @@
             Acertou: recebe a aposta + 75%. Errou: perde tudo. Empate: a aposta
             volta.
           </p>
+          <!-- Ciclo de vantagens: cada classe castiga a seguinte (bola.js). -->
+          <p class="hint cycle-title" data-i18n="bola.cycle">
+            Vantagens (cada uma castiga a seguinte):
+          </p>
+          <ol class="cycle"></ol>
           <p class="result" aria-live="polite"></p>
           <button type="button" class="btn" data-action="next" hidden>
             <span data-i18n="bola.next">🎲 Próxima luta</span>

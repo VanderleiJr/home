@@ -549,6 +549,7 @@
       "beam": "Holy ray!",
       "heal": "Heal!"
     },
-    "fast": "⏩ 2× speed"
+    "fast": "⏩ 2× speed",
+    "cycle": "Advantages (each one punishes the next):"
   }
 }
