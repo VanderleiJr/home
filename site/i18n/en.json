@@ -539,9 +539,12 @@
     "badStake": "Bet from 1 to {max} coins.",
     "borrowed": "🏦 A 🪙 {n} loan is in your wallet.",
     "special": {
-      "warrior": "Charge!",
-      "mage": "Arcane orb!",
-      "archer": "Arrow volley!"
+      "charge": "Charge!",
+      "repel": "Repel!",
+      "orb": "Arcane orb!",
+      "shield": "Shield!",
+      "volley": "Arrow volley!",
+      "rapid": "Rapid fire!"
     },
     "fast": "⏩ 2× speed"
   }

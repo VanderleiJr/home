@@ -105,6 +105,61 @@ check("luta determinística", () => {
   assert.equal(x.winner, y.winner);
 });
 
+// ---------- Especiais com prazo ----------
+
+check("rebater devolve a magia ao dono; sem ele, a magia atravessa", () => {
+  for (const repel of [3, 0]) {
+    const state = Arena.create("warrior", "mage", 1);
+    const [w, m] = state.balls;
+    Object.assign(w, { x: 300, y: 300, vx: 0, vy: 0, angle: 0, repel });
+    Object.assign(m, { x: 500, y: 300, vx: 0, vy: 0, reload: 99, special: 99 });
+    w.special = 99;
+    // Uma magia do mago bem em cima da lâmina (que aponta para a direita).
+    state.shots.push({
+      kind: "mage",
+      side: "b",
+      x: 300 + w.r + 40,
+      y: 300,
+      vx: -200,
+      vy: 0,
+      r: 9,
+      speed: 200,
+      turn: 0,
+      life: 4,
+      damage: 5,
+    });
+    Arena.step(state);
+    if (repel) {
+      assert.equal(state.shots[0].side, "a");
+      assert.ok(state.shots[0].vx > 0, "volta para a direita");
+    } else assert.equal(state.shots[0].side, "b");
+  }
+});
+
+check("escudo anula o dano", () => {
+  const state = Arena.create("archer", "mage", 1);
+  const [a, m] = state.balls;
+  Object.assign(a, { x: 100, y: 100, vx: 0, vy: 0, reload: 99, special: 99 });
+  Object.assign(m, { x: 300, y: 300, vx: 0, vy: 0, reload: 99, special: 99 });
+  m.shield = 2;
+  state.shots.push({
+    kind: "archer",
+    side: "a",
+    x: 300,
+    y: 300 - m.r,
+    vx: 0,
+    vy: 0,
+    r: 4,
+    speed: 0,
+    turn: 0,
+    life: 3,
+    damage: 8,
+  });
+  Arena.step(state);
+  assert.equal(m.hp, m.maxHp);
+  assert.equal(state.shots.length, 0);
+});
+
 // ---------- Apostas ----------
 
 check("acertar paga +75%", () => {

@@ -858,9 +858,12 @@
     "badStake": "Aposte de 1 a {max} moedas.",
     "borrowed": "🏦 Empréstimo de 🪙 {n} na carteira.",
     "special": {
-      "warrior": "Investida!",
-      "mage": "Esfera arcana!",
-      "archer": "Chuva de flechas!"
+      "charge": "Investida!",
+      "repel": "Rebater!",
+      "orb": "Esfera arcana!",
+      "shield": "Escudo!",
+      "volley": "Chuva de flechas!",
+      "rapid": "Tiro rápido!"
     },
     "fast": "⏩ Velocidade 2×"
   }

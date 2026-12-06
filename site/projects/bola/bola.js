@@ -317,7 +317,7 @@ function paintBall(ball) {
     o relógio do especial anda (começa no topo: -π/2).
   */
   if (ball.hp > 0) {
-    const every = Arena.CLASSES[ball.cls].special.every;
+    const every = Arena.CLASSES[ball.cls].every;
     const charge = 1 - Math.max(0, ball.special) / every;
     ctx.strokeStyle = "rgb(255 255 255 / 0.75)";
     ctx.lineWidth = 3;
@@ -329,6 +329,16 @@ function paintBall(ball) {
       -Math.PI / 2,
       -Math.PI / 2 + charge * Math.PI * 2,
     );
+    ctx.stroke();
+  }
+  // Escudo do mago: uma bolha translúcida que pisca no último segundo.
+  if (ball.shield > 0 && (ball.shield > 1 || Math.floor(ball.shield * 8) % 2)) {
+    ctx.fillStyle = "rgb(1 205 254 / 0.18)";
+    ctx.strokeStyle = "#01cdfe";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.r + 14, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
@@ -352,7 +362,12 @@ function paintWeapon(ball, enemy) {
   if (ball.cls === "warrior") {
     const reach = Arena.CLASSES.warrior.reach;
     // Lâmina: do fim da guarda até a ponta (o mesmo segmento do arena.blade).
-    ctx.strokeStyle = "#e8f4ff";
+    // Rebater ligado: a lâmina brilha em ciano (shadowBlur = brilho).
+    if (ball.repel > 0) {
+      ctx.shadowColor = "#01cdfe";
+      ctx.shadowBlur = 18;
+    }
+    ctx.strokeStyle = ball.repel > 0 ? "#bff6ff" : "#e8f4ff";
     ctx.lineWidth = 6;
     ctx.beginPath();
     ctx.moveTo(ball.r + 4, 0);
@@ -379,7 +394,12 @@ function paintWeapon(ball, enemy) {
     ctx.fill();
   } else {
     // Arco: meia-lua com a corda.
-    ctx.strokeStyle = "#c8873a";
+    // Tiro rápido: o arco brilha em amarelo.
+    if (ball.rapid > 0) {
+      ctx.shadowColor = "#ffd34d";
+      ctx.shadowBlur = 16;
+    }
+    ctx.strokeStyle = ball.rapid > 0 ? "#ffd34d" : "#c8873a";
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(ball.r - 4, 0, 22, -Math.PI / 2.4, Math.PI / 2.4);
@@ -437,7 +457,7 @@ function paintPopup(popup) {
   if (popup.special) {
     // Especial: uma onda na cor da classe e o nome do golpe.
     const ball = fight.balls.find((b) => b.side === popup.side);
-    ctx.strokeStyle = Arena.CLASSES[popup.special].color;
+    ctx.strokeStyle = Arena.CLASSES[popup.cls].color;
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.arc(ball.x, ball.y, ball.r + k * 40, 0, Math.PI * 2);

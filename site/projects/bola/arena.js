@@ -44,7 +44,8 @@
     - mago: a bola de energia persegue o alvo virando no máximo "turn"
       rad/s; dano menor que o das outras armas;
     - arqueiro: a flecha vai reto até acertar ou bater na parede;
-    - special: o ataque especial, a cada "every" segundos.
+    - specials: os dois ataques especiais; a cada "every" segundos a
+      bola sorteia um deles.
   */
   const CLASSES = {
     warrior: {
@@ -55,33 +56,46 @@
       cooldown: 0.3,
       spin: 5,
       reach: 80,
-      // Especial: dispara (dash) na direção do alvo, "boost" × mais
-      // rápido durante "duration" segundos.
-      special: { every: 4, boost: 3, duration: 0.45 },
+      every: 5,
+      specials: {
+        // Investida: dispara na direção do alvo, "boost" × mais rápido.
+        charge: { boost: 3, duration: 0.45 },
+        // Rebater: a espada devolve flechas E magias ao dono.
+        repel: { duration: 3 },
+      },
     },
     mage: {
       color: "#9b6bff",
       speed: 200,
-      hp: 110,
+      hp: 115,
       damage: 5,
       cooldown: 1.4,
       shot: { speed: 220, radius: 9, turn: 1.8, life: 4 },
-      // Especial: uma magia grande e forte, mais lenta e que vira menos.
-      special: {
-        every: 8,
-        damage: 12,
-        shot: { speed: 170, radius: 18, turn: 1.3, life: 6 },
+      every: 8,
+      specials: {
+        // Esfera arcana: magia grande e forte, mais lenta e que vira menos.
+        orb: {
+          damage: 12,
+          shot: { speed: 170, radius: 18, turn: 1.3, life: 6 },
+        },
+        // Escudo: não leva dano nenhum por "duration" segundos.
+        shield: { duration: 2 },
       },
     },
     archer: {
       color: "#3fd98a",
       speed: 220,
-      hp: 95,
+      hp: 100,
       damage: 8,
       cooldown: 0.8,
       shot: { speed: 430, radius: 4, life: 3 },
-      // Especial: 5 flechas de uma vez, em leque ("spread" rad entre elas).
-      special: { every: 8, arrows: 5, spread: 0.22, damage: 7 },
+      every: 8,
+      specials: {
+        // Chuva de flechas: 5 de uma vez, em leque ("spread" rad entre elas).
+        volley: { arrows: 5, spread: 0.22, damage: 7 },
+        // Tiro rápido: recarga × "rate" por "duration" segundos.
+        rapid: { rate: 0.4, duration: 2 },
+      },
     },
   };
 
@@ -90,7 +104,7 @@
     outra. BEATS[x] = a classe que x castiga.
   */
   const BEATS = { warrior: "archer", mage: "warrior", archer: "mage" };
-  const ADVANTAGE = 1.4;
+  const ADVANTAGE = 1.45;
 
   /*
     Morte súbita: a partir de SHRINK_START segundos as paredes andam
@@ -136,8 +150,12 @@
         maxHp: CLASSES[cls].hp,
         reload: 0.5 + random() * 0.5, // primeiro tiro: daqui a pouco
         // Primeiro especial: entre metade e o tempo cheio da recarga.
-        special: CLASSES[cls].special.every * (0.5 + random() * 0.5),
-        dash: 0, // segundos de dash que ainda faltam (guerreiro)
+        special: CLASSES[cls].every * (0.5 + random() * 0.5),
+        // Efeitos com prazo: segundos que ainda faltam de cada um.
+        dash: 0, // investida (guerreiro)
+        repel: 0, // rebater (guerreiro)
+        shield: 0, // escudo (mago)
+        rapid: 0, // tiro rápido (arqueiro)
         angle: random() * Math.PI * 2, // da espada (guerreiro)
         spinDir: random() < 0.5 ? 1 : -1,
         lastHit: -Infinity, // quando a espada acertou pela última vez
@@ -252,6 +270,11 @@
 
   // Dano já com a vantagem de classe; registra o evento para a tela.
   function hurt(state, attacker, target, x, y, damage) {
+    // Escudo do mago: o golpe bate e some, sem dano.
+    if (target.shield > 0) {
+      state.events.push({ x, y, blocked: true });
+      return;
+    }
     let amount = damage;
     const strong = BEATS[attacker.cls] === target.cls;
     if (strong) amount *= ADVANTAGE;
@@ -334,7 +357,7 @@
     b.reload -= DT;
     if (b.reload > 0) return;
     const cls = CLASSES[b.cls];
-    b.reload = cls.cooldown;
+    b.reload = cls.cooldown * (b.rapid > 0 ? cls.specials.rapid.rate : 1);
     fire(state, b, aim(b, enemy), cls.shot, cls.damage);
   }
 
@@ -343,25 +366,32 @@
   // ---------- Ataques especiais ----------
 
   /*
-    Cada bola tem um segundo relógio, "special". Quando zera, solta o
-    especial da classe e o relógio recomeça de special.every.
+    Cada bola tem um segundo relógio, "special". Quando zera, sorteia um
+    dos dois especiais da classe (com o aleatório da luta: mesma
+    semente, mesmos sorteios) e o relógio recomeça de "every".
   */
   function special(state, b, enemy) {
     b.special -= DT;
     if (b.special > 0) return;
     const cls = CLASSES[b.cls];
-    const spec = cls.special;
-    b.special = spec.every;
+    b.special = cls.every;
+    const ids = Object.keys(cls.specials);
+    const id = ids[Math.floor(state.random() * ids.length)];
+    const spec = cls.specials[id];
     const angle = aim(b, enemy);
-    state.events.push({ x: b.x, y: b.y, special: b.cls, side: b.side });
+    state.events.push({ special: id, cls: b.cls, side: b.side });
 
-    if (b.cls === "archer") {
+    // Os especiais "com prazo" só ligam um relógio; o efeito fica
+    // espalhado onde ele importa (hurt, shoot, moveShots).
+    if (id === "shield" || id === "rapid" || id === "repel") {
+      b[id] = spec.duration;
+    } else if (id === "volley") {
       // Leque: as flechas saem de -2 a +2 "spread" em volta da mira,
       // então quanto mais perto, mais flechas acertam.
       const half = (spec.arrows - 1) / 2;
       for (let i = 0; i < spec.arrows; i++)
         fire(state, b, angle + (i - half) * spec.spread, cls.shot, spec.damage);
-    } else if (b.cls === "mage") {
+    } else if (id === "orb") {
       fire(state, b, angle, spec.shot, spec.damage, true);
     } else {
       /*
@@ -370,7 +400,7 @@
         usam b.speed, a física continua valendo durante o dash.
       */
       b.dash = spec.duration;
-      b.speed = cls.speed * spec.boost;
+      b.speed = cls.speed * spec.boost; // id === "charge"
       b.vx = Math.cos(angle) * b.speed;
       b.vy = Math.sin(angle) * b.speed;
     }
@@ -415,13 +445,24 @@
       shot.life -= DT;
       /*
         A espada bloqueia flechas (é por isso que o guerreiro vence o
-        arqueiro), mas não a magia: a energia atravessa o metal.
+        arqueiro), mas não a magia: a energia atravessa o metal. Com o
+        "rebater" ligado, a espada devolve tudo: o projétil troca de
+        lado (passa a ser do guerreiro) e volta reto na direção do dono.
       */
-      if (
-        shot.kind === "archer" &&
+      const onBlade =
         target.cls === "warrior" &&
-        segmentDistance(blade(target), shot.x, shot.y) < shot.r + 3
-      ) {
+        segmentDistance(blade(target), shot.x, shot.y) < shot.r + 3;
+      if (onBlade && target.repel > 0) {
+        const angle = aim(shot, owner);
+        shot.side = target.side;
+        shot.turn = 0; // devolvida, a magia perde o rastreio: vai reto
+        shot.vx = Math.cos(angle) * shot.speed;
+        shot.vy = Math.sin(angle) * shot.speed;
+        shot.life = Math.max(shot.life, 2);
+        state.events.push({ x: shot.x, y: shot.y, blocked: true });
+        return true;
+      }
+      if (onBlade && shot.kind === "archer") {
         state.events.push({ x: shot.x, y: shot.y, blocked: true });
         return false;
       }
@@ -443,6 +484,8 @@
   function attack(state, b, enemy) {
     if (b.hp <= 0) return;
     endDash(b);
+    for (const timer of ["repel", "shield", "rapid"])
+      b[timer] = Math.max(0, b[timer] - DT);
     special(state, b, enemy);
     if (b.cls === "warrior") sword(state, b, enemy);
     else shoot(state, b, enemy);
