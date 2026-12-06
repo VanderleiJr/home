@@ -513,6 +513,30 @@
     "advantage": "⚡ advantage",
     "hp": "{name}'s health",
     "winner": "{name} wins!",
-    "draw": "🎲 Draw a fight"
+    "draw": "🎲 Draw a fight",
+    "betTitle": "💰 bets",
+    "coins": "Coins",
+    "debt": "Debt",
+    "stake": "Bet amount",
+    "allIn": "All",
+    "watch": "👀 Just watch",
+    "rules": "Right: you get your bet + 75%. Wrong: you lose it all. Draw: your bet comes back.",
+    "next": "🎲 Next fight",
+    "borrow": "🏦 Borrow 100",
+    "loanHint": "10% of every prize pays the debt until it is cleared.",
+    "saved": "Coins saved in this browser",
+    "coinsValue": "🪙 {n}",
+    "betOn": "Bet on {name}",
+    "placeBet": "Place your bet (or just watch).",
+    "brokeBet": "Out of coins: borrow some or just watch.",
+    "betPlaced": "🪙 {n} on {name}. Fight!",
+    "result": {
+      "win": "✅ You got it! Received 🪙 {n}.",
+      "lose": "❌ Wrong: lost 🪙 {stake}.",
+      "tie": "🤝 Draw: 🪙 {n} back."
+    },
+    "paidDebt": "(🪙 {n} went to the debt.)",
+    "badStake": "Bet from 1 to {max} coins.",
+    "borrowed": "🏦 A 🪙 {n} loan is in your wallet."
   }
 }

@@ -13,6 +13,7 @@
 */
 const assert = require("node:assert/strict");
 const Arena = require("../../site/projects/bola/arena.js");
+const Bets = require("../../site/projects/bola/bets.js");
 
 const FIGHTS = 400;
 let checks = 0;
@@ -102,6 +103,56 @@ check("luta determinística", () => {
   const y = Arena.simulate("mage", "archer", 123);
   assert.equal(x.time, y.time);
   assert.equal(x.winner, y.winner);
+});
+
+// ---------- Apostas ----------
+
+check("acertar paga +75%", () => {
+  const w = Bets.place({ coins: 100, debt: 0 }, 40);
+  assert.deepEqual(w, { coins: 60, debt: 0 });
+  const r = Bets.settle(w, 40, "win");
+  assert.equal(r.prize, 70);
+  assert.deepEqual(r.wallet, { coins: 130, debt: 0 });
+});
+
+check("errar perde tudo; empate devolve", () => {
+  assert.deepEqual(Bets.settle({ coins: 60, debt: 0 }, 40, "lose").wallet, {
+    coins: 60,
+    debt: 0,
+  });
+  assert.deepEqual(Bets.settle({ coins: 60, debt: 0 }, 40, "tie").wallet, {
+    coins: 100,
+    debt: 0,
+  });
+});
+
+check("aposta só inteira, de 1 até o saldo", () => {
+  const w = { coins: 10, debt: 0 };
+  assert.ok(Bets.canBet(w, 1) && Bets.canBet(w, 10));
+  assert.ok(!Bets.canBet(w, 0) && !Bets.canBet(w, 11) && !Bets.canBet(w, 2.5));
+  assert.throws(() => Bets.place(w, 11));
+});
+
+check("empréstimo só zerado; 10% de cada prêmio paga a dívida", () => {
+  assert.ok(!Bets.canBorrow({ coins: 1, debt: 0 }));
+  let w = Bets.borrow({ coins: 0, debt: 0 });
+  assert.deepEqual(w, { coins: 100, debt: 100 });
+  w = Bets.place(w, 100);
+  const r = Bets.settle(w, 100, "win"); // prêmio 175 → 18 para a dívida
+  assert.equal(r.toDebt, 18);
+  assert.deepEqual(r.wallet, { coins: 157, debt: 82 });
+  // Dívida pequena: paga só o que falta.
+  const last = Bets.settle({ coins: 0, debt: 3 }, 100, "win");
+  assert.deepEqual(last.wallet, { coins: 172, debt: 0 });
+});
+
+check("carteira salva estranha recomeça", () => {
+  assert.deepEqual(Bets.normalize(null), Bets.fresh());
+  assert.deepEqual(Bets.normalize({ coins: -5, debt: 0 }), Bets.fresh());
+  assert.deepEqual(Bets.normalize({ coins: 7, debt: 2 }), {
+    coins: 7,
+    debt: 2,
+  });
 });
 
 console.log(process.exitCode ? "falhou" : `✓ ${checks} verificações`);

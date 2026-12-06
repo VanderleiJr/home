@@ -832,6 +832,30 @@
     "advantage": "⚡ vantagem",
     "hp": "Vida de {name}",
     "winner": "{name} venceu!",
-    "draw": "🎲 Sortear luta"
+    "draw": "🎲 Sortear luta",
+    "betTitle": "💰 apostas",
+    "coins": "Moedas",
+    "debt": "Dívida",
+    "stake": "Valor da aposta",
+    "allIn": "Tudo",
+    "watch": "👀 Só assistir",
+    "rules": "Acertou: recebe a aposta + 75%. Errou: perde tudo. Empate: a aposta volta.",
+    "next": "🎲 Próxima luta",
+    "borrow": "🏦 Pedir empréstimo de 100",
+    "loanHint": "10% de cada prêmio paga a dívida até quitar.",
+    "saved": "Moedas salvas neste navegador",
+    "coinsValue": "🪙 {n}",
+    "betOn": "Apostar no {name}",
+    "placeBet": "Faça sua aposta (ou só assista).",
+    "brokeBet": "Sem moedas: peça um empréstimo ou só assista.",
+    "betPlaced": "🪙 {n} no {name}. Valendo!",
+    "result": {
+      "win": "✅ Acertou! Recebeu 🪙 {n}.",
+      "lose": "❌ Errou: perdeu 🪙 {stake}.",
+      "tie": "🤝 Empate: 🪙 {n} de volta."
+    },
+    "paidDebt": "(🪙 {n} foram para a dívida.)",
+    "badStake": "Aposte de 1 a {max} moedas.",
+    "borrowed": "🏦 Empréstimo de 🪙 {n} na carteira."
   }
 }

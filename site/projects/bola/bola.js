@@ -13,9 +13,60 @@ const fighterEls = {
   b: document.querySelector(".fighter-b"),
 };
 
+const form = document.querySelector(".bet-form");
+const stakeInput = form.elements.stake;
+const result = document.querySelector(".result");
+const nextButton = document.querySelector("[data-action=next]");
+const borrowButton = document.querySelector("[data-action=borrow]");
+const loanHint = document.querySelector(".loan-hint");
+
 let fight = null; // estado da luta (arena.js)
 let popups = []; // números de dano subindo na tela
-let ended = false; // o fim da luta já foi anunciado?
+/*
+  A rodada tem três fases: "betting" (luta sorteada, parada, esperando
+  a aposta), "fighting" (o relógio roda) e "done" (resultado na tela).
+*/
+let phase = "betting";
+let bet = null; // { side, stake } ou null (só assistindo)
+
+// ---------- Carteira ----------
+
+/*
+  A carteira fica no localStorage: sobrevive a recarregar a página.
+  O try/catch cobre navegadores que bloqueiam o armazenamento (aba
+  anônima de alguns): aí o jogo funciona, só não guarda.
+*/
+const STORE = "bola:wallet";
+let wallet = Bets.fresh();
+try {
+  wallet = Bets.normalize(JSON.parse(localStorage.getItem(STORE)));
+} catch {}
+function saveWallet() {
+  try {
+    localStorage.setItem(STORE, JSON.stringify(wallet));
+  } catch {}
+}
+
+function renderWallet() {
+  document.querySelector(".coins").textContent = t("coinsValue", {
+    n: wallet.coins,
+  });
+  document.querySelector(".debt").textContent = t("coinsValue", {
+    n: wallet.debt,
+  });
+  const broke = Bets.canBorrow(wallet) && phase !== "fighting";
+  borrowButton.hidden = !broke;
+  loanHint.hidden = !broke && wallet.debt === 0;
+  stakeInput.max = Math.max(1, wallet.coins);
+}
+
+// Liga/desliga o formulário inteiro (durante a luta, nada de apostar).
+function lockForm(locked) {
+  for (const el of form.elements) el.disabled = locked;
+  if (!locked && wallet.coins === 0)
+    for (const el of form.querySelectorAll(".bet-on, [data-stake], .stake"))
+      el.disabled = true;
+}
 
 // ---------- Sorteio ----------
 
@@ -25,9 +76,38 @@ function drawFight() {
     Arena.CLASS_IDS[Math.floor(Math.random() * Arena.CLASS_IDS.length)];
   fight = Arena.create(pick(), pick(), Math.floor(Math.random() * 2 ** 31));
   popups = [];
-  ended = false;
+  phase = "betting";
+  bet = null;
   for (const ball of fight.balls) renderFighter(ball);
-  status.textContent = t("fighting");
+  // Os botões de aposta dizem em quem: "Apostar no A · Mago".
+  for (const button of form.querySelectorAll(".bet-on")) {
+    const ball = fight.balls.find((b) => b.side === button.value);
+    button.querySelector(".bet-label").textContent = t("betOn", {
+      name: fighterName(ball),
+    });
+  }
+  stakeInput.value = Math.min(Number(stakeInput.value) || 10, wallet.coins);
+  result.textContent = "";
+  nextButton.hidden = true;
+  lockForm(false);
+  renderWallet();
+  status.textContent = t(wallet.coins ? "placeBet" : "brokeBet");
+}
+
+const fighterName = (ball) =>
+  `${ball.side.toUpperCase()} · ${t(`class.${ball.cls}`)}`;
+
+function start(newBet) {
+  bet = newBet;
+  phase = "fighting";
+  lockForm(true);
+  renderWallet();
+  status.textContent = bet
+    ? t("betPlaced", {
+        n: bet.stake,
+        name: fighterName(fight.balls[bet.side === "a" ? 0 : 1]),
+      })
+    : t("fighting");
 }
 
 /*
@@ -43,7 +123,7 @@ function renderFighter(ball) {
   const info = document.createElement("span");
   info.className = "fighter-info";
   const name = document.createElement("b");
-  name.textContent = `${ball.side.toUpperCase()} · ${t(`class.${ball.cls}`)}`;
+  name.textContent = fighterName(ball);
   info.append(name);
   if (Arena.BEATS[ball.cls] === enemy.cls) {
     const edge = document.createElement("small");
@@ -68,13 +148,23 @@ function updateBars() {
 }
 
 function announce() {
-  ended = true;
+  phase = "done";
   const winner = fight.balls.find((ball) => ball.side === fight.winner);
   status.textContent = winner
-    ? t("winner", {
-        name: `${winner.side.toUpperCase()} · ${t(`class.${winner.cls}`)}`,
-      })
+    ? t("winner", { name: fighterName(winner) })
     : t("tie");
+  if (bet) {
+    const outcome = !winner ? "tie" : winner.side === bet.side ? "win" : "lose";
+    const settled = Bets.settle(wallet, bet.stake, outcome);
+    wallet = settled.wallet;
+    saveWallet();
+    let text = t(`result.${outcome}`, { n: settled.prize, stake: bet.stake });
+    if (settled.toDebt) text += " " + t("paidDebt", { n: settled.toDebt });
+    result.textContent = text;
+  }
+  nextButton.hidden = false;
+  renderWallet();
+  nextButton.focus();
 }
 
 // ---------- Relógio ----------
@@ -92,6 +182,7 @@ function frame(now) {
   const elapsed = Math.min(0.25, (now - last) / 1000 || 0);
   last = now;
   pending += elapsed;
+  if (phase !== "fighting") pending = 0;
   if (fight) {
     while (pending >= Arena.DT) {
       Arena.step(fight);
@@ -101,7 +192,7 @@ function frame(now) {
     for (const event of fight.events) popups.push({ ...event, age: 0 });
     fight.events.length = 0;
     updateBars();
-    if (fight.over && !ended) announce();
+    if (fight.over && phase === "fighting") announce();
   }
   for (const popup of popups) popup.age += elapsed;
   popups = popups.filter((popup) => popup.age < 0.9);
@@ -333,11 +424,49 @@ function paintResult() {
   ctx.fillText(status.textContent, S / 2, S / 2);
 }
 
-// ---------- Início ----------
+// ---------- Botões ----------
+
+// submitter = o botão que enviou o formulário (A ou B).
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const stake = Number(stakeInput.value);
+  if (!Bets.canBet(wallet, stake)) {
+    result.textContent = t("badStake", { max: wallet.coins });
+    stakeInput.focus();
+    return;
+  }
+  wallet = Bets.place(wallet, stake);
+  saveWallet(); // salvo já: recarregar no meio da luta não devolve a aposta
+  start({ side: event.submitter?.value || "a", stake });
+});
 
 document
-  .querySelector("[data-action=draw]")
-  .addEventListener("click", drawFight);
+  .querySelector("[data-action=watch]")
+  .addEventListener("click", () => start(null));
+
+// Atalhos de valor: fração do saldo, pelo menos 1.
+for (const button of form.querySelectorAll("[data-stake]"))
+  button.addEventListener("click", () => {
+    stakeInput.value = Math.max(
+      1,
+      Math.floor(wallet.coins * Number(button.dataset.stake)),
+    );
+  });
+
+nextButton.addEventListener("click", drawFight);
+
+borrowButton.addEventListener("click", () => {
+  wallet = Bets.borrow(wallet);
+  saveWallet();
+  result.textContent = t("borrowed", { n: Bets.LOAN });
+  renderWallet();
+  if (phase === "betting") {
+    lockForm(false);
+    status.textContent = t("placeBet");
+  }
+});
+
+// ---------- Início ----------
 
 i18n.ready.then(() => {
   drawFight();

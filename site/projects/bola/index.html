@@ -24,6 +24,7 @@
     <!-- Arrastar, minimizar e relógio: comportamento compartilhado das janelas. -->
     <script src="../../assets/desktop.js" defer></script>
     <script src="arena.js" defer></script>
+    <script src="bets.js" defer></script>
     <script src="bola.js" defer></script>
   </head>
   <body>
@@ -69,13 +70,74 @@
             aria-label="Arena da luta"
             data-i18n-attr="aria-label:bola.arenaLabel"
           ></canvas>
-          <div class="controls">
-            <button type="button" class="btn" data-action="draw">
-              <span data-i18n="bola.draw">🎲 Sortear luta</span>
-            </button>
-          </div>
           <p class="statusbar">
             <output class="status" aria-live="polite">&nbsp;</output>
+          </p>
+        </div>
+      </section>
+
+      <!--
+        Apostas: o valor sai da carteira assim que a luta começa. Um
+        <form> com dois botões submit: o "value" do botão clicado diz em
+        quem foi a aposta (A ou B), e Enter no campo aposta no A.
+      -->
+      <section class="window win-bet" aria-labelledby="bet-title">
+        <div class="titlebar">
+          <h2 class="titlebar-text" id="bet-title" data-i18n="bola.betTitle">
+            💰 apostas
+          </h2>
+        </div>
+        <div class="window-body">
+          <dl class="wallet field">
+            <dt data-i18n="bola.coins">Moedas</dt>
+            <dd class="coins">0</dd>
+            <dt data-i18n="bola.debt">Dívida</dt>
+            <dd class="debt">0</dd>
+          </dl>
+          <form class="bet-form">
+            <label class="stake-label">
+              <span data-i18n="bola.stake">Valor da aposta</span>
+              <input
+                class="stake"
+                type="number"
+                name="stake"
+                min="1"
+                step="1"
+                value="10"
+                inputmode="numeric"
+                required
+              />
+            </label>
+            <div class="stake-quick">
+              <button type="button" class="btn" data-stake="0.1">10%</button>
+              <button type="button" class="btn" data-stake="0.5">50%</button>
+              <button type="button" class="btn" data-stake="1">
+                <span data-i18n="bola.allIn">Tudo</span>
+              </button>
+            </div>
+            <button type="submit" class="btn bet-on" name="side" value="a">
+              <span class="bet-label">Apostar no A</span>
+            </button>
+            <button type="submit" class="btn bet-on" name="side" value="b">
+              <span class="bet-label">Apostar no B</span>
+            </button>
+            <button type="button" class="btn" data-action="watch">
+              <span data-i18n="bola.watch">👀 Só assistir</span>
+            </button>
+          </form>
+          <p class="hint" data-i18n="bola.rules">
+            Acertou: recebe a aposta + 75%. Errou: perde tudo. Empate: a aposta
+            volta.
+          </p>
+          <p class="result" aria-live="polite"></p>
+          <button type="button" class="btn" data-action="next" hidden>
+            <span data-i18n="bola.next">🎲 Próxima luta</span>
+          </button>
+          <button type="button" class="btn" data-action="borrow" hidden>
+            <span data-i18n="bola.borrow">🏦 Pedir empréstimo de 100</span>
+          </button>
+          <p class="hint loan-hint" data-i18n="bola.loanHint" hidden>
+            10% de cada prêmio paga a dívida até quitar.
           </p>
         </div>
       </section>
@@ -87,6 +149,9 @@
       >
       <!-- Um botão por janela minimizável, criado pelo assets/desktop.js. -->
       <div class="tasks"></div>
+      <span class="taskbar-hint" data-i18n="bola.saved"
+        >Moedas salvas neste navegador</span
+      >
       <div class="tray">
         <select
           class="lang-select"
