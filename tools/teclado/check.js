@@ -269,6 +269,48 @@ for (const level of Lessons.LEVELS.filter((l) => l.staff)) {
   });
 }
 
+// ---------- Músicas ----------
+
+check("frases das músicas", () => {
+  assert.deepEqual(Lessons.parsePhrase("G,.75 C' E2"), [
+    { offset: -5, beats: 0.75 },
+    { offset: 12, beats: 1 },
+    { offset: 4, beats: 2 },
+  ]);
+  for (const [song, phrases] of Object.entries(Lessons.SONGS)) {
+    for (const text of phrases) {
+      const notes = Lessons.parsePhrase(text);
+      // Tudo em Dó maior, só teclas brancas, perto do Dó central.
+      for (const { offset } of notes) {
+        assert.ok(!Music.isBlack(offset + 60), `${song}: ${text}`);
+        assert.ok(offset >= -7 && offset <= 12, `${song}: ${text}`);
+      }
+      // A frase fecha em tempos inteiros (meias notas aos pares).
+      const beats = notes.reduce((sum, note) => sum + note.beats, 0);
+      assert.ok(Number.isInteger(beats), `${song}: ${text} (${beats})`);
+    }
+  }
+});
+
+for (const level of Lessons.LEVELS.filter((l) => l.songs)) {
+  check(`frases de ${level.id}`, () => {
+    for (const range of RANGES) {
+      for (let i = 0; i < level.size; i++) {
+        const q = Lessons.makeQuestion(level, range, random, null, i);
+        assert.equal(q.guided, !level.review);
+        assert.equal(q.offsets.length, q.beats.length);
+        // A frase começa dentro do teclado visível.
+        const base = Lessons.scaleBase(q, range);
+        assert.ok(base + Math.min(...q.offsets) >= range.from);
+        q.offsets.forEach((offset, step) => {
+          assert.ok(Lessons.judgeStep(q, step, base + offset));
+          assert.ok(!Lessons.judgeStep(q, step, base + offset + 1));
+        });
+      }
+    }
+  });
+}
+
 // ---------- Ouvido ----------
 
 for (const level of Lessons.LEVELS.filter((l) => l.group === "ear")) {

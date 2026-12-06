@@ -709,3 +709,20 @@ kbd {
   color: #fff;
   background: #d0216b;
 }
+
+/* Músicas: o título menor, a frase da vez e a lista de notas em bloco. */
+.prompt-note.is-title {
+  font-size: 26px;
+}
+
+.phrase-number {
+  display: block;
+  font-size: 15px;
+  font-weight: normal;
+  color: #666;
+}
+
+.seq {
+  display: block;
+  margin-bottom: 6px;
+}

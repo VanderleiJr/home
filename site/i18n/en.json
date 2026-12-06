@@ -312,7 +312,8 @@
       "scales": "🖐 Scales and fingering",
       "chords": "🎼 Chords",
       "staff": "🎼 Reading the staff",
-      "ear": "👂 Ear training"
+      "ear": "👂 Ear training",
+      "songs": "🎵 Songs"
     },
     "levels": {
       "white-c": "Find C",
@@ -343,7 +344,12 @@
       "ear-same": "Same or different",
       "ear-echo": "Echo",
       "ear-chord": "Major or minor",
-      "ear-interval": "Intervals"
+      "ear-interval": "Intervals",
+      "song-twinkle": "Twinkle, twinkle",
+      "song-mary": "Mary's little lamb",
+      "song-jacques": "Frère Jacques",
+      "song-ode": "Ode to Joy",
+      "song-birthday": "Happy Birthday"
     },
     "tips": {
       "white-c": "Black keys come in groups of <b>2</b> and <b>3</b>. <b>C</b> (Do) is the white key just <b>left of the group of 2</b>. The pattern repeats along the keyboard: each repetition is an <b>octave</b>.",
@@ -380,7 +386,13 @@
       "ear-echo": "First you hear <b>C</b> (the blue key), then a note between <b>C and G</b>. Find it on the keyboard, in any octave. Trying keys is part of it: hum the note and look for the key that sounds the same.",
       "ear-chord": "A <b>major</b> chord sounds happy and open; a <b>minor</b> one sounds sad and closed. The difference is a single note, the middle one (the third), a half step lower in minor.",
       "ear-interval": "An <b>interval</b> is the distance between two notes. Hooks to remember them: <b>major 2nd</b> = the start of “Happy Birthday” (hap-py); <b>major 3rd</b> = “Oh, When the Saints”; <b>perfect 5th</b> = the “Star Wars” theme; <b>octave</b> = “Somewhere Over the Rainbow” (some-where).",
-      "ear:review": "Ear review: everything mixed — higher or lower, same or different, echo, major or minor and intervals."
+      "ear:review": "Ear review: everything mixed — higher or lower, same or different, echo, major or minor and intervals.",
+      "song-twinkle": "Time to play music! Each question is a <b>phrase</b>: the <b>next key lights up</b> and the game waits for you to play it. No rush: rhythm comes later, by listening to the phrase (<kbd>R</kbd>). This French tune only uses C D E F G A.",
+      "song-mary": "An American song from 1830 that mostly uses just <b>3 notes</b>: E D C. Rest fingers 3, 2 and 1 on them and your hand barely needs to move.",
+      "song-jacques": "A French nursery round, sung as a <b>canon</b>: voices come in one after another with the same melody. Watch the second-to-last phrase: it goes down to the <b>low G</b>, below C.",
+      "song-ode": "The theme of <b>Beethoven</b>'s 9th symphony (1824). The melody almost always moves by <b>step</b> (the next key), great for training all 5 fingers: thumb on C.",
+      "song-birthday": "The “Happy Birthday” tune starts on the <b>G below C</b> and leaps an octave in the 3rd phrase. The short notes (G-G) are the “hap-py” at the start.",
+      "songs:review": "Song review: random phrases, <b>without the lit key</b> — read the note names."
     },
     "lesson": "Lesson",
     "scaleDone": "✔ Scale complete!",
@@ -435,6 +447,17 @@
       },
       "replay": "🔊 Play again",
       "miss": "✘ It was: {answer}"
-    }
+    },
+    "songs": {
+      "twinkle": "Twinkle, Twinkle, Little Star",
+      "mary": "Mary Had a Little Lamb",
+      "jacques": "Frère Jacques",
+      "ode": "Ode to Joy",
+      "birthday": "Happy Birthday"
+    },
+    "phrase": "phrase {n} of {total}",
+    "songListen": "🔊 Hear the phrase",
+    "phraseDone": "✔ Phrase complete!",
+    "songMiss": "✘ Now it's {name} (the yellow key)"
   }
 }

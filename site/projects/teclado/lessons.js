@@ -20,6 +20,9 @@
               uma (judgeChord olha o conjunto tocado até agora);
   - "staff":  uma nota desenhada na pauta (midi + clave); vale como o
               "find": qualquer oitava serve, o que conta é ler o nome;
+  - "song":   uma frase de música, nota a nota, como a escala (mesma
+              judgeStep), com a duração de cada nota ("beats") para
+              tocar no ritmo certo;
   - ouvido: "notes" são tocadas sem acender nada. Em "echo" a resposta
     vem do teclado (repetir a nota); nos outros, de botões: "choices"
     são as opções e "answer" a certa ("updown": mais aguda ou grave,
@@ -60,6 +63,70 @@
     },
     am: { tonic: 9, steps: MINOR, fingers: [1, 2, 3, 1, 2, 3, 4, 5] },
   };
+
+  /*
+    Músicas: só melodias de domínio público (ou do folclore), escritas
+    em Dó maior, frase por frase. Cada nota é "letra + oitava + duração":
+      - a letra é a nota (C = Dó … B = Si), na oitava do Dó central;
+      - "," desce uma oitava e "'" sobe uma (G, = o Sol abaixo do Dó);
+      - o número é a duração em tempos (sem número = 1; .5 = meio tempo).
+    Parecido com a notação ABC, usada há décadas para escrever melodias
+    em texto puro.
+  */
+  const SONGS = {
+    // Melodia francesa do séc. XVIII ("Ah! vous dirai-je, maman").
+    twinkle: [
+      "C C G G A A G2",
+      "F F E E D D C2",
+      "G G F F E E D2",
+      "G G F F E E D2",
+      "C C G G A A G2",
+      "F F E E D D C2",
+    ],
+    // Canção americana de 1830.
+    mary: ["E D C D E E E2", "D D D2 E G G2", "E D C D E E E E", "D D E D C4"],
+    // Cantiga de roda francesa, cantada em cânone (as vozes entram em sequência).
+    jacques: [
+      "C D E C",
+      "C D E C",
+      "E F G2",
+      "E F G2",
+      "G.5 A.5 G.5 F.5 E C",
+      "G.5 A.5 G.5 F.5 E C",
+      "C G, C2",
+      "C G, C2",
+    ],
+    // Beethoven, 9ª sinfonia (1824).
+    ode: [
+      "E E F G G F E D",
+      "C C D E E1.5 D.5 D2",
+      "E E F G G F E D",
+      "C C D E D1.5 C.5 C2",
+      "D D E C D E.5 F.5 E C",
+      "D E.5 F.5 E D C D G,2",
+      "E E F G G F E D",
+      "C C D E D1.5 C.5 C2",
+    ],
+    // Melodia de 1893 (Mildred e Patty Hill), em domínio público.
+    birthday: [
+      "G,.75 G,.25 A, G, C B,2",
+      "G,.75 G,.25 A, G, D C2",
+      "G,.75 G,.25 G E C B, A,2",
+      "F.75 F.25 E C D C2",
+    ],
+  };
+
+  const NOTE_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+  // "G,.75" → { offset: -5, beats: 0.75 } (offset em semitons a partir do Dó central).
+  function parseNote(token) {
+    const [, letter, marks, beats] = /^([A-G])([,']*)([\d.]*)$/.exec(token);
+    let offset = NOTE_PC[letter];
+    for (const mark of marks) offset += mark === "'" ? 12 : -12;
+    return { offset, beats: Number(beats) || 1 };
+  }
+
+  const parsePhrase = (text) => text.split(" ").map(parseNote);
 
   /*
     Os níveis, em ordem. "group" junta os níveis de um mesmo assunto, e
@@ -244,9 +311,27 @@
       kinds: ["updown", "same", "echo", "quality", "interval"],
       pool: WHITES,
     },
+    // Músicas: "siga as teclas" — a próxima tecla acende e o jogo espera.
+    { id: "song-twinkle", group: "songs", kinds: ["song"], songs: ["twinkle"] },
+    { id: "song-mary", group: "songs", kinds: ["song"], songs: ["mary"] },
+    { id: "song-jacques", group: "songs", kinds: ["song"], songs: ["jacques"] },
+    { id: "song-ode", group: "songs", kinds: ["song"], songs: ["ode"] },
+    {
+      id: "song-birthday",
+      group: "songs",
+      kinds: ["song"],
+      songs: ["birthday"],
+    },
+    {
+      id: "songs:review",
+      group: "songs",
+      kinds: ["song"],
+      songs: ["twinkle", "mary", "jacques", "ode", "birthday"],
+    },
   ].map((level) => {
     const review = level.id.endsWith(":review");
     const scales = level.kinds.includes("scale");
+    const songs = level.kinds.includes("song");
     return {
       ...level,
       pool:
@@ -267,7 +352,17 @@
         Nas escalas, cada pergunta é a escala inteira (e cada nota conta
         como um acerto ou erro): 4 vezes, subindo e descendo.
       */
-      size: scales ? (review ? 6 : 4) : review ? 20 : 10,
+      size: scales
+        ? review
+          ? 6
+          : 4
+        : songs
+          ? review
+            ? 8
+            : SONGS[level.songs[0]].length // uma pergunta por frase
+          : review
+            ? 20
+            : 10,
     };
   });
 
@@ -290,6 +385,7 @@
     index = 0,
   ) {
     if (level.kinds.includes("scale")) return drawScale(level, random, index);
+    if (level.songs) return drawSong(level, random, index);
     for (let tries = 0; ; tries++) {
       const question = level.chords
         ? { kind: "chord", ...Music.parseChord(pick(level.chords, random)) }
@@ -440,13 +536,41 @@
   }
 
   /*
+    Música: nos níveis comuns, as frases em ordem e com a tecla da vez
+    acesa. Na revisão, frases sorteadas de qualquer música, sem acender:
+    só os nomes das notas para ler.
+  */
+  function drawSong(level, random, index) {
+    const song = level.review ? pick(level.songs, random) : level.songs[0];
+    const phrases = SONGS[song];
+    const phrase = level.review
+      ? Math.floor(random() * phrases.length)
+      : index % phrases.length;
+    const notes = parsePhrase(phrases[phrase]);
+    return {
+      kind: "song",
+      song,
+      phrase,
+      phrases: phrases.length,
+      pc: 0,
+      flat: false,
+      guided: !level.review,
+      offsets: notes.map((note) => note.offset),
+      beats: notes.map((note) => note.beats),
+    };
+  }
+
+  /*
     Onde a escala aparece no teclado visível: na tônica mais grave do
     trecho (subir mais só faria ela caber menos). Num teclado de 1
     oitava, a de Sol não cabe inteira — tudo bem: a resposta aceita
     qualquer oitava, e as setas de oitava mostram o resto.
   */
   function scaleBase(question, range) {
-    return range.from + Music.pitchClass(question.pc - range.from);
+    let base = range.from + Music.pitchClass(question.pc - range.from);
+    // Melodia que desce abaixo do Dó (o Sol, do Parabéns): sobe uma oitava.
+    while (base + Math.min(...question.offsets) < range.from) base += 12;
+    return base;
   }
 
   // A nota tocada é a da posição "step" da escala (em qualquer oitava)?
@@ -530,6 +654,8 @@
     LEVELS,
     GROUPS,
     SCALES,
+    SONGS,
+    parsePhrase,
     makeQuestion,
     judge,
     judgeStep,

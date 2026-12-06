@@ -631,7 +631,8 @@
       "scales": "🖐 Escalas e dedilhado",
       "chords": "🎼 Acordes",
       "staff": "🎼 Leitura na pauta",
-      "ear": "👂 Ouvido"
+      "ear": "👂 Ouvido",
+      "songs": "🎵 Músicas"
     },
     "levels": {
       "white-c": "Ache o Dó",
@@ -662,7 +663,12 @@
       "ear-same": "Igual ou diferente",
       "ear-echo": "Eco",
       "ear-chord": "Maior ou menor",
-      "ear-interval": "Intervalos"
+      "ear-interval": "Intervalos",
+      "song-twinkle": "Brilha, brilha",
+      "song-mary": "Mary e o carneirinho",
+      "song-jacques": "Frère Jacques",
+      "song-ode": "Ode à Alegria",
+      "song-birthday": "Parabéns pra você"
     },
     "tips": {
       "white-c": "As teclas pretas vêm em grupos de <b>2</b> e de <b>3</b>. O <b>Dó</b> é a tecla branca logo à <b>esquerda do grupo de 2</b>. Esse padrão se repete por todo o teclado: cada repetição é uma <b>oitava</b>.",
@@ -699,7 +705,13 @@
       "ear-echo": "Primeiro toca o <b>Dó</b> (a tecla azul), depois uma nota entre <b>Dó e Sol</b>. Ache-a no teclado, em qualquer oitava. Tocar para testar faz parte: tente cantar a nota e procurar a tecla que soa igual.",
       "ear-chord": "Um acorde <b>maior</b> soa alegre, aberto; um <b>menor</b> soa triste, fechado. A diferença é uma única nota, a do meio (a terça), meio tom mais baixa no menor.",
       "ear-interval": "<b>Intervalo</b> é a distância entre duas notas. Ganchos para lembrar: <b>2ª maior</b> = o começo de “Parabéns pra você” (pa-ra); <b>3ª maior</b> = “Oh, When the Saints”; <b>5ª justa</b> = o tema de “Star Wars”; <b>oitava</b> = “Somewhere Over the Rainbow” (some-where).",
-      "ear:review": "Revisão do ouvido: tudo misturado — agudo ou grave, igual ou diferente, eco, maior ou menor e intervalos."
+      "ear:review": "Revisão do ouvido: tudo misturado — agudo ou grave, igual ou diferente, eco, maior ou menor e intervalos.",
+      "song-twinkle": "Hora de tocar música! Cada pergunta é uma <b>frase</b>: a <b>próxima tecla acende</b> e o jogo espera você tocá-la. Não tem pressa: o ritmo vem depois, ouvindo a frase (<kbd>R</kbd>). Esta melodia francesa usa só Dó Ré Mi Fá Sol Lá.",
+      "song-mary": "Uma canção americana de 1830 com só <b>3 notas</b> na maior parte: Mi Ré Dó. Apoie os dedos 3, 2 e 1 nelas e quase não precisará mexer a mão.",
+      "song-jacques": "Cantiga de roda francesa, cantada em <b>cânone</b>: as vozes entram uma depois da outra com a mesma melodia. Atenção à penúltima frase: ela desce até o <b>Sol grave</b>, abaixo do Dó.",
+      "song-ode": "O tema da 9ª sinfonia de <b>Beethoven</b> (1824). A melodia anda quase sempre por <b>graus vizinhos</b> (a tecla ao lado), ótima para treinar os 5 dedos: polegar no Dó.",
+      "song-birthday": "A melodia do “Parabéns” começa no <b>Sol abaixo do Dó</b> e dá um salto de oitava na 3ª frase. As notas curtinhas (Sol-Sol) são o “pa-ra” do começo.",
+      "songs:review": "Revisão das músicas: frases sorteadas, <b>sem a tecla acesa</b> — leia os nomes das notas."
     },
     "lesson": "Lição",
     "scaleDone": "✔ Escala completa!",
@@ -754,6 +766,17 @@
       },
       "replay": "🔊 Ouvir de novo",
       "miss": "✘ Era: {answer}"
-    }
+    },
+    "songs": {
+      "twinkle": "Brilha, brilha, estrelinha",
+      "mary": "Mary tinha um carneirinho",
+      "jacques": "Frère Jacques",
+      "ode": "Ode à Alegria",
+      "birthday": "Parabéns pra você"
+    },
+    "phrase": "frase {n} de {total}",
+    "songListen": "🔊 Ouvir a frase",
+    "phraseDone": "✔ Frase completa!",
+    "songMiss": "✘ Agora é {name} (a tecla amarela)"
   }
 }

@@ -530,6 +530,7 @@ function demo() {
   const base = Math.max(range.from, Music.midiOf(0, store.settings.octave));
   let notes;
   if (level.kinds.includes("scale")) return demoScale(id);
+  if (level.songs) return demoSong(id);
   if (level.kinds.includes("chord")) return demoChords(id);
   if (level.staff) return demoStaff(id);
   if (level.group === "ear") return demoEar(id);
@@ -570,6 +571,48 @@ function demoScale(id) {
     }, i * 400);
   });
 }
+
+/*
+  Música: as duas primeiras frases, no ritmo, com as teclas acendendo —
+  primeiro ouvir como a melodia soa, depois tocar.
+*/
+function demoSong(id) {
+  const first = Lessons.makeQuestion(
+    session.level,
+    range,
+    Math.random,
+    null,
+    0,
+  );
+  const second = Lessons.makeQuestion(
+    session.level,
+    range,
+    Math.random,
+    null,
+    1,
+  );
+  const base = Lessons.scaleBase(first, range);
+  const offsets = [...first.offsets, ...second.offsets];
+  const beats = [...first.beats, ...second.beats];
+  let time = 0;
+  offsets.forEach((offset, i) => {
+    const midi = visibleKey(base + offset);
+    const ms = beats[i] * BEAT;
+    setTimeout(() => {
+      if (id !== demoId || screen !== "intro") return;
+      mark(midi, "is-demo");
+      Synth.noteOn(midi);
+      setTimeout(() => {
+        unmark(midi, "is-demo");
+        Synth.noteOff(midi);
+      }, ms * 0.85);
+    }, time);
+    time += ms;
+  });
+}
+
+// Duração de um tempo (ms): 100 batidas por minuto.
+const BEAT = 600;
 
 // Acordes: os primeiros do nível, um de cada vez, tocados juntos e acesos.
 function demoChords(id) {
@@ -637,6 +680,7 @@ function demoEar(id) {
 let listenId = 0;
 function listen(q) {
   const id = ++listenId;
+  if (q.beats) return listenSong(q, id);
   const step = q.together ? 0 : 650;
   q.notes.forEach((midi, i) => {
     setTimeout(() => {
@@ -646,6 +690,22 @@ function listen(q) {
     }, i * step);
   });
   return q.together ? 1200 : q.notes.length * step;
+}
+
+// Uma frase de música, no ritmo (a tecla da vez não acende: só o som).
+function listenSong(q, id) {
+  let time = 0;
+  q.offsets.forEach((offset, i) => {
+    const midi = visibleKey(session.base + offset);
+    const ms = q.beats[i] * BEAT;
+    setTimeout(() => {
+      if (id !== listenId) return;
+      Synth.noteOn(midi, 0.7);
+      setTimeout(() => Synth.noteOff(midi), ms * 0.85);
+    }, time);
+    time += ms;
+  });
+  return time;
 }
 
 /*
@@ -717,7 +777,9 @@ function ask() {
   if (q.mark !== undefined) mark(q.mark, "is-mark");
   $(".prompt-note").innerHTML = note;
   $(".prompt-text").textContent = text;
-  if (q.kind === "scale") askScale(q);
+  // Título de música é comprido: letra menor que a de uma nota solta.
+  $(".prompt-note").classList.toggle("is-title", q.kind === "song");
+  if (q.kind === "scale" || q.kind === "song") askScale(q);
   if (q.kind === "chord") askChord(q);
   if (q.choices || q.kind === "echo") askEar(q);
   if (q.kind === "staff") {
@@ -750,7 +812,8 @@ function onNote(midi) {
   if (screen !== "game" || session.locked) return;
   // Pergunta de botões: o teclado fica livre para experimentar as notas.
   if (session.question.choices) return;
-  if (session.question.kind === "scale") return onScaleNote(midi);
+  if (["scale", "song"].includes(session.question.kind))
+    return onScaleNote(midi);
   if (session.question.kind === "chord") return onChordNote(midi);
   session.locked = true;
   session.total++;
@@ -797,20 +860,46 @@ function askScale(q) {
   session.step = 0;
   session.stepMissed = false;
   session.base = Lessons.scaleBase(q, range);
-  q.offsets.forEach((offset, i) =>
-    setFinger(session.base + offset, q.fingers[i]),
+  q.fingers?.forEach((finger, i) =>
+    setFinger(visibleKey(session.base + q.offsets[i]), finger),
   );
-  const arrow = q.direction > 0 ? "↑" : "↓";
-  $(".prompt-note").textContent = `${t(`scales.${q.scale}`)} ${arrow}`;
   const list = q.offsets.map((offset, i) => {
     const item = span("seq-note", pcName(q.pc + offset, q.flat).name);
-    const finger = document.createElement("sup");
-    finger.textContent = q.fingers[i];
-    item.append(finger);
+    if (q.fingers) {
+      const finger = document.createElement("sup");
+      finger.textContent = q.fingers[i];
+      item.append(finger);
+    }
     return item;
   });
-  $(".prompt-text").replaceChildren(...list);
+  const parts = [span("seq", "")];
+  parts[0].append(...list);
+  if (q.kind === "song") {
+    // Música: título, a frase da vez e o botão de ouvir a frase (R).
+    $(".prompt-note").replaceChildren(
+      t(`songs.${q.song}`),
+      " ",
+      span("phrase-number", t("phrase", { n: q.phrase + 1, total: q.phrases })),
+    );
+    parts.push(replayButton(t("songListen")));
+  } else {
+    const arrow = q.direction > 0 ? "↑" : "↓";
+    $(".prompt-note").textContent = `${t(`scales.${q.scale}`)} ${arrow}`;
+  }
+  $(".prompt-text").replaceChildren(...parts);
   showStep();
+}
+
+// Botão "ouvir de novo", com o atalho R.
+function replayButton(label) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn";
+  button.dataset.action = "replay";
+  const kbd = document.createElement("kbd");
+  kbd.textContent = "R";
+  button.append(`${label} `, kbd);
+  return button;
 }
 
 // Destaca a nota da vez na lista e, se a rodada é guiada, no teclado.
@@ -823,7 +912,7 @@ function showStep() {
       item.classList.toggle("is-current", i === session.step);
     });
   if (q.guided && session.step < q.offsets.length) {
-    mark(session.base + q.offsets[session.step], "is-next");
+    mark(visibleKey(session.base + q.offsets[session.step]), "is-next");
   }
 }
 
@@ -835,7 +924,7 @@ function flash(midi, cls, ms) {
 
 function onScaleNote(midi) {
   const q = session.question;
-  const target = session.base + q.offsets[session.step];
+  const target = visibleKey(session.base + q.offsets[session.step]);
   const feedback = $(".feedback");
   feedback.className = "feedback";
   if (Lessons.judgeStep(q, session.step, midi)) {
@@ -855,7 +944,7 @@ function onScaleNote(midi) {
     feedback.textContent = "";
     if (session.step === q.offsets.length) {
       session.locked = true;
-      feedback.textContent = t("scaleDone");
+      feedback.textContent = t(q.kind === "song" ? "phraseDone" : "scaleDone");
       feedback.classList.add("is-hit");
       setTimeout(next, 900);
     }
@@ -868,10 +957,10 @@ function onScaleNote(midi) {
     }
     flash(midi, "is-miss", 400);
     mark(target, "is-answer");
-    feedback.textContent = t("scaleMiss", {
-      name: pcName(target, q.flat).name,
-      finger: q.fingers[session.step],
-    });
+    const name = pcName(target, q.flat).name;
+    feedback.textContent = q.fingers
+      ? t("scaleMiss", { name, finger: q.fingers[session.step] })
+      : t("songMiss", { name });
     feedback.classList.add("is-miss");
   }
   updateHud();
@@ -982,14 +1071,7 @@ function askEar(q) {
   } else {
     mark(visibleKey(q.ref), "is-mark");
   }
-  const replay = document.createElement("button");
-  replay.type = "button";
-  replay.className = "btn";
-  replay.dataset.action = "replay";
-  const kbd = document.createElement("kbd");
-  kbd.textContent = "R";
-  replay.append(`${t("ear.replay")} `, kbd);
-  parts.push(replay);
+  parts.push(replayButton(t("ear.replay")));
   $(".prompt-text").replaceChildren(...parts);
   // Uma pausa curta antes de tocar: dá tempo de ler a pergunta.
   setTimeout(() => {
@@ -1158,7 +1240,7 @@ document.addEventListener("keydown", (event) => {
     show("menu");
   } else if (
     screen === "game" &&
-    session.question.notes && // só as perguntas de ouvido têm "notes"
+    (session.question.notes || session.question.beats) && // ouvido e músicas
     !(event.ctrlKey || event.metaKey || event.altKey)
   ) {
     // Atalhos do ouvido: 1 a 4 escolhem; R toca de novo.
