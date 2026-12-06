@@ -856,6 +856,11 @@
     },
     "paidDebt": "(🪙 {n} foram para a dívida.)",
     "badStake": "Aposte de 1 a {max} moedas.",
-    "borrowed": "🏦 Empréstimo de 🪙 {n} na carteira."
+    "borrowed": "🏦 Empréstimo de 🪙 {n} na carteira.",
+    "special": {
+      "warrior": "Investida!",
+      "mage": "Esfera arcana!",
+      "archer": "Chuva de flechas!"
+    }
   }
 }

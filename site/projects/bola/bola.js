@@ -270,6 +270,24 @@ function paint() {
 function paintBall(ball) {
   // Bola derrotada fica cinza e meio transparente.
   ctx.globalAlpha = ball.hp > 0 ? 1 : 0.4;
+  // Dash: três "fantasmas" atrás da bola, cada vez mais apagados.
+  if (ball.dash > 0) {
+    const v = Math.hypot(ball.vx, ball.vy) || 1;
+    for (let i = 1; i <= 3; i++) {
+      ctx.globalAlpha = 0.35 - i * 0.1;
+      ctx.fillStyle = Arena.CLASSES[ball.cls].color;
+      ctx.beginPath();
+      ctx.arc(
+        ball.x - (ball.vx / v) * i * 18,
+        ball.y - (ball.vy / v) * i * 18,
+        ball.r,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
   // Um brilho no alto à esquerda: o gradiente radial dá volume à bola.
   const g = ctx.createRadialGradient(
     ball.x - ball.r * 0.35,
@@ -292,6 +310,25 @@ function paintBall(ball) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(ball.side.toUpperCase(), ball.x, ball.y + 1);
+  /*
+    Anel de carga do especial: um arco que cresce de 0 a 360° conforme
+    o relógio do especial anda (começa no topo: -π/2).
+  */
+  if (ball.hp > 0) {
+    const every = Arena.CLASSES[ball.cls].special.every;
+    const charge = 1 - Math.max(0, ball.special) / every;
+    ctx.strokeStyle = "rgb(255 255 255 / 0.75)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(
+      ball.x,
+      ball.y,
+      ball.r + 5,
+      -Math.PI / 2,
+      -Math.PI / 2 + charge * Math.PI * 2,
+    );
+    ctx.stroke();
+  }
   ctx.globalAlpha = 1;
 }
 
@@ -361,9 +398,10 @@ function paintShot(shot) {
   if (shot.kind === "mage") {
     // shadowBlur faz o brilho da energia.
     ctx.save();
-    ctx.shadowColor = "#c9a6ff";
-    ctx.shadowBlur = 16;
-    ctx.fillStyle = "#e9dcff";
+    // A magia especial (big) brilha mais e tem um núcleo mais quente.
+    ctx.shadowColor = shot.big ? "#ff71ce" : "#c9a6ff";
+    ctx.shadowBlur = shot.big ? 30 : 16;
+    ctx.fillStyle = shot.big ? "#ffd6f5" : "#e9dcff";
     ctx.beginPath();
     ctx.arc(shot.x, shot.y, shot.r, 0, Math.PI * 2);
     ctx.fill();
@@ -394,7 +432,19 @@ function paintShot(shot) {
 function paintPopup(popup) {
   const k = popup.age / 0.9;
   ctx.globalAlpha = 1 - k;
-  if (popup.blocked) {
+  if (popup.special) {
+    // Especial: uma onda na cor da classe e o nome do golpe.
+    const ball = fight.balls.find((b) => b.side === popup.side);
+    ctx.strokeStyle = Arena.CLASSES[popup.special].color;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.r + k * 40, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 20px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(t(`special.${popup.special}`), ball.x, ball.y - ball.r - 14);
+  } else if (popup.blocked) {
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 2;
     ctx.beginPath();

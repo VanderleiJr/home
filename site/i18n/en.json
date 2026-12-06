@@ -537,6 +537,11 @@
     },
     "paidDebt": "(🪙 {n} went to the debt.)",
     "badStake": "Bet from 1 to {max} coins.",
-    "borrowed": "🏦 A 🪙 {n} loan is in your wallet."
+    "borrowed": "🏦 A 🪙 {n} loan is in your wallet.",
+    "special": {
+      "warrior": "Charge!",
+      "mage": "Arcane orb!",
+      "archer": "Arrow volley!"
+    }
   }
 }

@@ -43,33 +43,45 @@
       lâmina de "reach" unidades a partir da borda;
     - mago: a bola de energia persegue o alvo virando no máximo "turn"
       rad/s; dano menor que o das outras armas;
-    - arqueiro: a flecha vai reto até acertar ou bater na parede.
+    - arqueiro: a flecha vai reto até acertar ou bater na parede;
+    - special: o ataque especial, a cada "every" segundos.
   */
   const CLASSES = {
     warrior: {
       color: "#ff5a7a",
       speed: 260,
       hp: 110,
-      damage: 20,
+      damage: 22,
       cooldown: 0.3,
       spin: 5,
       reach: 80,
+      // Especial: dispara (dash) na direção do alvo, "boost" × mais
+      // rápido durante "duration" segundos.
+      special: { every: 4, boost: 3, duration: 0.45 },
     },
     mage: {
       color: "#9b6bff",
       speed: 200,
-      hp: 100,
+      hp: 110,
       damage: 5,
       cooldown: 1.4,
       shot: { speed: 220, radius: 9, turn: 1.8, life: 4 },
+      // Especial: uma magia grande e forte, mais lenta e que vira menos.
+      special: {
+        every: 8,
+        damage: 12,
+        shot: { speed: 170, radius: 18, turn: 1.3, life: 6 },
+      },
     },
     archer: {
       color: "#3fd98a",
       speed: 220,
-      hp: 85,
-      damage: 10,
+      hp: 95,
+      damage: 8,
       cooldown: 0.8,
       shot: { speed: 430, radius: 4, life: 3 },
+      // Especial: 5 flechas de uma vez, em leque ("spread" rad entre elas).
+      special: { every: 8, arrows: 5, spread: 0.22, damage: 7 },
     },
   };
 
@@ -78,7 +90,7 @@
     outra. BEATS[x] = a classe que x castiga.
   */
   const BEATS = { warrior: "archer", mage: "warrior", archer: "mage" };
-  const ADVANTAGE = 1.5;
+  const ADVANTAGE = 1.4;
 
   /*
     Morte súbita: a partir de SHRINK_START segundos as paredes andam
@@ -123,6 +135,9 @@
         hp: CLASSES[cls].hp,
         maxHp: CLASSES[cls].hp,
         reload: 0.5 + random() * 0.5, // primeiro tiro: daqui a pouco
+        // Primeiro especial: entre metade e o tempo cheio da recarga.
+        special: CLASSES[cls].special.every * (0.5 + random() * 0.5),
+        dash: 0, // segundos de dash que ainda faltam (guerreiro)
         angle: random() * Math.PI * 2, // da espada (guerreiro)
         spinDir: random() < 0.5 ? 1 : -1,
         lastHit: -Infinity, // quando a espada acertou pela última vez
@@ -236,8 +251,8 @@
   // ---------- Combate ----------
 
   // Dano já com a vantagem de classe; registra o evento para a tela.
-  function hurt(state, attacker, target, x, y) {
-    let amount = CLASSES[attacker.cls].damage;
+  function hurt(state, attacker, target, x, y, damage) {
+    let amount = damage;
     const strong = BEATS[attacker.cls] === target.cls;
     if (strong) amount *= ADVANTAGE;
     target.hp = Math.max(0, target.hp - amount);
@@ -292,8 +307,26 @@
       segmentDistance(s, enemy.x, enemy.y) < enemy.r
     ) {
       b.lastHit = state.time;
-      hurt(state, b, enemy, enemy.x, enemy.y - enemy.r);
+      hurt(state, b, enemy, enemy.x, enemy.y - enemy.r, cls.damage);
     }
+  }
+
+  // Cria um projétil saindo da borda da bola, no ângulo dado.
+  function fire(state, b, angle, spec, damage, big = false) {
+    state.shots.push({
+      kind: b.cls,
+      side: b.side,
+      big, // magia especial (a tela desenha maior)
+      x: b.x + Math.cos(angle) * (b.r + spec.radius),
+      y: b.y + Math.sin(angle) * (b.r + spec.radius),
+      vx: Math.cos(angle) * spec.speed,
+      vy: Math.sin(angle) * spec.speed,
+      r: spec.radius,
+      speed: spec.speed,
+      turn: spec.turn || 0, // 0 = reto
+      life: spec.life,
+      damage,
+    });
   }
 
   // Mago e arqueiro: quando a recarga zera, atiram mirando o inimigo.
@@ -302,17 +335,56 @@
     if (b.reload > 0) return;
     const cls = CLASSES[b.cls];
     b.reload = cls.cooldown;
-    const angle = Math.atan2(enemy.y - b.y, enemy.x - b.x);
-    state.shots.push({
-      kind: b.cls,
-      side: b.side,
-      x: b.x + Math.cos(angle) * (b.r + cls.shot.radius),
-      y: b.y + Math.sin(angle) * (b.r + cls.shot.radius),
-      vx: Math.cos(angle) * cls.shot.speed,
-      vy: Math.sin(angle) * cls.shot.speed,
-      r: cls.shot.radius,
-      life: cls.shot.life,
-    });
+    fire(state, b, aim(b, enemy), cls.shot, cls.damage);
+  }
+
+  const aim = (b, enemy) => Math.atan2(enemy.y - b.y, enemy.x - b.x);
+
+  // ---------- Ataques especiais ----------
+
+  /*
+    Cada bola tem um segundo relógio, "special". Quando zera, solta o
+    especial da classe e o relógio recomeça de special.every.
+  */
+  function special(state, b, enemy) {
+    b.special -= DT;
+    if (b.special > 0) return;
+    const cls = CLASSES[b.cls];
+    const spec = cls.special;
+    b.special = spec.every;
+    const angle = aim(b, enemy);
+    state.events.push({ x: b.x, y: b.y, special: b.cls, side: b.side });
+
+    if (b.cls === "archer") {
+      // Leque: as flechas saem de -2 a +2 "spread" em volta da mira,
+      // então quanto mais perto, mais flechas acertam.
+      const half = (spec.arrows - 1) / 2;
+      for (let i = 0; i < spec.arrows; i++)
+        fire(state, b, angle + (i - half) * spec.spread, cls.shot, spec.damage);
+    } else if (b.cls === "mage") {
+      fire(state, b, angle, spec.shot, spec.damage, true);
+    } else {
+      /*
+        Dash: a velocidade "de cruzeiro" (b.speed) sobe por um tempo e
+        a bola aponta para o alvo. Como os quiques e choques sempre
+        usam b.speed, a física continua valendo durante o dash.
+      */
+      b.dash = spec.duration;
+      b.speed = cls.speed * spec.boost;
+      b.vx = Math.cos(angle) * b.speed;
+      b.vy = Math.sin(angle) * b.speed;
+    }
+  }
+
+  // Fim do dash: volta à velocidade normal, mantendo a direção.
+  function endDash(b) {
+    if (b.dash <= 0) return;
+    b.dash -= DT;
+    if (b.dash > 0) return;
+    b.speed = CLASSES[b.cls].speed;
+    const v = Math.hypot(b.vx, b.vy) || 1;
+    b.vx = (b.vx / v) * b.speed;
+    b.vy = (b.vy / v) * b.speed;
   }
 
   /*
@@ -321,7 +393,7 @@
     bola rápida, mudando de rumo no quique, às vezes escapa.
   */
   function homing(shot, target) {
-    const { turn, speed } = CLASSES.mage.shot;
+    const { turn, speed } = shot;
     const current = Math.atan2(shot.vy, shot.vx);
     const wanted = Math.atan2(target.y - shot.y, target.x - shot.x);
     // Diferença entre ângulos levada para -π..π (o caminho mais curto).
@@ -337,7 +409,7 @@
     state.shots = state.shots.filter((shot) => {
       const owner = shot.side === "a" ? a : b;
       const target = shot.side === "a" ? b : a;
-      if (shot.kind === "mage") homing(shot, target);
+      if (shot.turn) homing(shot, target);
       shot.x += shot.vx * DT;
       shot.y += shot.vy * DT;
       shot.life -= DT;
@@ -357,7 +429,7 @@
         Math.hypot(shot.x - target.x, shot.y - target.y) <
         target.r + shot.r
       ) {
-        hurt(state, owner, target, shot.x, shot.y);
+        hurt(state, owner, target, shot.x, shot.y, shot.damage);
         return false;
       }
       // Some ao tocar a parede ou quando o tempo de vida acaba.
@@ -369,6 +441,9 @@
   }
 
   function attack(state, b, enemy) {
+    if (b.hp <= 0) return;
+    endDash(b);
+    special(state, b, enemy);
     if (b.cls === "warrior") sword(state, b, enemy);
     else shoot(state, b, enemy);
   }
