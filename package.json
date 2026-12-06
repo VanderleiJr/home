@@ -10,7 +10,8 @@
     "vlibras": "node tools/vlibras/build.js",
     "kanjivg": "node tools/kanjivg/build.js",
     "kana:check": "node tools/kanjivg/check.js",
-    "dnd:check": "node tools/dnd/check.js"
+    "dnd:check": "node tools/dnd/check.js",
+    "teclado:check": "node tools/teclado/check.js"
   },
   "devDependencies": {
     "html-validate": "^11.21.1",

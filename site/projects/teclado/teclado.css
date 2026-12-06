@@ -1,0 +1,853 @@
+/*
+  Estilo do teclado.exe. O visual Windows 98 vem do assets/win98.css e
+  o cenário do assets/scene.css; aqui fica só o que é desta página:
+  a largura das janelas e o desenho do teclado (feito só com CSS).
+*/
+
+/* ---------- Janelas: largura de cada uma no fluxo da página ---------- */
+
+.win-game {
+  flex: 0 1 500px;
+}
+
+/* O teclado ocupa a linha inteira: quanto mais largo, mais oitavas cabem. */
+.win-piano {
+  flex: 1 1 100%;
+  max-width: 1000px;
+}
+
+.intro {
+  margin-top: 0;
+}
+
+.hint {
+  margin: 0;
+  padding: 6px 8px;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 4px;
+  border: 1px solid #808080;
+  border-bottom-width: 2px;
+  background: #fff;
+  font: inherit;
+  text-align: center;
+}
+
+/* ---------- Barra de controles acima do teclado ---------- */
+
+.piano-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+
+.octave-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.octave-value {
+  min-width: 3.5em;
+  padding: 2px 6px;
+  text-align: center;
+}
+
+/* ---------- O teclado ---------- */
+
+/*
+  As teclas brancas ficam lado a lado num flex e dividem a largura em
+  partes iguais. As pretas ficam por cima, com position: absolute: cada
+  uma recebe do JS a variável --at (quantas brancas há à sua esquerda),
+  e a conta abaixo a centraliza na divisa entre duas brancas. Assim o
+  teclado se ajusta a qualquer largura sem medir nada em pixels.
+*/
+.keys {
+  --whites: 15;
+  overflow: hidden;
+  --white-w: calc(100% / var(--whites));
+  position: relative;
+  display: flex;
+  height: clamp(140px, 26vw, 220px);
+  padding: 6px 6px 0;
+  background: linear-gradient(#2a2238, #120e1a);
+  border: 2px solid;
+  border-color: #808080 #fff #fff #808080;
+  /*
+    touch-action: none: no tablet, arrastar o dedo sobre as teclas toca
+    um glissando em vez de rolar a página. user-select evita que um
+    toque longo selecione o texto dos nomes.
+  */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.key {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 1px;
+  padding-bottom: 8px;
+  font-size: 11px;
+  line-height: 1.1;
+  text-align: center;
+  cursor: pointer;
+}
+
+.key-white {
+  flex: 1;
+  background: linear-gradient(#fff 85%, #e4e4e4);
+  border: 1px solid #555;
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
+  /* Sombra embaixo: a tecla "solta" parece mais alta que a apertada. */
+  box-shadow: inset 0 -6px 0 #d6d6d6;
+}
+
+.key-black {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  /* 6px = o padding do .keys; a largura útil é 100% menos os dois lados. */
+  left: calc(6px + (100% - 12px) * var(--at) / var(--whites));
+  width: calc((100% - 12px) / var(--whites) * 0.6);
+  height: 60%;
+  transform: translateX(-50%);
+  color: #fff;
+  background: linear-gradient(#3a3a3a, #000 90%);
+  border: 1px solid #000;
+  border-radius: 0 0 3px 3px;
+  box-shadow: inset 0 -5px 0 #444;
+  font-size: 9px;
+  padding-bottom: 6px;
+}
+
+/*
+  Tecla apertada: a sombra de baixo some e a cor muda — o mesmo truque
+  dos botões Win98 (bevel) aplicado ao piano. A cor rosa é a do cenário.
+*/
+.key.is-down {
+  box-shadow: none;
+}
+
+.key-white.is-down {
+  background: linear-gradient(#ffd6f0, #ff9ad5);
+}
+
+.key-black.is-down {
+  background: linear-gradient(#7a2d63, #c2479b);
+}
+
+/* Teclas que o teclado do computador alcança: uma faixa embaixo. */
+.key-white.is-mapped {
+  box-shadow:
+    inset 0 -6px 0 #d6d6d6,
+    inset 0 -9px 0 #7fe7ff;
+}
+
+.key-white.is-mapped.is-down {
+  box-shadow: inset 0 -3px 0 #7fe7ff;
+}
+
+.key-name {
+  font-weight: bold;
+}
+
+.key-letter {
+  color: #555;
+}
+
+.key-black .key-letter {
+  color: #bbb;
+}
+
+/* A letra do teclado do computador, discreta, no topo da tecla. */
+.key-pc {
+  position: absolute;
+  top: 6px;
+  font-size: 10px;
+  color: #0a7fa0;
+}
+
+.key-black .key-pc {
+  color: #7fe7ff;
+}
+
+/* Preto e branco estreitos: os nomes das pretas somem antes de apertar. */
+.keys.is-narrow .key-black .key-name,
+.keys.is-narrow .key-black .key-letter {
+  display: none;
+}
+
+.now-playing {
+  margin-top: 8px;
+}
+
+/* O acorde reconhecido ganha linha própria, em negrito, só quando existe. */
+.chord-now:not(:empty) {
+  display: block;
+  font-weight: bold;
+}
+
+.volume {
+  width: 110px;
+  vertical-align: middle;
+}
+
+/* ---------- Telas do jogo ---------- */
+
+.window-body p {
+  margin: 0 0 10px;
+}
+
+.mode {
+  display: grid;
+  gap: 2px;
+  padding: 12px 8px;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.mode small {
+  font-size: 11px;
+  font-weight: normal;
+  color: #444;
+}
+
+.mode-journey {
+  width: 100%;
+  margin: 10px 0;
+  background: linear-gradient(#e6d0ff, var(--face));
+}
+
+.free-hint {
+  color: #444;
+  text-align: center;
+}
+
+.intro-title,
+.end-title {
+  margin: 0 0 8px;
+  font-size: 20px;
+  text-align: center;
+}
+
+.tip {
+  padding: 8px 10px;
+  font-size: 14px;
+}
+
+.game-level {
+  font-weight: bold;
+  text-align: center;
+}
+
+.hud {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.hud .field {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.hud output {
+  font-weight: bold;
+}
+
+/* O pedido: o nome da nota bem grande, com brilho neon do cenário. */
+.prompt {
+  margin: 12px 0 8px;
+  padding: 10px;
+  text-align: center;
+  box-shadow:
+    var(--bevel-in),
+    0 0 18px rgb(185 103 255 / 0.6);
+}
+
+.prompt-note {
+  margin: 0;
+  font-size: 44px;
+  font-weight: bold;
+  line-height: 1.1;
+}
+
+.prompt-note small {
+  font-size: 22px;
+  color: #666;
+}
+
+.window-body .prompt-text {
+  margin: 4px 0 0;
+}
+
+.feedback {
+  min-height: 1.45em;
+  font-weight: bold;
+  text-align: center;
+}
+
+.feedback.is-hit {
+  color: #067a4f;
+}
+
+.feedback.is-miss {
+  color: #d0216b;
+}
+
+.game-actions,
+.end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.end-stars {
+  margin: 0;
+  font-size: 40px;
+  line-height: 1;
+  text-align: center;
+  color: #b8860b;
+  text-shadow: 2px 2px 0 #fff;
+}
+
+.end-note {
+  font-weight: bold;
+  text-align: center;
+  color: var(--purple);
+  animation: blink 0.8s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* Lista de definições em duas colunas: termo à esquerda, valor à direita. */
+.results {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 0 0 10px;
+}
+
+.results dd {
+  margin: 0;
+  font-weight: bold;
+}
+
+/* ---------- Marcas das lições nas teclas ---------- */
+
+/*
+  Durante as perguntas os nomes somem (visibility mantém o espaço, então
+  nada pula). Eles voltam só na tecla da resposta, depois de responder.
+*/
+.keys.is-quiz .key-name,
+.keys.is-quiz .key-letter {
+  visibility: hidden;
+}
+
+.keys.is-quiz .key:is(.is-hit, .is-answer) :is(.key-name, .key-letter) {
+  visibility: visible;
+}
+
+/* Marcada: o ponto de partida das perguntas de oitava e meio tom. */
+.key-white.is-mark {
+  background: linear-gradient(#e0f8ff, #7fe7ff);
+}
+
+.key-black.is-mark {
+  background: linear-gradient(#0a6f8a, #01cdfe);
+}
+
+.key-white.is-demo {
+  background: linear-gradient(#f2e6ff, var(--purple));
+}
+
+.key-black.is-demo {
+  background: linear-gradient(#5a2a8a, var(--purple));
+}
+
+.key.is-hit {
+  background: var(--mint);
+}
+
+.key.is-miss {
+  color: #fff;
+  background: #d0216b;
+}
+
+/* A resposta certa pisca, chamando o olho para onde ela estava. */
+.key.is-answer {
+  color: #000;
+  background: #fff36b;
+  animation: answer 0.3s steps(1) 4 alternate;
+}
+
+@keyframes answer {
+  50% {
+    background: #fff;
+  }
+}
+
+/*
+  Dedilhado: o número do dedo num círculo no alto da tecla. content:
+  attr(data-finger) mostra o valor do atributo sem nenhum elemento extra.
+*/
+.key[data-finger]::before {
+  content: attr(data-finger);
+  position: absolute;
+  top: 22px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font: bold 12px var(--font);
+  color: #fff;
+  background: var(--purple);
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.key-black[data-finger]::before {
+  top: auto;
+  bottom: 28px;
+  width: 16px;
+  height: 16px;
+  font-size: 10px;
+}
+
+/* A próxima tecla de uma escala guiada brilha, pulsando. */
+.key.is-next {
+  animation: next 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes next {
+  from {
+    box-shadow: inset 0 0 0 3px var(--cyan);
+  }
+  to {
+    box-shadow:
+      inset 0 0 0 3px var(--cyan),
+      0 0 14px 4px var(--cyan);
+  }
+}
+
+/* A escala no pedido: cada nota com o dedo em sobrescrito. */
+.seq-note {
+  display: inline-block;
+  margin: 0 4px;
+  font-size: 16px;
+  color: #666;
+}
+
+.seq-note sup {
+  margin-left: 1px;
+  font-size: 10px;
+  color: var(--purple);
+}
+
+.seq-note.is-done {
+  color: #067a4f;
+}
+
+.seq-note.is-current {
+  font-weight: bold;
+  color: #000;
+  text-decoration: underline 2px var(--pink);
+  text-underline-offset: 4px;
+}
+
+/* Aviso de teclado curto nas músicas com acordes. */
+.shared-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: #8a5a00;
+}
+
+/* Cifra no meio da melodia: o acorde da mão esquerda, numa etiqueta roxa. */
+.seq-chord {
+  padding: 0 4px;
+  font-weight: bold;
+  color: var(--purple);
+  background: #f3e8ff;
+  border-radius: 3px;
+}
+
+/* Notas já escolhidas de um acorde: ficam acesas até completar. */
+.key-white.is-chosen {
+  background: linear-gradient(#e6f0ff, #9fc3ff);
+}
+
+.key-black.is-chosen {
+  background: linear-gradient(#1d3f7a, #3f7fe6);
+}
+
+/* ---------- Jornada ---------- */
+
+/*
+  Jogo, jornada e acordes dividem a linha de cima (500 + 340 + 340 px
+  cabem numa tela de 1280); o teclado fica sozinho na linha de baixo.
+*/
+.win-journey {
+  flex: 0 1 340px;
+}
+
+.level-map {
+  max-height: 300px;
+  margin-bottom: 8px;
+  overflow-y: auto;
+  /* Espaço da barra reservado (veja win98.css): o mapa não pula. */
+  scrollbar-gutter: stable;
+}
+
+.level-map h3 {
+  margin: 10px 0 4px;
+  padding: 2px 6px;
+  font-size: 13px;
+  color: #fff;
+  background: var(--purple);
+}
+
+.level-map section:first-child h3 {
+  margin-top: 0;
+}
+
+/*
+  auto-fill + minmax: o grid cria quantas colunas couberem, cada uma
+  com pelo menos 120px — a lista se ajusta sozinha à largura da janela.
+*/
+.levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.level {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  width: 100%;
+  padding: 4px 6px;
+  text-align: left;
+}
+
+.level-number {
+  grid-row: span 2;
+  align-self: center;
+  margin-right: 6px;
+  font-weight: bold;
+  color: var(--purple);
+}
+
+.level-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.level-stars {
+  font-size: 14px;
+  color: #b8860b;
+  letter-spacing: 1px;
+}
+
+.level.is-review {
+  background: linear-gradient(#ffe3f4, var(--face));
+}
+
+/* O nível da vez pisca de leve, chamando para o próximo passo. */
+.level.is-current {
+  outline: 2px solid var(--pink);
+  outline-offset: -2px;
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    outline-color: var(--cyan);
+  }
+}
+
+.level:disabled {
+  color: #808080;
+  text-shadow: 1px 1px #fff;
+  cursor: not-allowed;
+}
+
+.level:disabled .level-number {
+  color: inherit;
+}
+
+/*
+  Troca de oitava: cada tecla entra deslizando 48px e clareando. A
+  propriedade "translate" (separada de "transform") soma com o
+  translateX(-50%) que centraliza as pretas, sem apagá-lo. O teclado
+  corta o que passa da borda (overflow: hidden em .keys).
+*/
+.keys.is-sliding .key {
+  animation: octave-slide 0.28s ease-out;
+}
+
+@keyframes octave-slide {
+  from {
+    opacity: 0.2;
+    translate: calc(var(--slide) * 48px) 0;
+  }
+}
+
+/* Movimento reduzido: sem piscar nem deslizar (preferência do sistema). */
+@media (prefers-reduced-motion: reduce) {
+  .keys.is-sliding .key,
+  .end-note,
+  .level.is-current,
+  .key.is-answer,
+  .key.is-next {
+    animation: none;
+  }
+}
+
+/* ---------- acordes.txt ---------- */
+
+.win-chords {
+  position: relative;
+  flex: 0 1 340px;
+}
+
+.chord-table {
+  max-height: 300px;
+  padding: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  transition: filter 0.3s;
+}
+
+.chord-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.chord-table th {
+  padding: 2px 6px;
+  font-weight: normal;
+  text-align: left;
+}
+
+/* Cabeçalho fixo: position: sticky prende a linha no topo ao rolar. */
+.chord-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: #fff;
+  background: var(--purple);
+}
+
+.chord-table tbody tr:nth-child(even) {
+  background: #f5eeff;
+}
+
+.chord-table td {
+  padding: 2px;
+}
+
+.chord-button {
+  width: 100%;
+  min-width: 0;
+  padding: 3px 2px;
+}
+
+/*
+  Sem cola: durante a partida a tabela fica borrada (filter) e o aviso
+  aparece por cima, centralizado — o mesmo truque do kana.exe.
+*/
+.is-playing .chord-table {
+  filter: blur(8px) grayscale(0.4);
+}
+
+.table-hidden {
+  display: none;
+}
+
+.is-playing .table-hidden {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  font-weight: bold;
+  text-align: center;
+  pointer-events: none;
+}
+
+/*
+  A pauta (SVG do staff.js). O viewBox faz o desenho escalar só com a
+  largura; "height: auto" mantém a proporção. As linhas usam
+  currentColor: a cor vem daqui, do CSS.
+*/
+.staff {
+  display: block;
+  width: 200px;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  color: #000;
+}
+
+.intro-staff {
+  padding: 6px;
+  text-align: center;
+  background: #fff;
+  box-shadow: var(--bevel-in);
+}
+
+.intro-staff p {
+  margin: 0;
+  font-weight: bold;
+}
+
+/* Ouvido: as opções como botões grandes, fáceis de tocar no tablet. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+.choice {
+  min-width: 140px;
+  padding: 8px 10px;
+}
+
+/* A certa fica verde e a escolhida errada, vermelha (as cores das teclas). */
+.choice.is-answer {
+  background: var(--mint);
+}
+
+.choice.is-wrong {
+  color: #fff;
+  background: #d0216b;
+}
+
+/* Músicas: o título menor, a frase da vez e a lista de notas em bloco. */
+.prompt-note.is-title {
+  font-size: 26px;
+}
+
+.phrase-number {
+  display: block;
+  font-size: 15px;
+  font-weight: normal;
+  color: #666;
+}
+
+.seq {
+  display: block;
+  margin-bottom: 6px;
+}
+
+/* ---------- Modos livres ---------- */
+
+/*
+  O fieldset do win98.css é flex com quebra de linha: cada bloco do
+  modo livre ocupa a linha inteira (flex-basis 100%).
+*/
+.free .free-groups,
+.free .modes,
+.free .records {
+  flex-basis: 100%;
+}
+
+/* Os assuntos em duas colunas de caixas de marcar. */
+.free-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 2px 10px;
+  margin-bottom: 8px;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.timebar {
+  height: 10px;
+  margin-bottom: 6px;
+  background: #fff;
+  box-shadow: var(--bevel-in);
+}
+
+/*
+  A barra encolhe com transform: scaleX em vez de mudar a largura:
+  transform não obriga o navegador a recalcular o layout da página.
+*/
+.timebar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--pink), var(--cyan));
+  transform-origin: left;
+}
+
+/* Recordes: caixa afundada com a barra roxa de título, como no kana.exe. */
+.records {
+  margin: 0;
+  padding: 0;
+}
+
+.records h3 {
+  margin: 0;
+  padding: 2px 6px;
+  font-size: 13px;
+  color: #fff;
+  background: var(--purple);
+}
+
+.records table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.records th,
+.records td {
+  padding: 4px 8px;
+}
+
+.records th {
+  font-weight: normal;
+  text-align: left;
+}
+
+/* Números alinhados à direita e com algarismos de mesma largura. */
+.records td {
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.records tr + tr {
+  border-top: 1px dotted #cdb8ea;
+}
+
+.records td.is-empty {
+  font-weight: normal;
+  color: #999;
+}
