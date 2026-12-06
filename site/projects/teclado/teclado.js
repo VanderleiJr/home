@@ -501,6 +501,15 @@ function openLevel(index) {
   $(".intro-title").textContent =
     `${t("level")} ${index + 1} · ${levelName(level)}`;
   $(".tip").innerHTML = t(`tips.${level.id}`);
+  // Níveis de pauta: a clave já aparece na lição, antes da demonstração.
+  const introStaff = $(".intro-staff");
+  introStaff.hidden = !level.staff;
+  if (level.staff) {
+    const clef = Object.keys(level.staff)[0];
+    introStaff.replaceChildren(
+      Staff.render({ clef, label: t(`clefs.${clef}`) }),
+    );
+  }
   show("intro");
   /*
     O nível pode ter sido aberto lá embaixo, no mapa da jornada: rola até
@@ -522,6 +531,7 @@ function demo() {
   let notes;
   if (level.kinds.includes("scale")) return demoScale(id);
   if (level.kinds.includes("chord")) return demoChords(id);
+  if (level.staff) return demoStaff(id);
   if (level.kinds.includes("octave")) notes = [base, base + 12];
   else if (level.kinds.includes("step"))
     notes = [0, 1, 2, 3, 4, 5].map((n) => base + 4 + n);
@@ -569,6 +579,34 @@ function demoChords(id) {
       strum(Lessons.chordVoicing(chord, range), "is-demo", 800);
       $(".intro-title").textContent = `${levelTitle()} · ${symbol}`;
     }, i * 1100);
+  });
+}
+
+/*
+  Pauta: cada nota da primeira clave do nível aparece desenhada, com o
+  nome embaixo, enquanto a tecla dela acende e toca — ligar o desenho à
+  tecla é toda a leitura.
+*/
+function demoStaff(id) {
+  const [clef, notes] = Object.entries(session.level.staff)[0];
+  notes.forEach((midi, i) => {
+    setTimeout(() => {
+      if (id !== demoId || screen !== "intro") return;
+      const { name, letter } = Music.noteName(midi, solfege);
+      const caption = document.createElement("p");
+      caption.textContent = `${name} · ${letter}${Music.octaveOf(midi)}`;
+      $(".intro-staff").replaceChildren(
+        Staff.render({ midi, clef, label: caption.textContent }),
+        caption,
+      );
+      const key = visibleKey(midi);
+      mark(key, "is-demo");
+      Synth.noteOn(key);
+      setTimeout(() => {
+        unmark(key, "is-demo");
+        Synth.noteOff(key);
+      }, 600);
+    }, i * 900);
   });
 }
 
@@ -643,6 +681,12 @@ function ask() {
   $(".prompt-text").textContent = text;
   if (q.kind === "scale") askScale(q);
   if (q.kind === "chord") askChord(q);
+  if (q.kind === "staff") {
+    $(".prompt-note").replaceChildren(
+      Staff.render({ ...q, label: t(`clefs.${q.clef}`) }),
+    );
+    $(".prompt-text").textContent = t("staffAsk");
+  }
   $(".feedback").textContent = "";
   $(".feedback").className = "feedback";
   updateHud();
@@ -677,7 +721,11 @@ function onNote(midi) {
     session.maxStreak = Math.max(session.maxStreak, session.streak);
     session.score += 10 * combo();
     mark(midi, "is-hit");
-    feedback.textContent = t("hit");
+    // Na pauta, o acerto diz o nome: ler e ouvir juntos fixam a nota.
+    feedback.textContent =
+      q.kind === "staff"
+        ? `${t("hit")} ${pcName(q.pc, q.flat).name}`
+        : t("hit");
     feedback.classList.add("is-hit");
   } else {
     session.streak = 0;
@@ -687,7 +735,11 @@ function onNote(midi) {
     const { name } = Music.noteName(answer, solfege, { flat: q.flat });
     feedback.textContent = t("miss", { name });
     feedback.classList.add("is-miss");
-    session.missed.add(q.kind === "find" ? pcName(q.pc, q.flat).name : name);
+    session.missed.add(
+      q.kind === "find" || q.kind === "staff"
+        ? pcName(q.pc, q.flat).name
+        : name,
+    );
   }
   updateHud();
   // Depois de errar, mais tempo para ver onde estava a resposta.
@@ -863,10 +915,14 @@ const answerKeys = () =>
 
 // A resposta certa mais perto da nota tocada, trazida para o trecho visível.
 function visibleAnswer(q, played) {
-  let key = Lessons.answerKey(q, played);
-  while (key < range.from) key += 12;
-  while (key > range.to) key -= 12;
-  return key;
+  return visibleKey(Lessons.answerKey(q, played));
+}
+
+// A mesma nota, oitava a oitava, até cair no trecho visível do teclado.
+function visibleKey(midi) {
+  while (midi < range.from) midi += 12;
+  while (midi > range.to) midi -= 12;
+  return midi;
 }
 
 function next() {

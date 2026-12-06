@@ -17,7 +17,9 @@
   - "scale":  uma escala inteira, nota a nota, com o número do dedo de
               cada uma (judgeStep confere uma posição da sequência);
   - "chord":  um acorde, pela cifra; as notas podem vir juntas ou uma a
-              uma (judgeChord olha o conjunto tocado até agora).
+              uma (judgeChord olha o conjunto tocado até agora);
+  - "staff":  uma nota desenhada na pauta (midi + clave); vale como o
+              "find": qualquer oitava serve, o que conta é ler o nome.
 */
 
 (() => {
@@ -170,15 +172,68 @@
         "G/B",
       ],
     },
+    /*
+      Pauta: "staff" lista, por clave, as notas (MIDI) que podem
+      aparecer. Começa perto do Dó central, que fica entre as duas
+      claves, e vai se afastando dele.
+    */
+    {
+      id: "staff-c",
+      group: "staff",
+      kinds: ["staff"],
+      staff: { treble: [60, 62, 64, 65, 67] },
+    },
+    {
+      id: "staff-treble",
+      group: "staff",
+      kinds: ["staff"],
+      staff: { treble: [64, 65, 67, 69, 71, 72, 74, 76, 77] },
+    },
+    {
+      id: "staff-ledger",
+      group: "staff",
+      kinds: ["staff"],
+      staff: { treble: [57, 59, 60, 62, 77, 79, 81, 83, 84] },
+    },
+    {
+      id: "staff-bass",
+      group: "staff",
+      kinds: ["staff"],
+      staff: { bass: [48, 50, 52, 53, 55, 57, 59, 60] },
+    },
+    {
+      id: "staff-bass-low",
+      group: "staff",
+      kinds: ["staff"],
+      staff: { bass: [40, 41, 43, 45, 47, 48, 50, 52] },
+    },
+    {
+      id: "staff-accidentals",
+      group: "staff",
+      kinds: ["staff"],
+      staff: { treble: [61, 63, 66, 68, 70, 73, 75, 78] },
+      names: "mixed",
+    },
+    {
+      id: "staff:review",
+      group: "staff",
+      kinds: ["staff"],
+      staff: {
+        treble: [60, 62, 64, 65, 66, 67, 69, 70, 71, 72, 74, 76, 77, 79, 81],
+        bass: [43, 45, 47, 48, 50, 52, 53, 54, 55, 57, 59, 60],
+      },
+      names: "mixed",
+    },
   ].map((level) => {
     const review = level.id.endsWith(":review");
     const scales = level.kinds.includes("scale");
     return {
       ...level,
-      pool:
-        level.pool ??
+      pool: level.pool ??
         level.scales?.map((name) => SCALES[name].tonic) ??
-        level.chords.map((symbol) => Music.parseChord(symbol).root),
+        level.chords?.map((symbol) => Music.parseChord(symbol).root) ?? [
+          ...new Set(Object.values(level.staff).flat().map(Music.pitchClass)),
+        ],
       review,
       /*
         Revisões são mais longas: é onde a memória se firma. Com 10
@@ -212,7 +267,9 @@
     for (let tries = 0; ; tries++) {
       const question = level.chords
         ? { kind: "chord", ...Music.parseChord(pick(level.chords, random)) }
-        : draw(level, range, random);
+        : level.staff
+          ? drawStaff(level, random)
+          : draw(level, range, random);
       if (!previous || tries > 20 || !same(question, previous)) return question;
     }
   }
@@ -222,7 +279,17 @@
     a.pc === b.pc &&
     a.mark === b.mark &&
     a.flat === b.flat &&
+    a.midi === b.midi &&
     a.symbol === b.symbol;
+
+  // Pauta: sorteia a clave e a nota; uma preta pode vir com ♯ ou ♭.
+  function drawStaff(level, random) {
+    const clef = pick(Object.keys(level.staff), random);
+    const midi = pick(level.staff[clef], random);
+    const flat =
+      Music.isBlack(midi) && level.names === "mixed" && random() < 0.5;
+    return { kind: "staff", clef, midi, pc: Music.pitchClass(midi), flat };
+  }
 
   function draw(level, range, random) {
     const kind = pick(level.kinds, random);
@@ -338,7 +405,8 @@
 
   // A nota tocada responde à pergunta?
   function judge(question, midi) {
-    if (question.kind === "find") return Music.pitchClass(midi) === question.pc;
+    if (question.kind === "find" || question.kind === "staff")
+      return Music.pitchClass(midi) === question.pc;
     return midi === question.target;
   }
 
@@ -347,6 +415,8 @@
     qualquer oitava serve: mostra a mais perto da nota que foi tocada.
   */
   function answerKey(question, played) {
+    // Pauta: a tecla exata da nota escrita (a tela a traz para o trecho visível).
+    if (question.kind === "staff") return question.midi;
     if (question.kind !== "find") return question.target;
     const offset = Music.pitchClass(question.pc - played);
     return offset <= 6 ? played + offset : played + offset - 12;

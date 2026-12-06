@@ -310,7 +310,8 @@
       "white": "🎹 White keys",
       "black": "⬛ Black keys",
       "scales": "🖐 Scales and fingering",
-      "chords": "🎼 Chords"
+      "chords": "🎼 Chords",
+      "staff": "🎼 Reading the staff"
     },
     "levels": {
       "white-c": "Find C",
@@ -330,7 +331,13 @@
       "chord-minor": "Minor",
       "chord-black": "With black keys",
       "chord-7": "Sevenths",
-      "chord-inv": "Inversions"
+      "chord-inv": "Inversions",
+      "staff-c": "C to G",
+      "staff-treble": "Treble clef",
+      "staff-ledger": "Ledger lines",
+      "staff-bass": "Bass clef",
+      "staff-bass-low": "Low notes",
+      "staff-accidentals": "Sharps and flats"
     },
     "tips": {
       "white-c": "Black keys come in groups of <b>2</b> and <b>3</b>. <b>C</b> (Do) is the white key just <b>left of the group of 2</b>. The pattern repeats along the keyboard: each repetition is an <b>octave</b>.",
@@ -354,7 +361,14 @@
       "chord-black": "Same recipe on other roots — and black keys show up: <b>D</b> = D F♯ A, <b>E</b> = E G♯ B, <b>Cm</b> = C E♭ G. Count half steps instead of memorizing.",
       "chord-7": "The <b>7</b> adds the minor seventh: <b>3 half steps above the fifth</b>. <b>G7</b> = G B D F. This chord “wants” to resolve to C — it is the classic way back to the start of a song.",
       "chord-inv": "<b>Inversion</b>: the same notes with another one in the bass (the lowest). <b>C/E</b> = C major with E at the bottom: E G C. Inversions keep your hand close when moving between chords.",
-      "chords:review": "Chords review: major, minor, sevenths and inversions."
+      "chords:review": "Chords review: major, minor, sevenths and inversions.",
+      "staff-c": "The <b>staff</b> has 5 lines, and each <b>line or space</b> is a white key: one step up the staff is the next white key to the right. The <b>treble clef</b> curls around the 2nd line, which becomes <b>G</b>. <b>Middle C</b> sits on a short line below the staff; from it up to G: C D E F G.",
+      "staff-treble": "Inside the treble staff, the <b>lines</b> (bottom to top) are <b>E G B D F</b>; the <b>spaces</b> are <b>F A C E</b>. One note higher = one white key further right.",
+      "staff-ledger": "Notes that don't fit on the 5 lines get short <b>ledger lines</b>. Count steps from the staff: below E come D, <b>C</b> (1st extra line), B, A; above F come G, <b>A</b> (1st extra line), B, C.",
+      "staff-bass": "The <b>bass clef</b> writes the low notes (the left hand). Its two dots surround the 4th line, which becomes the <b>F</b> below middle C. Middle C sits on an extra line <b>above</b> this staff.",
+      "staff-bass-low": "Lower in the bass clef: the <b>lines</b> (bottom to top) are <b>G B D F A</b>; the <b>spaces</b>, <b>A C E G</b>. The keyboard accepts the note in any octave.",
+      "staff-accidentals": "A <b>♯</b> before the note raises it a half step (the black key to the right); a <b>♭</b> lowers it a half step (the black key to the left). The sign sits on the same line or space as the note.",
+      "staff:review": "Staff review: both clefs, notes with accidentals and ledger lines."
     },
     "lesson": "Lesson",
     "scaleDone": "✔ Scale complete!",
@@ -381,6 +395,11 @@
     },
     "chordsTitle": "🎼 chords.txt",
     "chordsHelp": "Click a chord to hear it and see its keys.",
-    "chordsHidden": "🙈 No peeking during the level!"
+    "chordsHidden": "🙈 No peeking during the level!",
+    "clefs": {
+      "treble": "A note on the staff, treble clef",
+      "bass": "A note on the staff, bass clef"
+    },
+    "staffAsk": "Read the note and play it, in any octave."
   }
 }

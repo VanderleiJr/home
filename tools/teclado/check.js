@@ -12,6 +12,7 @@
 const assert = require("node:assert/strict");
 const Music = require("../../site/projects/teclado/music.js");
 const Lessons = require("../../site/projects/teclado/lessons.js");
+const Staff = require("../../site/projects/teclado/staff.js");
 
 // Aleatório com semente: o teste dá sempre o mesmo resultado.
 let seed = 42;
@@ -103,7 +104,7 @@ for (const octaves of [1, 2, 3]) {
 }
 
 for (const level of Lessons.LEVELS.filter((l) =>
-  l.kinds.every((kind) => ["find", "octave", "step"].includes(kind)),
+  l.kinds.every((kind) => ["find", "octave", "step", "staff"].includes(kind)),
 )) {
   check(`perguntas de ${level.id}`, () => {
     for (const range of RANGES) {
@@ -111,7 +112,7 @@ for (const level of Lessons.LEVELS.filter((l) =>
       for (let i = 0; i < 300; i++) {
         const q = Lessons.makeQuestion(level, range, random, previous);
         assert.ok(level.pool.includes(q.pc), "nota fora do nível");
-        if (q.kind === "find") {
+        if (q.kind === "find" || q.kind === "staff") {
           // Alguma tecla visível responde, e uma tecla de outra nota não.
           const right = [];
           for (let m = range.from; m <= range.to; m++) {
@@ -226,6 +227,43 @@ for (const level of Lessons.LEVELS.filter((l) => l.kinds.includes("chord"))) {
         const root = 48 + q.root;
         const wrong = [root, ...q.pcs.map((pc) => 60 + pc)];
         assert.equal(Lessons.judgeChord(q, wrong), "bass", symbol);
+      }
+    }
+  });
+}
+
+// ---------- Pauta ----------
+
+check("posições na pauta", () => {
+  // Clave de sol: Mi4 na linha de baixo, Sol4 na 2ª, Fá5 na de cima.
+  assert.equal(Staff.position(64, "treble"), 0);
+  assert.equal(Staff.position(67, "treble"), 2);
+  assert.equal(Staff.position(77, "treble"), 8);
+  // Dó central: 1 linha suplementar abaixo da sol, 1 acima da fá.
+  assert.equal(Staff.position(60, "treble"), -2);
+  assert.deepEqual(Staff.ledgers(-2), [-2]);
+  assert.equal(Staff.position(60, "bass"), 10);
+  assert.deepEqual(Staff.ledgers(10), [10]);
+  // Clave de fá: Sol2 embaixo, Fá3 na 4ª linha.
+  assert.equal(Staff.position(43, "bass"), 0);
+  assert.equal(Staff.position(53, "bass"), 6);
+  // Preta: Dó♯ no lugar do Dó; Ré♭ no lugar do Ré.
+  assert.equal(Staff.position(61, "treble"), -2);
+  assert.equal(Staff.position(61, "treble", true), -1);
+  assert.deepEqual(Staff.ledgers(4), []);
+  assert.deepEqual(Staff.ledgers(-5), [-2, -4]);
+});
+
+for (const level of Lessons.LEVELS.filter((l) => l.staff)) {
+  check(`notas de ${level.id} na pauta`, () => {
+    for (const [clef, notes] of Object.entries(level.staff)) {
+      for (const midi of notes) {
+        // No máximo 2 linhas suplementares: mais que isso é difícil de ler.
+        const pos = Staff.position(midi, clef);
+        assert.ok(pos >= -5 && pos <= 13, `${midi} fora (${pos})`);
+        if (level.names !== "mixed") {
+          assert.ok(!Music.isBlack(midi), `${midi} preta sem acidente`);
+        }
       }
     }
   });

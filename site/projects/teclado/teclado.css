@@ -660,3 +660,29 @@ kbd {
   text-align: center;
   pointer-events: none;
 }
+
+/*
+  A pauta (SVG do staff.js). O viewBox faz o desenho escalar só com a
+  largura; "height: auto" mantém a proporção. As linhas usam
+  currentColor: a cor vem daqui, do CSS.
+*/
+.staff {
+  display: block;
+  width: 200px;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  color: #000;
+}
+
+.intro-staff {
+  padding: 6px;
+  text-align: center;
+  background: #fff;
+  box-shadow: var(--bevel-in);
+}
+
+.intro-staff p {
+  margin: 0;
+  font-weight: bold;
+}

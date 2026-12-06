@@ -629,7 +629,8 @@
       "white": "🎹 Teclas brancas",
       "black": "⬛ Teclas pretas",
       "scales": "🖐 Escalas e dedilhado",
-      "chords": "🎼 Acordes"
+      "chords": "🎼 Acordes",
+      "staff": "🎼 Leitura na pauta"
     },
     "levels": {
       "white-c": "Ache o Dó",
@@ -649,7 +650,13 @@
       "chord-minor": "Menores",
       "chord-black": "Com pretas",
       "chord-7": "Com sétima",
-      "chord-inv": "Inversões"
+      "chord-inv": "Inversões",
+      "staff-c": "Dó a Sol",
+      "staff-treble": "Clave de sol",
+      "staff-ledger": "Linhas suplementares",
+      "staff-bass": "Clave de fá",
+      "staff-bass-low": "Fá grave",
+      "staff-accidentals": "Sustenidos e bemóis"
     },
     "tips": {
       "white-c": "As teclas pretas vêm em grupos de <b>2</b> e de <b>3</b>. O <b>Dó</b> é a tecla branca logo à <b>esquerda do grupo de 2</b>. Esse padrão se repete por todo o teclado: cada repetição é uma <b>oitava</b>.",
@@ -673,7 +680,14 @@
       "chord-black": "Mesma receita em outras fundamentais — e aí aparecem as pretas: <b>D</b> = Ré Fá♯ Lá, <b>E</b> = Mi Sol♯ Si, <b>Cm</b> = Dó Mi♭ Sol. Conte os semitons em vez de decorar.",
       "chord-7": "O <b>7</b> da cifra acrescenta a sétima menor: <b>3 semitons acima da quinta</b>. <b>G7</b> = Sol Si Ré Fá. Esse acorde “pede” para resolver no Dó — é o mais usado para voltar ao início da música.",
       "chord-inv": "<b>Inversão</b>: as mesmas notas, com outra no baixo (a mais grave). <b>C/E</b> = Dó maior com Mi embaixo: Mi Sol Dó. Inverter deixa a mão perto de um acorde para o outro.",
-      "chords:review": "Revisão dos acordes: maiores, menores, com sétima e invertidos."
+      "chords:review": "Revisão dos acordes: maiores, menores, com sétima e invertidos.",
+      "staff-c": "A <b>pauta</b> tem 5 linhas, e cada <b>linha ou espaço</b> é uma tecla branca: subir um degrau na pauta é ir para a branca da direita. A <b>clave de sol</b> enrola na 2ª linha, que vira o <b>Sol</b>. O <b>Dó central</b> fica numa linha curtinha abaixo da pauta; dele até o Sol: Dó Ré Mi Fá Sol.",
+      "staff-treble": "Dentro da pauta, na clave de sol: as <b>linhas</b> (de baixo para cima) são <b>Mi Sol Si Ré Fá</b>; os <b>espaços</b> são <b>Fá Lá Dó Mi</b>. Uma nota a mais no alto = uma branca a mais para a direita.",
+      "staff-ledger": "Notas que não cabem nas 5 linhas ganham <b>linhas suplementares</b>, curtinhas. Conte os degraus a partir da pauta: abaixo do Mi vêm Ré, <b>Dó</b> (1ª linha extra), Si, Lá; acima do Fá vêm Sol, <b>Lá</b> (1ª linha extra), Si, Dó.",
+      "staff-bass": "A <b>clave de fá</b> escreve os graves (a mão esquerda). Os dois pontos cercam a 4ª linha, que vira o <b>Fá</b> abaixo do Dó central. O Dó central fica numa linha extra <b>acima</b> desta pauta.",
+      "staff-bass-low": "Mais grave na clave de fá: as <b>linhas</b> (de baixo para cima) são <b>Sol Si Ré Fá Lá</b>; os <b>espaços</b>, <b>Lá Dó Mi Sol</b>. O teclado aceita a nota em qualquer oitava.",
+      "staff-accidentals": "Um <b>♯</b> antes da nota a sobe meio tom (a preta da direita); um <b>♭</b> a desce meio tom (a preta da esquerda). O acidente fica na mesma linha ou espaço da nota.",
+      "staff:review": "Revisão da pauta: as duas claves, notas com acidentes e linhas suplementares."
     },
     "lesson": "Lição",
     "scaleDone": "✔ Escala completa!",
@@ -700,6 +714,11 @@
     },
     "chordsTitle": "🎼 acordes.txt",
     "chordsHelp": "Clique num acorde para ouvir e ver as teclas.",
-    "chordsHidden": "🙈 Sem cola durante o nível!"
+    "chordsHidden": "🙈 Sem cola durante o nível!",
+    "clefs": {
+      "treble": "Uma nota na pauta, clave de sol",
+      "bass": "Uma nota na pauta, clave de fá"
+    },
+    "staffAsk": "Leia a nota e toque-a, em qualquer oitava."
   }
 }
