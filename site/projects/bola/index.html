@@ -70,6 +70,17 @@
             aria-label="Arena da luta"
             data-i18n-attr="aria-label:bola.arenaLabel"
           ></canvas>
+          <div class="controls">
+            <!-- aria-pressed: botão liga/desliga, anunciado como tal. -->
+            <button
+              type="button"
+              class="btn"
+              data-action="speed"
+              aria-pressed="false"
+            >
+              <span data-i18n="bola.fast">⏩ Velocidade 2×</span>
+            </button>
+          </div>
           <p class="statusbar">
             <output class="status" aria-live="polite">&nbsp;</output>
           </p>

@@ -542,6 +542,7 @@
       "warrior": "Charge!",
       "mage": "Arcane orb!",
       "archer": "Arrow volley!"
-    }
+    },
+    "fast": "⏩ 2× speed"
   }
 }

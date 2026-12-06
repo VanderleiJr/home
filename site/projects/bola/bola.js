@@ -178,10 +178,12 @@ function announce() {
 */
 let last = 0;
 let pending = 0;
+let speed = 1; // 2 = o relógio da luta anda duas vezes mais rápido
 function frame(now) {
   const elapsed = Math.min(0.25, (now - last) / 1000 || 0);
   last = now;
-  pending += elapsed;
+  // Acelerar = dar mais tempo de simulação por quadro: a luta é a mesma.
+  pending += elapsed * speed;
   if (phase !== "fighting") pending = 0;
   if (fight) {
     while (pending >= Arena.DT) {
@@ -504,6 +506,12 @@ for (const button of form.querySelectorAll("[data-stake]"))
   });
 
 nextButton.addEventListener("click", drawFight);
+
+const speedButton = document.querySelector("[data-action=speed]");
+speedButton.addEventListener("click", () => {
+  speed = speed === 1 ? 2 : 1;
+  speedButton.setAttribute("aria-pressed", String(speed === 2));
+});
 
 borrowButton.addEventListener("click", () => {
   wallet = Bets.borrow(wallet);

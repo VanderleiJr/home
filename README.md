@@ -13,6 +13,7 @@ O código é aberto e foi escrito para ser lido: cada projeto traz comentários 
 - [🎴 kana.exe](https://vanderleijr.github.io/home/projects/kana/): flashcards de hiragana e katakana: jornada por níveis com estrelas (salva no `localStorage`), desafio contra o tempo, modo infinito e modo desenho para tablet/caneta, que confere forma, direção e ordem dos traços ([código](site/projects/kana/)).
 - [🤟 libras.exe](https://vanderleijr.github.io/home/projects/libras/): flashcards do alfabeto manual e dos números da Libras, feitos por um personagem 3D (WebGL puro, feminino ou masculino) com mão articulada; sinais e movimentos medidos das animações do [VLibras](https://www.vlibras.gov.br/): jornada por níveis, contra o tempo e infinito ([código](site/projects/libras/)).
 - [🎹 teclado.exe](https://vanderleijr.github.io/home/projects/teclado/): aprenda a tocar teclado num piano virtual (toque, mouse ou teclado do computador) com som sintetizado na hora pela Web Audio API, sem arquivos de áudio: modo livre com timbres, pedal e o acorde reconhecido ao vivo; jornada por teclas brancas e pretas, escalas com dedilhado, acordes, leitura na pauta (SVG próprio), treino de ouvido e músicas de domínio público no modo "siga as teclas"; contra o tempo e sem fim ([código](site/projects/teclado/)).
+- [⚔ bola.exe](https://vanderleijr.github.io/home/projects/bola/): duas bolas lutam sozinhas numa arena (guerreiro com espada giratória, mago com magia teleguiada, arqueiro com flechas) e você aposta em quem vence; quique estilo Pong, ataques especiais, vantagens de pedra-papel-tesoura, arena que encolhe na morte súbita e carteira salva no navegador, com empréstimo ([código](site/projects/bola/)).
 
 ## Estrutura
 
@@ -26,6 +27,7 @@ tools/vlibras/            gerador dos sinais do libras.exe (fora do site)
 tools/kanjivg/            gerador dos traços do kana.exe (fora do site)
 tools/dnd/                diagnóstico e conferência do extrator do d&d.exe (fora do site)
 tools/teclado/            testes da teoria musical e das lições do teclado.exe (fora do site)
+tools/bola/               simulação de lutas e testes das apostas do bola.exe (fora do site)
 ```
 
 ## d&d.exe
@@ -48,6 +50,7 @@ npm run vlibras  # regera os sinais do libras.exe a partir do VLibras (precisa d
 npm run kanjivg  # regera os traços do kana.exe a partir do KanjiVG
 npm run kana:check  # testa o reconhecedor de escrita do kana.exe
 npm run teclado:check  # testa a teoria musical e as lições do teclado.exe
+npm run bola:check     # simula lutas (balanceamento) e testa as apostas do bola.exe
 ```
 
 O céu segue a hora local (sol de dia; lua, céu escuro e faróis à noite); para ver outro horário, use `?hora=21:30` na URL.
