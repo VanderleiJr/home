@@ -21,6 +21,7 @@ const t = (key, vars) => i18n.t(`teclado.${key}`, vars);
 */
 const STORE_KEY = "teclado:progress";
 let store = {
+  journey: {}, // id do nível → estrelas (0 a 3)
   settings: { labels: "both", octave: 4, timbre: "piano", volume: 0.8 },
 };
 
@@ -129,6 +130,8 @@ function build() {
     }
     key.append(span("key-name", name), span("key-letter", letter));
     if (down.has(midi)) key.classList.add("is-down");
+    // Remontar o teclado (outra oitava, outra largura) mantém as marcas da lição.
+    for (const cls of marks.get(midi) ?? []) key.classList.add(cls);
     keyOf.set(midi, key);
     keys.push(key);
   }
@@ -168,6 +171,7 @@ function press(midi) {
     Synth.noteOn(midi);
     keyOf.get(midi)?.classList.add("is-down");
     showNow();
+    onNote(midi);
   }
 }
 
@@ -404,3 +408,326 @@ for (const type of ["pointerup", "keydown"]) {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) Synth.stopAll();
 });
+
+// ---------- Marcas nas teclas (lições) ----------
+
+/*
+  As lições pintam teclas: a marcada (is-mark), a acertada (is-hit), a
+  errada (is-miss), a resposta certa (is-answer) e a demonstração
+  (is-demo). O Map guarda as marcas fora dos elementos porque o teclado
+  pode ser remontado a qualquer momento (oitava, largura da janela).
+*/
+const marks = new Map(); // nota → Set de classes
+
+function mark(midi, cls) {
+  if (!marks.has(midi)) marks.set(midi, new Set());
+  marks.get(midi).add(cls);
+  keyOf.get(midi)?.classList.add(cls);
+}
+
+function unmark(midi, cls) {
+  marks.get(midi)?.delete(cls);
+  keyOf.get(midi)?.classList.remove(cls);
+}
+
+function clearMarks() {
+  for (const [midi, classes] of marks) {
+    keyOf.get(midi)?.classList.remove(...classes);
+  }
+  marks.clear();
+}
+
+// ---------- Jornada ----------
+
+const { LEVELS } = Lessons;
+const $ = (selector) => document.querySelector(selector);
+const screens = {
+  menu: $(".screen-menu"),
+  intro: $(".screen-intro"),
+  game: $(".screen-game"),
+  end: $(".screen-end"),
+};
+let screen = "menu";
+
+/*
+  Troca de tela. Durante as perguntas, o teclado esconde os nomes das
+  notas (.is-quiz): senão bastaria ler a tecla. O <html> ganha
+  .is-playing, como no kana.exe.
+*/
+function show(name) {
+  screen = name;
+  for (const [key, el] of Object.entries(screens)) el.hidden = key !== name;
+  keysEl.classList.toggle("is-quiz", name === "game");
+  document.documentElement.classList.toggle("is-playing", name === "game");
+  if (name !== "game") clearMarks();
+}
+
+const starsOf = (index) => store.journey[LEVELS[index].id] ?? 0;
+// Um nível abre quando o anterior tem pelo menos 1 estrela.
+const isUnlocked = (index) => index === 0 || starsOf(index - 1) > 0;
+const starText = (stars) => "★".repeat(stars) + "☆".repeat(3 - stars);
+const levelName = (level) =>
+  level.review ? t("review") : t(`levels.${level.id}`);
+
+// O primeiro nível ainda sem estrela (ou o último, se todos têm).
+function currentLevel() {
+  const index = LEVELS.findIndex((_, i) => !starsOf(i));
+  return index === -1 ? LEVELS.length - 1 : index;
+}
+
+let session = null;
+
+// Abre a lição do nível: dica e demonstração, antes das perguntas.
+function openLevel(index) {
+  const level = LEVELS[index];
+  session = { index, level };
+  $(".intro-title").textContent =
+    `${t("level")} ${index + 1} · ${levelName(level)}`;
+  $(".tip").innerHTML = t(`tips.${level.id}`);
+  show("intro");
+}
+
+/*
+  Demonstração: as notas do nível acendem e tocam, uma a uma, dentro do
+  trecho visível. setTimeout em sequência; "demoId" cancela uma
+  demonstração antiga se o botão for apertado de novo.
+*/
+let demoId = 0;
+function demo() {
+  const { level } = session;
+  const id = ++demoId;
+  const base = Math.max(range.from, Music.midiOf(0, store.settings.octave));
+  let notes;
+  if (level.kinds.includes("octave")) notes = [base, base + 12];
+  else if (level.kinds.includes("step"))
+    notes = [0, 1, 2, 3, 4, 5].map((n) => base + 4 + n);
+  else notes = level.pool.map((pc) => base + pc);
+  notes = notes.filter((midi) => midi <= range.to);
+  notes.forEach((midi, i) => {
+    setTimeout(() => {
+      if (id !== demoId || screen !== "intro") return;
+      mark(midi, "is-demo");
+      Synth.noteOn(midi);
+      setTimeout(() => {
+        unmark(midi, "is-demo");
+        Synth.noteOff(midi);
+      }, 380);
+    }, i * 480);
+  });
+}
+
+function begin() {
+  const { index, level } = session;
+  session = {
+    index,
+    level,
+    asked: 0,
+    hits: 0,
+    score: 0,
+    streak: 0,
+    maxStreak: 0,
+    missed: new Set(),
+    question: null,
+    locked: false,
+  };
+  $(".game-level").textContent =
+    `${t("level")} ${index + 1} · ${levelName(level)}`;
+  show("game");
+  ask();
+}
+
+// Nome de uma nota pela classe de altura (0 a 11), com ♯ ou ♭.
+const pcName = (pc, flat) =>
+  Music.noteName(Music.midiOf(pc, 4), solfege, { flat });
+
+function ask() {
+  clearMarks();
+  const q = Lessons.makeQuestion(
+    session.level,
+    range,
+    Math.random,
+    session.question,
+  );
+  session.question = q;
+  session.locked = false;
+  const { name, letter } = pcName(q.pc, q.flat);
+  let note = `${name} <small>${letter}</small>`;
+  let text = t("find");
+  if (q.kind === "octave") {
+    text = t(q.direction > 0 ? "octaveUp" : "octaveDown");
+  } else if (q.kind === "step") {
+    note = q.direction > 0 ? t("stepUpShort") : t("stepDownShort");
+    text = t(q.direction > 0 ? "stepUp" : "stepDown");
+  }
+  if (q.mark !== undefined) mark(q.mark, "is-mark");
+  $(".prompt-note").innerHTML = note;
+  $(".prompt-text").textContent = text;
+  $(".feedback").textContent = "";
+  $(".feedback").className = "feedback";
+  updateHud();
+}
+
+// Combo: a cada 5 acertos seguidos, os pontos valem mais (até ×5).
+const combo = () => 1 + Math.min(4, Math.floor(session.streak / 5));
+
+function updateHud() {
+  $(".score").value = session.score;
+  $(".combo").value = `×${combo()}`;
+  $(".progress").value = `${session.asked + 1}/${session.level.size}`;
+}
+
+/*
+  Toda nota tocada passa por aqui (press() chama onNote). Fora das
+  perguntas, ou já respondida a pergunta, a nota só soa: o teclado
+  nunca fica "mudo".
+*/
+function onNote(midi) {
+  if (screen === "intro") demoId++; // tocar interrompe a demonstração
+  if (screen !== "game" || session.locked) return;
+  session.locked = true;
+  const q = session.question;
+  const feedback = $(".feedback");
+  if (Lessons.judge(q, midi)) {
+    session.hits++;
+    session.streak++;
+    session.maxStreak = Math.max(session.maxStreak, session.streak);
+    session.score += 10 * combo();
+    mark(midi, "is-hit");
+    feedback.textContent = t("hit");
+    feedback.classList.add("is-hit");
+  } else {
+    session.streak = 0;
+    mark(midi, "is-miss");
+    const answer = visibleAnswer(q, midi);
+    mark(answer, "is-answer");
+    const { name } = Music.noteName(answer, solfege, { flat: q.flat });
+    feedback.textContent = t("miss", { name });
+    feedback.classList.add("is-miss");
+    session.missed.add(q.kind === "find" ? pcName(q.pc, q.flat).name : name);
+  }
+  updateHud();
+  // Depois de errar, mais tempo para ver onde estava a resposta.
+  setTimeout(next, Lessons.judge(q, midi) ? 600 : 1500);
+}
+
+// A resposta certa mais perto da nota tocada, trazida para o trecho visível.
+function visibleAnswer(q, played) {
+  let key = Lessons.answerKey(q, played);
+  while (key < range.from) key += 12;
+  while (key > range.to) key -= 12;
+  return key;
+}
+
+function next() {
+  if (screen !== "game") return;
+  session.asked++;
+  if (session.asked >= session.level.size) finish();
+  else ask();
+}
+
+function finish() {
+  const { index, hits, level } = session;
+  const stars = Lessons.rate(hits, level.size);
+  const wasLocked = index + 1 < LEVELS.length && !isUnlocked(index + 1);
+  // Guarda só a melhor nota: jogar de novo nunca piora o progresso.
+  store.journey[level.id] = Math.max(starsOf(index), stars);
+  save();
+
+  let note = "";
+  if (stars && index + 1 === LEVELS.length) note = t("journeyDone");
+  else if (stars && wasLocked) note = t("unlocked");
+  $(".end-title").textContent = stars ? t("levelDone") : t("levelFail");
+  $(".end-stars").textContent = starText(stars);
+  $(".end-stars").ariaLabel = `${stars} ${t("starsOf")}`;
+  $(".end-note").textContent = note;
+  $(".end-note").hidden = !note;
+  $("[data-action='next-level']").hidden = !(
+    stars && index + 1 < LEVELS.length
+  );
+  $("[data-result='score']").textContent = session.score;
+  $("[data-result='hits']").textContent = `${hits} / ${level.size}`;
+  $("[data-result='streak']").textContent = session.maxStreak;
+  $(".missed").textContent = session.missed.size
+    ? [...session.missed].join(" · ")
+    : t("noneMissed");
+  show("end");
+  renderJourney();
+}
+
+// ---------- Mapa da jornada ----------
+
+function renderJourney() {
+  const sections = [];
+  let list;
+  LEVELS.forEach((level, i) => {
+    // Um título e uma lista numerada a cada grupo.
+    if (level.group !== LEVELS[i - 1]?.group) {
+      const section = document.createElement("section");
+      const title = document.createElement("h3");
+      title.textContent = t(`groups.${level.group}`);
+      list = document.createElement("ol");
+      list.className = "levels";
+      section.append(title, list);
+      sections.push(section);
+    }
+    const stars = starsOf(i);
+    const unlocked = isUnlocked(i);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn level";
+    button.disabled = !unlocked;
+    button.dataset.level = i;
+    button.classList.toggle("is-review", level.review);
+    button.classList.toggle("is-current", i === currentLevel());
+    button.ariaLabel = `${t("level")} ${i + 1}: ${levelName(level)}, ${
+      unlocked ? `${stars} ${t("starsOf")}` : t("locked")
+    }`;
+    button.append(
+      span("level-number", i + 1),
+      span("level-name", (level.review ? "📖 " : "") + levelName(level)),
+      span("level-stars", unlocked ? starText(stars) : "🔒"),
+    );
+    const item = document.createElement("li");
+    item.append(button);
+    list.append(item);
+  });
+  $(".level-map").replaceChildren(...sections);
+
+  const passed = LEVELS.filter((_, i) => starsOf(i) > 0).length;
+  const total = LEVELS.reduce((sum, _, i) => sum + starsOf(i), 0);
+  $(".journey-summary").textContent =
+    `${t("levelsPassed")}: ${passed} ${t("of")} ${LEVELS.length} · ` +
+    `${t("stars")}: ${total} ${t("of")} ${LEVELS.length * 3}`;
+  const current = currentLevel();
+  $(".journey-next").textContent =
+    `${t("level")} ${current + 1} · ${levelName(LEVELS[current])}`;
+}
+
+$(".level-map").addEventListener("click", (event) => {
+  const button = event.target.closest(".level");
+  if (button) openLevel(Number(button.dataset.level));
+});
+
+// Um listener só para todos os botões com data-action da janela do jogo.
+$(".win-game").addEventListener("click", (event) => {
+  const action = event.target.closest("[data-action]")?.dataset.action;
+  if (!action) return;
+  if (action === "journey") openLevel(currentLevel());
+  else if (action === "demo") demo();
+  else if (action === "start") begin();
+  else if (action === "quit" || action === "menu") show("menu");
+  else if (action === "again") openLevel(session.index);
+  else if (action === "next-level") openLevel(session.index + 1);
+});
+
+// Enter começa a lição; Esc volta (sem salvar, se for no meio do nível).
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && screen === "intro") {
+    event.preventDefault();
+    begin();
+  } else if (event.key === "Escape" && screen !== "menu") {
+    show("menu");
+  }
+});
+
+i18n.ready.then(renderJourney);

@@ -1,0 +1,143 @@
+/*
+  check.js: testa a teoria (site/projects/teclado/music.js) e as lições
+  (lessons.js) do teclado.exe, sem navegador.
+
+  uso: node tools/teclado/check.js   (ou: npm run teclado:check)
+
+  - frequências, nomes e reconhecimento de acordes com casos conhecidos;
+  - para cada nível, milhares de perguntas sorteadas em teclados de 1 a 3
+    oitavas: toda pergunta precisa ter resposta visível, a resposta certa
+    precisa ser aceita e uma errada, recusada.
+*/
+const assert = require("node:assert/strict");
+const Music = require("../../site/projects/teclado/music.js");
+const Lessons = require("../../site/projects/teclado/lessons.js");
+
+// Aleatório com semente: o teste dá sempre o mesmo resultado.
+let seed = 42;
+const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+
+let checks = 0;
+function check(name, fn) {
+  try {
+    fn();
+    checks++;
+  } catch (error) {
+    console.error(`✗ ${name}\n  ${error.message}`);
+    process.exitCode = 1;
+  }
+}
+
+// ---------- Teoria ----------
+
+const SOLFEGE = "Dó Ré Mi Fá Sol Lá Si".split(" ");
+
+check("frequências", () => {
+  assert.equal(Music.frequency(69), 440);
+  assert.ok(Math.abs(Music.frequency(60) - 261.63) < 0.01);
+  assert.equal(Music.frequency(81), 880);
+});
+
+check("nomes das notas", () => {
+  assert.equal(Music.noteName(60, SOLFEGE).name, "Dó");
+  assert.equal(Music.noteName(60, SOLFEGE).octave, 4);
+  assert.equal(Music.noteName(61, SOLFEGE).name, "Dó♯");
+  assert.equal(Music.noteName(61, SOLFEGE, { flat: true }).name, "Ré♭");
+  assert.equal(Music.noteName(70, SOLFEGE, { flat: true }).letter, "B♭");
+  assert.equal(Music.noteName(59, SOLFEGE).octave, 3);
+});
+
+check("acordes", () => {
+  const cases = {
+    C: [60, 64, 67],
+    "C/E": [64, 67, 72],
+    "C/G": [55, 60, 64],
+    Am: [57, 60, 64],
+    G7: [55, 59, 62, 65],
+    "G7/B": [59, 62, 65, 67],
+    C7M: [60, 64, 67, 71],
+    Dm7: [62, 65, 69, 72],
+    "B°": [59, 62, 65],
+    "Bm7(♭5)": [59, 62, 65, 69],
+    "C+": [60, 64, 68],
+    Csus4: [60, 65, 67],
+    // Mesmas notas em várias oitavas: continua sendo Dó maior.
+    "C ": [48, 60, 64, 67, 72],
+  };
+  for (const [symbol, notes] of Object.entries(cases)) {
+    assert.equal(Music.identifyChord(notes)?.symbol, symbol.trim(), symbol);
+  }
+  assert.equal(Music.identifyChord([60, 62]), null);
+  assert.equal(Music.identifyChord([60, 61, 62]), null);
+  assert.equal(Music.identifyChord([64, 67, 72]).inversion, 1);
+});
+
+// ---------- Lições ----------
+
+check("ids únicos e grupos fechando em revisão", () => {
+  const ids = Lessons.LEVELS.map((level) => level.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const group of Lessons.GROUPS) {
+    const levels = Lessons.LEVELS.filter((level) => level.group === group);
+    assert.ok(levels.at(-1).review, `${group} termina em revisão`);
+  }
+});
+
+check("estrelas", () => {
+  assert.equal(Lessons.rate(8, 8), 3);
+  assert.equal(Lessons.rate(9, 10), 2);
+  assert.equal(Lessons.rate(18, 20), 2);
+  assert.equal(Lessons.rate(6, 8), 1);
+  assert.equal(Lessons.rate(5, 8), 0);
+});
+
+// Os trechos que o teclado mostra: 1, 2 ou 3 oitavas, a partir de C2 a C4.
+const RANGES = [];
+for (const octaves of [1, 2, 3]) {
+  for (const start of [2, 3, 4]) {
+    RANGES.push({
+      from: Music.midiOf(0, start),
+      to: Music.midiOf(0, start + octaves),
+    });
+  }
+}
+
+for (const level of Lessons.LEVELS) {
+  check(`perguntas de ${level.id}`, () => {
+    for (const range of RANGES) {
+      let previous = null;
+      for (let i = 0; i < 300; i++) {
+        const q = Lessons.makeQuestion(level, range, random, previous);
+        assert.ok(level.pool.includes(q.pc), "nota fora do nível");
+        if (q.kind === "find") {
+          // Alguma tecla visível responde, e uma tecla de outra nota não.
+          const right = [];
+          for (let m = range.from; m <= range.to; m++) {
+            if (Lessons.judge(q, m)) right.push(m);
+          }
+          assert.ok(right.length, "nenhuma tecla visível responde");
+          assert.ok(!Lessons.judge(q, q.pc === 0 ? 61 : 60));
+          const key = Lessons.answerKey(q, range.from + 5);
+          assert.ok(Lessons.judge(q, key), "answerKey errada");
+        } else {
+          assert.ok(q.mark >= range.from && q.mark <= range.to, "marca fora");
+          assert.ok(
+            q.target >= range.from && q.target <= range.to,
+            "alvo fora",
+          );
+          assert.equal(
+            Math.abs(q.target - q.mark),
+            q.kind === "octave" ? 12 : 1,
+          );
+          assert.ok(Lessons.judge(q, q.target));
+          assert.ok(!Lessons.judge(q, q.mark));
+        }
+        if (q.flat) assert.ok(Music.isBlack(q.pc), "bemol em tecla branca");
+        previous = q;
+      }
+    }
+  });
+}
+
+if (process.exitCode) console.error("teclado:check falhou");
+else console.log(`teclado:check ok (${checks} verificações)`);

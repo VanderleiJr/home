@@ -201,3 +201,307 @@ kbd {
   width: 110px;
   vertical-align: middle;
 }
+
+/* ---------- Telas do jogo ---------- */
+
+.window-body p {
+  margin: 0 0 10px;
+}
+
+.mode {
+  display: grid;
+  gap: 2px;
+  padding: 12px 8px;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.mode small {
+  font-size: 11px;
+  font-weight: normal;
+  color: #444;
+}
+
+.mode-journey {
+  width: 100%;
+  margin: 10px 0;
+  background: linear-gradient(#e6d0ff, var(--face));
+}
+
+.free-hint {
+  color: #444;
+  text-align: center;
+}
+
+.intro-title,
+.end-title {
+  margin: 0 0 8px;
+  font-size: 20px;
+  text-align: center;
+}
+
+.tip {
+  padding: 8px 10px;
+  font-size: 14px;
+}
+
+.game-level {
+  font-weight: bold;
+  text-align: center;
+}
+
+.hud {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.hud .field {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.hud output {
+  font-weight: bold;
+}
+
+/* O pedido: o nome da nota bem grande, com brilho neon do cenário. */
+.prompt {
+  margin: 12px 0 8px;
+  padding: 10px;
+  text-align: center;
+  box-shadow:
+    var(--bevel-in),
+    0 0 18px rgb(185 103 255 / 0.6);
+}
+
+.prompt-note {
+  margin: 0;
+  font-size: 44px;
+  font-weight: bold;
+  line-height: 1.1;
+}
+
+.prompt-note small {
+  font-size: 22px;
+  color: #666;
+}
+
+.window-body .prompt-text {
+  margin: 4px 0 0;
+}
+
+.feedback {
+  min-height: 1.45em;
+  font-weight: bold;
+  text-align: center;
+}
+
+.feedback.is-hit {
+  color: #067a4f;
+}
+
+.feedback.is-miss {
+  color: #d0216b;
+}
+
+.game-actions,
+.end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.end-stars {
+  margin: 0;
+  font-size: 40px;
+  line-height: 1;
+  text-align: center;
+  color: #b8860b;
+  text-shadow: 2px 2px 0 #fff;
+}
+
+.end-note {
+  font-weight: bold;
+  text-align: center;
+  color: var(--purple);
+  animation: blink 0.8s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* Lista de definições em duas colunas: termo à esquerda, valor à direita. */
+.results {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 0 0 10px;
+}
+
+.results dd {
+  margin: 0;
+  font-weight: bold;
+}
+
+/* ---------- Marcas das lições nas teclas ---------- */
+
+/*
+  Durante as perguntas os nomes somem (visibility mantém o espaço, então
+  nada pula). Eles voltam só na tecla da resposta, depois de responder.
+*/
+.keys.is-quiz .key-name,
+.keys.is-quiz .key-letter {
+  visibility: hidden;
+}
+
+.keys.is-quiz .key:is(.is-hit, .is-answer) :is(.key-name, .key-letter) {
+  visibility: visible;
+}
+
+/* Marcada: o ponto de partida das perguntas de oitava e meio tom. */
+.key-white.is-mark {
+  background: linear-gradient(#e0f8ff, #7fe7ff);
+}
+
+.key-black.is-mark {
+  background: linear-gradient(#0a6f8a, #01cdfe);
+}
+
+.key-white.is-demo {
+  background: linear-gradient(#f2e6ff, var(--purple));
+}
+
+.key-black.is-demo {
+  background: linear-gradient(#5a2a8a, var(--purple));
+}
+
+.key.is-hit {
+  background: var(--mint);
+}
+
+.key.is-miss {
+  color: #fff;
+  background: #d0216b;
+}
+
+/* A resposta certa pisca, chamando o olho para onde ela estava. */
+.key.is-answer {
+  color: #000;
+  background: #fff36b;
+  animation: answer 0.3s steps(1) 4 alternate;
+}
+
+@keyframes answer {
+  50% {
+    background: #fff;
+  }
+}
+
+/* ---------- Jornada ---------- */
+
+.win-journey {
+  flex: 0 1 400px;
+}
+
+.level-map {
+  max-height: 420px;
+  margin-bottom: 8px;
+  overflow-y: auto;
+  /* Espaço da barra reservado (veja win98.css): o mapa não pula. */
+  scrollbar-gutter: stable;
+}
+
+.level-map h3 {
+  margin: 10px 0 4px;
+  padding: 2px 6px;
+  font-size: 13px;
+  color: #fff;
+  background: var(--purple);
+}
+
+.level-map section:first-child h3 {
+  margin-top: 0;
+}
+
+/*
+  auto-fill + minmax: o grid cria quantas colunas couberem, cada uma
+  com pelo menos 120px — a lista se ajusta sozinha à largura da janela.
+*/
+.levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.level {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  width: 100%;
+  padding: 4px 6px;
+  text-align: left;
+}
+
+.level-number {
+  grid-row: span 2;
+  align-self: center;
+  margin-right: 6px;
+  font-weight: bold;
+  color: var(--purple);
+}
+
+.level-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.level-stars {
+  font-size: 14px;
+  color: #b8860b;
+  letter-spacing: 1px;
+}
+
+.level.is-review {
+  background: linear-gradient(#ffe3f4, var(--face));
+}
+
+/* O nível da vez pisca de leve, chamando para o próximo passo. */
+.level.is-current {
+  outline: 2px solid var(--pink);
+  outline-offset: -2px;
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    outline-color: var(--cyan);
+  }
+}
+
+.level:disabled {
+  color: #808080;
+  text-shadow: 1px 1px #fff;
+  cursor: not-allowed;
+}
+
+.level:disabled .level-number {
+  color: inherit;
+}
+
+/* Movimento reduzido: sem piscar (preferência do sistema). */
+@media (prefers-reduced-motion: reduce) {
+  .end-note,
+  .level.is-current,
+  .key.is-answer {
+    animation: none;
+  }
+}

@@ -25,6 +25,7 @@
     <script src="../../assets/desktop.js" defer></script>
     <script src="music.js" defer></script>
     <script src="synth.js" defer></script>
+    <script src="lessons.js" defer></script>
     <script src="teclado.js" defer></script>
   </head>
   <body>
@@ -51,16 +52,137 @@
           </div>
         </div>
         <div class="window-body">
-          <p class="intro" data-i18n-html="teclado.intro">
-            Aprenda a tocar teclado: notas, escalas, acordes, pauta e músicas.
-            Toque nas teclas abaixo com o mouse, o dedo ou o
-            <b>teclado do computador</b>.
-          </p>
-          <p class="field hint" data-i18n-html="teclado.keysHint">
-            <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd>… são as teclas
-            brancas e <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd>… as pretas.
-            <kbd>Z</kbd> e <kbd>X</kbd> mudam a oitava.
-          </p>
+          <!-- Tela 1: menu. -->
+          <div class="screen screen-menu">
+            <p class="intro" data-i18n-html="teclado.intro">
+              Aprenda a tocar teclado: notas, escalas, acordes, pauta e músicas.
+              Toque nas teclas abaixo com o mouse, o dedo ou o
+              <b>teclado do computador</b>.
+            </p>
+            <p class="field hint" data-i18n-html="teclado.keysHint">
+              <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd>… são as teclas
+              brancas e <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd>… as pretas.
+              <kbd>Z</kbd> e <kbd>X</kbd> mudam a oitava.
+            </p>
+            <button
+              type="button"
+              class="btn mode mode-journey"
+              data-action="journey"
+            >
+              <span data-i18n="teclado.journey">🗺 Jornada</span>
+              <small class="journey-next"></small>
+            </button>
+            <p class="free-hint" data-i18n="teclado.freeHint">
+              Fora das lições, o teclado é livre: toque à vontade.
+            </p>
+          </div>
+
+          <!--
+            Tela 2: a lição do nível — uma dica curta e uma demonstração
+            (as teclas do nível acendem e tocam) antes das perguntas.
+          -->
+          <section
+            class="screen screen-intro"
+            aria-labelledby="intro-title"
+            hidden
+          >
+            <h2 class="intro-title" id="intro-title" data-i18n="teclado.lesson">
+              Lição
+            </h2>
+            <p class="field tip"></p>
+            <p class="game-actions">
+              <button type="button" class="btn" data-action="demo">
+                <span data-i18n="teclado.demo">▶ Mostrar</span>
+              </button>
+              <button type="button" class="btn btn-primary" data-action="start">
+                <span data-i18n="teclado.start">Começar</span> <kbd>Enter</kbd>
+              </button>
+              <button type="button" class="btn" data-action="menu">
+                <span data-i18n="teclado.back2">Voltar</span> <kbd>Esc</kbd>
+              </button>
+            </p>
+          </section>
+
+          <!-- Tela 3: as perguntas. A resposta é tocada no teclado abaixo. -->
+          <section
+            class="screen screen-game"
+            aria-label="Jogo"
+            data-i18n-attr="aria-label:teclado.game"
+            hidden
+          >
+            <p class="game-level"></p>
+            <div class="hud">
+              <p class="field">
+                <span data-i18n="teclado.score">Pontos</span>
+                <output class="score">0</output>
+              </p>
+              <p class="field">Combo <output class="combo">×1</output></p>
+              <p class="field">
+                <span data-i18n="teclado.question">Pergunta</span>
+                <output class="progress">1/10</output>
+              </p>
+            </div>
+            <!-- O pedido: o nome grande e a instrução embaixo. -->
+            <div class="field prompt">
+              <p class="prompt-note"></p>
+              <p class="prompt-text"></p>
+            </div>
+            <!-- role="status": leitores de tela anunciam o acerto ou o erro. -->
+            <p class="feedback" role="status"></p>
+            <p class="game-actions">
+              <button type="button" class="btn" data-action="quit">
+                <span data-i18n="teclado.quit">Encerrar</span> <kbd>Esc</kbd>
+              </button>
+            </p>
+          </section>
+
+          <!-- Tela 4: resultado. -->
+          <section class="screen screen-end" aria-labelledby="end-title" hidden>
+            <h2 class="end-title" id="end-title" data-i18n="teclado.levelDone">
+              Nível concluído!
+            </h2>
+            <p class="end-stars" role="img"></p>
+            <p class="end-note" hidden></p>
+            <dl class="field results">
+              <dt data-i18n="teclado.score">Pontos</dt>
+              <dd data-result="score">0</dd>
+              <dt data-i18n="teclado.hits">Acertos</dt>
+              <dd data-result="hits">0</dd>
+              <dt data-i18n="teclado.bestStreak">Maior sequência</dt>
+              <dd data-result="streak">0</dd>
+            </dl>
+            <p>
+              <span data-i18n="teclado.toReview">Para revisar:</span>
+              <span class="missed"></span>
+            </p>
+            <p class="end-actions">
+              <button
+                type="button"
+                class="btn"
+                data-action="next-level"
+                data-i18n="teclado.nextLevel"
+                hidden
+              >
+                Próximo nível ▶
+              </button>
+              <button
+                type="button"
+                class="btn"
+                data-action="again"
+                data-i18n="teclado.again"
+              >
+                ↻ Jogar de novo
+              </button>
+              <button
+                type="button"
+                class="btn"
+                data-action="menu"
+                data-i18n="teclado.menu"
+              >
+                ☰ Menu
+              </button>
+            </p>
+          </section>
         </div>
       </section>
 
@@ -166,6 +288,27 @@
             <output class="chord-now" aria-live="polite"></output>
             <span class="notes-now">&nbsp;</span>
           </p>
+        </div>
+      </section>
+
+      <section class="window win-journey" aria-labelledby="journey-title">
+        <div class="titlebar">
+          <h2
+            class="titlebar-text"
+            id="journey-title"
+            data-i18n="teclado.journeyTitle"
+          >
+            🗺 jornada.txt
+          </h2>
+        </div>
+        <div class="window-body">
+          <p data-i18n-html="teclado.journeyHelp">
+            Cada nível pede <b>70%</b> de acertos (★) para liberar o próximo. ★★
+            = 90% · ★★★ = sem erros. Este progresso fica salvo e não se perde.
+          </p>
+          <!-- Preenchido pelo JS a partir dos mesmos dados das lições. -->
+          <div class="field level-map"></div>
+          <p class="statusbar journey-summary"></p>
         </div>
       </section>
     </main>
