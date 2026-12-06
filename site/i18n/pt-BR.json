@@ -26,7 +26,8 @@
       "kana": "🎴 kana.exe — aprenda hiragana e katakana",
       "objects": "objeto(s)",
       "libras": "🤟 libras.exe — aprenda o alfabeto manual de Libras",
-      "dnd": "🐉 d&d.exe — crie seu personagem de D&D 2024"
+      "dnd": "🐉 d&d.exe — crie seu personagem de D&D 2024",
+      "teclado": "🎹 teclado.exe — aprenda a tocar teclado"
     },
     "about": {
       "title": "📝 sobre.txt - Bloco de notas",
@@ -547,5 +548,24 @@
       "wis": "SAB",
       "cha": "CAR"
     }
+  },
+  "teclado": {
+    "description": "Aprenda a tocar teclado: notas, escalas com dedilhado, acordes, leitura na pauta, treino de ouvido e músicas simples, com um teclado virtual que toca de verdade. HTML, CSS e JavaScript puro.",
+    "close": "Fechar e voltar à página inicial",
+    "back": "Voltar à página inicial",
+    "home": "🌴 Início",
+    "saved": "Progresso salvo neste navegador",
+    "intro": "Aprenda a tocar teclado: notas, escalas, acordes, pauta e músicas. Toque nas teclas abaixo com o mouse, o dedo ou o <b>teclado do computador</b>.",
+    "keysHint": "<kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd>… são as teclas brancas e <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd>… as pretas. <kbd>Z</kbd> e <kbd>X</kbd> mudam a oitava.",
+    "pianoTitle": "🎹 teclado",
+    "octaveDown": "Oitava abaixo (Z)",
+    "octaveUp": "Oitava acima (X)",
+    "labels": "Nomes nas teclas:",
+    "labelsBoth": "Dó · C",
+    "labelsSolfege": "Dó-ré-mi",
+    "labelsLetter": "Cifra",
+    "labelsNone": "Nenhum",
+    "keysLabel": "Teclado de piano",
+    "solfege": "Dó Ré Mi Fá Sol Lá Si"
   }
 }

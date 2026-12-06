@@ -26,7 +26,8 @@
       "kana": "🎴 kana.exe — learn hiragana and katakana",
       "objects": "object(s)",
       "libras": "🤟 libras.exe — learn the Libras manual alphabet",
-      "dnd": "🐉 d&d.exe — build your D&D 2024 character"
+      "dnd": "🐉 d&d.exe — build your D&D 2024 character",
+      "teclado": "🎹 teclado.exe — learn to play the keyboard"
     },
     "about": {
       "title": "📝 about.txt - Notepad",
@@ -228,5 +229,24 @@
     "showBody": "🧍 Show the body",
     "showHand": "🔍 Show the hand",
     "noWebgl": "Your browser has no WebGL: the 3D character cannot be shown."
+  },
+  "teclado": {
+    "description": "Learn to play the keyboard: notes, scales with fingering, chords, reading the staff, ear training and simple songs, with a virtual keyboard that really plays. Plain HTML, CSS and JavaScript.",
+    "close": "Close and go back to the home page",
+    "back": "Back to the home page",
+    "home": "🌴 Start",
+    "saved": "Progress saved in this browser",
+    "intro": "Learn to play the keyboard: notes, scales, chords, staff and songs. Play the keys below with the mouse, your finger or the <b>computer keyboard</b>.",
+    "keysHint": "<kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd>… are the white keys and <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd>… the black ones. <kbd>Z</kbd> and <kbd>X</kbd> change the octave.",
+    "pianoTitle": "🎹 keyboard",
+    "octaveDown": "Octave down (Z)",
+    "octaveUp": "Octave up (X)",
+    "labels": "Key names:",
+    "labelsBoth": "Do · C",
+    "labelsSolfege": "Do-re-mi",
+    "labelsLetter": "Letters",
+    "labelsNone": "None",
+    "keysLabel": "Piano keyboard",
+    "solfege": "Do Re Mi Fa Sol La Ti"
   }
 }

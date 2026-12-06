@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>teclado.exe ✦ Vand Jr</title>
+    <meta
+      name="description"
+      content="Aprenda a tocar teclado: notas, escalas com dedilhado, acordes, leitura na pauta, treino de ouvido e músicas simples, com um teclado virtual que toca de verdade. HTML, CSS e JavaScript puro."
+      data-i18n-attr="content:teclado.description"
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎹</text></svg>"
+    />
+    <!-- Cenário e tradução compartilhados com todas as páginas. -->
+    <link rel="stylesheet" href="../../assets/scene.css" />
+    <!-- Sem defer: precisam rodar antes da primeira pintura (veja os arquivos). -->
+    <script src="../../assets/scene.js"></script>
+    <script src="../../assets/i18n.js"></script>
+    <!-- Visual Win98 compartilhado (janelas, botões, barra de tarefas). -->
+    <link rel="stylesheet" href="../../assets/win98.css" />
+    <link rel="stylesheet" href="teclado.css" />
+    <!-- Arrastar, minimizar e relógio: comportamento compartilhado das janelas. -->
+    <script src="../../assets/desktop.js" defer></script>
+    <script src="music.js" defer></script>
+    <script src="teclado.js" defer></script>
+  </head>
+  <body>
+    <div class="scene" aria-hidden="true">
+      <div class="sun"></div>
+      <div class="moon"></div>
+      <div class="floor"><div class="plane"></div></div>
+    </div>
+
+    <!-- Textos em português com chaves data-i18n*: o i18n.js traduz (site/i18n/*.json). -->
+    <main class="desktop desktop-flow">
+      <section class="window win-game" aria-labelledby="game-title">
+        <div class="titlebar">
+          <h1 class="titlebar-text" id="game-title">🎹 teclado.exe</h1>
+          <div class="titlebar-controls">
+            <!-- O "fechar" é um link: sai do jogo e volta para a página inicial. -->
+            <a
+              class="btn btn-close"
+              href="../../"
+              aria-label="Fechar e voltar à página inicial"
+              title="Voltar à página inicial"
+              data-i18n-attr="aria-label:teclado.close, title:teclado.back"
+            ></a>
+          </div>
+        </div>
+        <div class="window-body">
+          <p class="intro" data-i18n-html="teclado.intro">
+            Aprenda a tocar teclado: notas, escalas, acordes, pauta e músicas.
+            Toque nas teclas abaixo com o mouse, o dedo ou o
+            <b>teclado do computador</b>.
+          </p>
+          <p class="field hint" data-i18n-html="teclado.keysHint">
+            <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd>… são as teclas
+            brancas e <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd>… as pretas.
+            <kbd>Z</kbd> e <kbd>X</kbd> mudam a oitava.
+          </p>
+        </div>
+      </section>
+
+      <!--
+        O teclado virtual: a mesma peça serve às lições e ao modo livre.
+        As teclas são montadas pelo teclado.js (o número de oitavas
+        depende da largura da janela).
+      -->
+      <section class="window win-piano" aria-labelledby="piano-title">
+        <div class="titlebar">
+          <h2
+            class="titlebar-text"
+            id="piano-title"
+            data-i18n="teclado.pianoTitle"
+          >
+            🎹 teclado
+          </h2>
+        </div>
+        <div class="window-body">
+          <div class="piano-toolbar">
+            <span class="octave-control">
+              <button
+                type="button"
+                class="btn octave-down"
+                aria-label="Oitava abaixo (Z)"
+                data-i18n-attr="aria-label:teclado.octaveDown"
+              >
+                ◀
+              </button>
+              <output class="field octave-value" aria-live="polite"></output>
+              <button
+                type="button"
+                class="btn octave-up"
+                aria-label="Oitava acima (X)"
+                data-i18n-attr="aria-label:teclado.octaveUp"
+              >
+                ▶
+              </button>
+            </span>
+            <label>
+              <span data-i18n="teclado.labels">Nomes nas teclas:</span>
+              <select class="labels-select">
+                <option value="both" data-i18n="teclado.labelsBoth">
+                  Dó · C
+                </option>
+                <option value="solfege" data-i18n="teclado.labelsSolfege">
+                  Dó-ré-mi
+                </option>
+                <option value="letter" data-i18n="teclado.labelsLetter">
+                  Cifra
+                </option>
+                <option value="none" data-i18n="teclado.labelsNone">
+                  Nenhum
+                </option>
+              </select>
+            </label>
+          </div>
+          <!--
+            role="group" + rótulo: leitores de tela anunciam "teclado de
+            piano" e cada tecla como um botão com o nome da nota.
+            touch-action: none (no CSS) deixa os dedos tocarem sem rolar a página.
+          -->
+          <div
+            class="keys"
+            role="group"
+            aria-label="Teclado de piano"
+            data-i18n-attr="aria-label:teclado.keysLabel"
+          ></div>
+          <p class="statusbar now-playing" aria-live="polite">&nbsp;</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="taskbar">
+      <a class="btn start-button" href="../../" data-i18n="teclado.home"
+        >🌴 Início</a
+      >
+      <!-- Um botão por janela minimizável, criado pelo assets/desktop.js. -->
+      <div class="tasks"></div>
+      <span class="taskbar-hint" data-i18n="teclado.saved"
+        >Progresso salvo neste navegador</span
+      >
+      <div class="tray">
+        <select
+          class="lang-select"
+          aria-label="Idioma"
+          data-lang-select
+          data-i18n-attr="aria-label:common.language"
+        >
+          <option value="pt-BR" lang="pt-BR">Português</option>
+        </select>
+        <!-- Relógio da bandeja, preenchido pelo assets/desktop.js. -->
+        <time class="clock">--:--</time>
+      </div>
+    </footer>
+  </body>
+</html>

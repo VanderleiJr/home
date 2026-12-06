@@ -1,0 +1,192 @@
+/*
+  Estilo do teclado.exe. O visual Windows 98 vem do assets/win98.css e
+  o cenário do assets/scene.css; aqui fica só o que é desta página:
+  a largura das janelas e o desenho do teclado (feito só com CSS).
+*/
+
+/* ---------- Janelas: largura de cada uma no fluxo da página ---------- */
+
+.win-game {
+  flex: 0 1 500px;
+}
+
+/* O teclado ocupa a linha inteira: quanto mais largo, mais oitavas cabem. */
+.win-piano {
+  flex: 1 1 100%;
+  max-width: 1000px;
+}
+
+.intro {
+  margin-top: 0;
+}
+
+.hint {
+  margin: 0;
+  padding: 6px 8px;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 4px;
+  border: 1px solid #808080;
+  border-bottom-width: 2px;
+  background: #fff;
+  font: inherit;
+  text-align: center;
+}
+
+/* ---------- Barra de controles acima do teclado ---------- */
+
+.piano-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+
+.octave-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.octave-value {
+  min-width: 3.5em;
+  padding: 2px 6px;
+  text-align: center;
+}
+
+/* ---------- O teclado ---------- */
+
+/*
+  As teclas brancas ficam lado a lado num flex e dividem a largura em
+  partes iguais. As pretas ficam por cima, com position: absolute: cada
+  uma recebe do JS a variável --at (quantas brancas há à sua esquerda),
+  e a conta abaixo a centraliza na divisa entre duas brancas. Assim o
+  teclado se ajusta a qualquer largura sem medir nada em pixels.
+*/
+.keys {
+  --whites: 15;
+  --white-w: calc(100% / var(--whites));
+  position: relative;
+  display: flex;
+  height: clamp(140px, 26vw, 220px);
+  padding: 6px 6px 0;
+  background: linear-gradient(#2a2238, #120e1a);
+  border: 2px solid;
+  border-color: #808080 #fff #fff #808080;
+  /*
+    touch-action: none: no tablet, arrastar o dedo sobre as teclas toca
+    um glissando em vez de rolar a página. user-select evita que um
+    toque longo selecione o texto dos nomes.
+  */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.key {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 1px;
+  padding-bottom: 8px;
+  font-size: 11px;
+  line-height: 1.1;
+  text-align: center;
+  cursor: pointer;
+}
+
+.key-white {
+  flex: 1;
+  background: linear-gradient(#fff 85%, #e4e4e4);
+  border: 1px solid #555;
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
+  /* Sombra embaixo: a tecla "solta" parece mais alta que a apertada. */
+  box-shadow: inset 0 -6px 0 #d6d6d6;
+}
+
+.key-black {
+  position: absolute;
+  z-index: 1;
+  top: 6px;
+  /* 6px = o padding do .keys; a largura útil é 100% menos os dois lados. */
+  left: calc(6px + (100% - 12px) * var(--at) / var(--whites));
+  width: calc((100% - 12px) / var(--whites) * 0.6);
+  height: 60%;
+  transform: translateX(-50%);
+  color: #fff;
+  background: linear-gradient(#3a3a3a, #000 90%);
+  border: 1px solid #000;
+  border-radius: 0 0 3px 3px;
+  box-shadow: inset 0 -5px 0 #444;
+  font-size: 9px;
+  padding-bottom: 6px;
+}
+
+/*
+  Tecla apertada: a sombra de baixo some e a cor muda — o mesmo truque
+  dos botões Win98 (bevel) aplicado ao piano. A cor rosa é a do cenário.
+*/
+.key.is-down {
+  box-shadow: none;
+}
+
+.key-white.is-down {
+  background: linear-gradient(#ffd6f0, #ff9ad5);
+}
+
+.key-black.is-down {
+  background: linear-gradient(#7a2d63, #c2479b);
+}
+
+/* Teclas que o teclado do computador alcança: uma faixa embaixo. */
+.key-white.is-mapped {
+  box-shadow:
+    inset 0 -6px 0 #d6d6d6,
+    inset 0 -9px 0 #7fe7ff;
+}
+
+.key-white.is-mapped.is-down {
+  box-shadow: inset 0 -3px 0 #7fe7ff;
+}
+
+.key-name {
+  font-weight: bold;
+}
+
+.key-letter {
+  color: #555;
+}
+
+.key-black .key-letter {
+  color: #bbb;
+}
+
+/* A letra do teclado do computador, discreta, no topo da tecla. */
+.key-pc {
+  position: absolute;
+  top: 6px;
+  font-size: 10px;
+  color: #0a7fa0;
+}
+
+.key-black .key-pc {
+  color: #7fe7ff;
+}
+
+/* Preto e branco estreitos: os nomes das pretas somem antes de apertar. */
+.keys.is-narrow .key-black .key-name,
+.keys.is-narrow .key-black .key-letter {
+  display: none;
+}
+
+.now-playing {
+  margin-top: 8px;
+}
