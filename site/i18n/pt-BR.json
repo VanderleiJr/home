@@ -27,7 +27,8 @@
       "objects": "objeto(s)",
       "libras": "🤟 libras.exe — aprenda o alfabeto manual de Libras",
       "dnd": "🐉 d&d.exe — crie seu personagem de D&D 2024",
-      "teclado": "🎹 teclado.exe — aprenda a tocar teclado"
+      "teclado": "🎹 teclado.exe — aprenda a tocar teclado",
+      "bola": "⚔ bola.exe — aposte na luta de bolas"
     },
     "about": {
       "title": "📝 sobre.txt - Bloco de notas",
@@ -814,5 +815,19 @@
     "newRecord": "🏆 Novo recorde!",
     "staffChordAsk": "Leia o acorde e toque as {n} notas: juntas ou uma de cada vez, a de baixo como a mais grave.",
     "sharedHands": "⚠ Teclado curto: o acorde e a melodia dividem teclas. Solte o acorde antes da nota seguinte — ou aumente a janela para ver mais oitavas."
+  },
+  "bola": {
+    "description": "Duas bolas lutam sozinhas numa arena — guerreiro, mago e arqueiro — e você aposta em quem vence. HTML, CSS e JavaScript puro.",
+    "close": "Fechar e voltar à página inicial",
+    "back": "Voltar à página inicial",
+    "home": "🌴 Início",
+    "arenaLabel": "Arena da luta",
+    "draw": "🎲 Sortear luta",
+    "fighting": "Luta em andamento…",
+    "class": {
+      "warrior": "Guerreiro",
+      "mage": "Mago",
+      "archer": "Arqueiro"
+    }
   }
 }

@@ -27,7 +27,8 @@
       "objects": "object(s)",
       "libras": "🤟 libras.exe — learn the Libras manual alphabet",
       "dnd": "🐉 d&d.exe — build your D&D 2024 character",
-      "teclado": "🎹 teclado.exe — learn to play the keyboard"
+      "teclado": "🎹 teclado.exe — learn to play the keyboard",
+      "bola": "⚔ bola.exe — bet on the ball fight"
     },
     "about": {
       "title": "📝 about.txt - Notepad",
@@ -495,5 +496,19 @@
     "newRecord": "🏆 New record!",
     "staffChordAsk": "Read the chord and play its {n} notes: together or one at a time, with the bottom one as the lowest.",
     "sharedHands": "⚠ Short keyboard: the chord and the melody share keys. Release the chord before the next note — or widen the window to see more octaves."
+  },
+  "bola": {
+    "description": "Two balls fight on their own in an arena — warrior, mage and archer — and you bet on the winner. Plain HTML, CSS and JavaScript.",
+    "close": "Close and go back to the home page",
+    "back": "Back to the home page",
+    "home": "🌴 Home",
+    "arenaLabel": "Fight arena",
+    "draw": "🎲 Draw a fight",
+    "fighting": "Fight in progress…",
+    "class": {
+      "warrior": "Warrior",
+      "mage": "Mage",
+      "archer": "Archer"
+    }
   }
 }

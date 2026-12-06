@@ -1,0 +1,68 @@
+/*
+  Estilo do bola.exe. O visual Windows 98 vem do assets/win98.css e o
+  cenário do assets/scene.css; aqui fica só o que é desta página: a
+  largura da janela, os cartões dos lutadores e a arena.
+*/
+
+.win-arena {
+  flex: 0 1 560px;
+}
+
+/* ---------- Lutadores: A × B ---------- */
+
+.fighters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.fighter {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* B espelhado: o nome fica do lado de fora, colado à borda direita. */
+.fighter-b {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+/* A bolinha colorida usa a cor da classe, vinda do JS por variável CSS. */
+.fighter-dot {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color);
+  box-shadow: inset -3px -3px 0 rgb(0 0 0 / 0.25);
+}
+
+.versus {
+  font-weight: bold;
+}
+
+/* ---------- Arena ---------- */
+
+/*
+  O canvas tem 600×600 pixels internos, mas na tela ocupa a largura da
+  janela: aspect-ratio mantém o quadrado e o navegador escala o desenho.
+*/
+.arena {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  padding: 0;
+  background: #1a0b2e;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
