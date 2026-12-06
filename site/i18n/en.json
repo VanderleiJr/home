@@ -458,6 +458,19 @@
     "phrase": "phrase {n} of {total}",
     "songListen": "🔊 Hear the phrase",
     "phraseDone": "✔ Phrase complete!",
-    "songMiss": "✘ Now it's {name} (the yellow key)"
+    "songMiss": "✘ Now it's {name} (the yellow key)",
+    "freeTitle": "Free mode",
+    "timed": "⏱ Against the clock",
+    "timedHint": "60 s · a miss costs 3 s",
+    "endless": "∞ Endless",
+    "endlessHint": "until the first miss",
+    "recordsTitle": "🏆 Records for these topics",
+    "recordTimed": "⏱ Against the clock · points",
+    "recordStreak": "∞ Longest streak",
+    "time": "Time",
+    "streak": "Streak",
+    "timeUp": "⏱ Time's up!",
+    "streakOver": "Streak over!",
+    "newRecord": "🏆 New record!"
   }
 }

@@ -73,6 +73,53 @@
               <span data-i18n="teclado.journey">🗺 Jornada</span>
               <small class="journey-next"></small>
             </button>
+            <!--
+              Modos livres: perguntas sorteadas dos assuntos marcados (só
+              os já liberados na jornada). Um <form> com dois botões
+              submit: o "value" do botão clicado diz o modo.
+            -->
+            <form class="free">
+              <fieldset>
+                <legend data-i18n="teclado.freeTitle">Modo livre</legend>
+                <div class="free-groups"></div>
+                <div class="modes">
+                  <button type="submit" class="btn mode" value="timed">
+                    <span data-i18n="teclado.timed">⏱ Contra o tempo</span>
+                    <small data-i18n="teclado.timedHint"
+                      >60 s · errar custa 3 s</small
+                    >
+                  </button>
+                  <button type="submit" class="btn mode" value="endless">
+                    <span data-i18n="teclado.endless">∞ Sem fim</span>
+                    <small data-i18n="teclado.endlessHint"
+                      >até o primeiro erro</small
+                    >
+                  </button>
+                </div>
+                <!-- Dado em linhas e colunas: uma <table> de verdade. -->
+                <section class="field records" aria-labelledby="records-title">
+                  <h3 id="records-title" data-i18n="teclado.recordsTitle">
+                    🏆 Recordes destes assuntos
+                  </h3>
+                  <table>
+                    <tbody>
+                      <tr>
+                        <th scope="row" data-i18n="teclado.recordTimed">
+                          ⏱ Contra o tempo · pontos
+                        </th>
+                        <td data-best="timed">—</td>
+                      </tr>
+                      <tr>
+                        <th scope="row" data-i18n="teclado.recordStreak">
+                          ∞ Maior sequência
+                        </th>
+                        <td data-best="streak">—</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </section>
+              </fieldset>
+            </form>
             <p class="free-hint" data-i18n="teclado.freeHint">
               Fora das lições, o teclado é livre: toque à vontade.
             </p>
@@ -120,9 +167,15 @@
               </p>
               <p class="field">Combo <output class="combo">×1</output></p>
               <p class="field">
-                <span data-i18n="teclado.question">Pergunta</span>
+                <span class="hud-mode-label" data-i18n="teclado.question"
+                  >Pergunta</span
+                >
                 <output class="progress">1/10</output>
               </p>
+            </div>
+            <!-- Contra o tempo: a barra encolhe até o fim do minuto. -->
+            <div class="timebar" aria-hidden="true" hidden>
+              <div class="timebar-fill"></div>
             </div>
             <!-- O pedido: o nome grande e a instrução embaixo. -->
             <div class="field prompt">

@@ -22,6 +22,7 @@ const t = (key, vars) => i18n.t(`teclado.${key}`, vars);
 const STORE_KEY = "teclado:progress";
 let store = {
   journey: {}, // id do nível → estrelas (0 a 3)
+  best: {}, // assuntos do modo livre ("chords+white") → { timed, streak }
   settings: { labels: "both", octave: 4, timbre: "piano", volume: 0.8 },
 };
 
@@ -282,7 +283,26 @@ function changeOctave(delta) {
   store.settings.octave = octave;
   save();
   build();
+  slide(delta);
 }
+
+/*
+  Transição ao trocar de oitava: as teclas novas entram deslizando do
+  lado para onde o teclado "andou" (subir = vêm da direita, onde ficam
+  os agudos). Tirar a classe, forçar um reflow (ler offsetWidth) e pôr
+  de novo reinicia a animação mesmo com cliques seguidos.
+*/
+function slide(delta) {
+  keysEl.classList.remove("is-sliding");
+  keysEl.style.setProperty("--slide", delta > 0 ? 1 : -1);
+  void keysEl.offsetWidth;
+  keysEl.classList.add("is-sliding");
+}
+keysEl.addEventListener("animationend", (event) => {
+  if (event.animationName === "octave-slide") {
+    keysEl.classList.remove("is-sliding");
+  }
+});
 
 document.addEventListener("keydown", (event) => {
   // Atalhos do sistema (Ctrl+R, Alt+Tab…) e campos de texto ficam de fora.
@@ -729,9 +749,11 @@ function strum(notes, cls, ms) {
 const levelTitle = () =>
   `${t("level")} ${session.index + 1} · ${levelName(session.level)}`;
 
-function begin() {
-  const { index, level } = session;
+function begin(mode = "journey", groups = []) {
+  const { index, level } = session ?? {};
   session = {
+    mode,
+    groups,
     index,
     level,
     asked: 0,
@@ -743,11 +765,113 @@ function begin() {
     missed: new Set(),
     question: null,
     locked: false,
+    misses: 0, // erros já cobrados (Contra o tempo: cada um custa 3 s)
+    endsAt: performance.now() + TIMED_MS,
   };
   $(".game-level").textContent =
-    `${t("level")} ${index + 1} · ${levelName(level)}`;
+    mode === "journey"
+      ? `${t("level")} ${index + 1} · ${levelName(level)}`
+      : `${t(mode)} · ${groups.map((g) => t(`groups.${g}`)).join(", ")}`;
+  $(".hud-mode-label").textContent = t(
+    { journey: "question", timed: "time", endless: "streak" }[mode],
+  );
+  $(".timebar").hidden = mode !== "timed";
   show("game");
   ask();
+  if (mode === "timed") requestAnimationFrame(tick);
+}
+
+// ---------- Modos livres ----------
+
+const TIMED_MS = 60_000;
+const PENALTY_MS = 3_000;
+
+/*
+  Os assuntos do modo livre: os de pergunta curta (escalas e músicas
+  são longas demais para o relógio). Cada um só entra depois que o
+  primeiro nível dele é liberado na jornada.
+*/
+const FREE_GROUPS = ["white", "black", "chords", "staff", "ear"];
+const groupUnlocked = (group) =>
+  isUnlocked(LEVELS.findIndex((level) => level.group === group));
+
+// Cada combinação de assuntos tem seus próprios recordes.
+const recordKey = (groups) => [...groups].sort().join("+");
+
+function renderFree() {
+  const box = $(".free-groups");
+  const checked = new Set(
+    [...box.querySelectorAll("input:checked")].map((input) => input.value),
+  );
+  const first = !box.children.length;
+  box.replaceChildren(
+    ...FREE_GROUPS.map((group) => {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.name = "groups";
+      input.value = group;
+      input.disabled = !groupUnlocked(group);
+      // Na primeira vez, já vem marcado o primeiro assunto.
+      input.checked =
+        !input.disabled && (first ? group === "white" : checked.has(group));
+      label.append(
+        input,
+        ` ${t(`groups.${group}`)}${input.disabled ? " 🔒" : ""}`,
+      );
+      return label;
+    }),
+  );
+  showRecords();
+}
+
+const freeGroups = () =>
+  [...$(".free-groups").querySelectorAll("input:checked")].map(
+    (input) => input.value,
+  );
+
+// Sem recorde ainda: um "—" apagado em vez de um 0.
+function showRecords() {
+  const best = store.best[recordKey(freeGroups())] ?? {};
+  for (const name of ["timed", "streak"]) {
+    const cell = $(`[data-best='${name}']`);
+    cell.textContent = best[name] ?? "—";
+    cell.classList.toggle("is-empty", best[name] === undefined);
+  }
+  const none = !freeGroups().length;
+  for (const button of $(".free").querySelectorAll(".mode")) {
+    button.disabled = none;
+  }
+}
+
+$(".free").addEventListener("change", showRecords);
+$(".free").addEventListener("submit", (event) => {
+  // preventDefault: o formulário não recarrega a página.
+  event.preventDefault();
+  const groups = freeGroups();
+  if (groups.length) begin(event.submitter.value, groups);
+});
+
+// Um nível liberado ao acaso, entre os dos assuntos marcados.
+function freeLevel() {
+  const options = LEVELS.filter(
+    (level, i) => session.groups.includes(level.group) && isUnlocked(i),
+  );
+  return options[Math.floor(Math.random() * options.length)];
+}
+
+/*
+  O relógio usa requestAnimationFrame (roda a cada quadro de tela) e
+  compara com performance.now(): a conta é pela hora real, então o
+  tempo não "atrasa" se o navegador pular quadros.
+*/
+function tick(now) {
+  if (screen !== "game" || session.mode !== "timed") return;
+  const left = Math.max(0, session.endsAt - now);
+  $(".progress").value = Math.ceil(left / 1000);
+  $(".timebar-fill").style.transform = `scaleX(${left / TIMED_MS})`;
+  if (left === 0) finish();
+  else requestAnimationFrame(tick);
 }
 
 // Nome de uma nota pela classe de altura (0 a 11), com ♯ ou ♭.
@@ -756,6 +880,7 @@ const pcName = (pc, flat) =>
 
 function ask() {
   clearMarks();
+  if (session.mode !== "journey") session.level = freeLevel();
   const q = Lessons.makeQuestion(
     session.level,
     range,
@@ -799,7 +924,11 @@ const combo = () => 1 + Math.min(4, Math.floor(session.streak / 5));
 function updateHud() {
   $(".score").value = session.score;
   $(".combo").value = `×${combo()}`;
-  $(".progress").value = `${session.asked + 1}/${session.level.size}`;
+  if (session.mode === "journey") {
+    $(".progress").value = `${session.asked + 1}/${session.level.size}`;
+  } else if (session.mode === "endless") {
+    $(".progress").value = session.streak;
+  }
 }
 
 /*
@@ -1129,11 +1258,19 @@ function visibleKey(midi) {
 function next() {
   if (screen !== "game") return;
   session.asked++;
-  if (session.asked >= session.level.size) finish();
+  const misses = session.total - session.hits;
+  if (session.mode === "timed" && misses > session.misses) {
+    session.endsAt -= PENALTY_MS * (misses - session.misses);
+  }
+  session.misses = misses;
+  if (session.mode === "endless" && misses) finish();
+  else if (session.mode === "journey" && session.asked >= session.level.size)
+    finish();
   else ask();
 }
 
 function finish() {
+  if (session.mode !== "journey") return finishFree();
   const { index, hits, total, level } = session;
   const stars = Lessons.rate(hits, total);
   const wasLocked = index + 1 < LEVELS.length && !isUnlocked(index + 1);
@@ -1145,6 +1282,7 @@ function finish() {
   if (stars && index + 1 === LEVELS.length) note = t("journeyDone");
   else if (stars && wasLocked) note = t("unlocked");
   $(".end-title").textContent = stars ? t("levelDone") : t("levelFail");
+  $(".end-stars").hidden = false;
   $(".end-stars").textContent = starText(stars);
   $(".end-stars").ariaLabel = `${stars} ${t("starsOf")}`;
   $(".end-note").textContent = note;
@@ -1160,6 +1298,36 @@ function finish() {
     : t("noneMissed");
   show("end");
   renderJourney();
+}
+
+/*
+  Fim de um modo livre: sem estrelas — vale o recorde. Contra o tempo
+  guarda os pontos; Sem fim, a maior sequência.
+*/
+function finishFree() {
+  const { mode, groups, hits, total } = session;
+  const key = recordKey(groups);
+  const best = store.best[key] ?? {};
+  const value = mode === "timed" ? session.score : session.maxStreak;
+  const field = mode === "timed" ? "timed" : "streak";
+  const record = value > 0 && value > (best[field] ?? 0);
+  if (record) {
+    store.best[key] = { ...best, [field]: value };
+    save();
+  }
+  $(".end-title").textContent = t(mode === "timed" ? "timeUp" : "streakOver");
+  $(".end-stars").hidden = true;
+  $(".end-note").textContent = t("newRecord");
+  $(".end-note").hidden = !record;
+  $("[data-action='next-level']").hidden = true;
+  $("[data-result='score']").textContent = session.score;
+  $("[data-result='hits']").textContent = `${hits} / ${total}`;
+  $("[data-result='streak']").textContent = session.maxStreak;
+  $(".missed").textContent = session.missed.size
+    ? [...session.missed].join(" · ")
+    : t("noneMissed");
+  show("end");
+  showRecords();
 }
 
 // ---------- Mapa da jornada ----------
@@ -1209,6 +1377,8 @@ function renderJourney() {
   const current = currentLevel();
   $(".journey-next").textContent =
     `${t("level")} ${current + 1} · ${levelName(LEVELS[current])}`;
+  // Um nível novo pode ter liberado um assunto do modo livre.
+  renderFree();
 }
 
 $(".level-map").addEventListener("click", (event) => {
@@ -1224,6 +1394,8 @@ $(".win-game").addEventListener("click", (event) => {
   else if (action === "demo") demo();
   else if (action === "start") begin();
   else if (action === "quit" || action === "menu") show("menu");
+  else if (action === "again" && session.mode !== "journey")
+    begin(session.mode, session.groups);
   else if (action === "again") openLevel(session.index);
   else if (action === "replay") listen(session.question);
   else if (action === "choice")

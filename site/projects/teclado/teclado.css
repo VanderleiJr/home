@@ -69,6 +69,7 @@ kbd {
 */
 .keys {
   --whites: 15;
+  overflow: hidden;
   --white-w: calc(100% / var(--whites));
   position: relative;
   display: flex;
@@ -578,8 +579,26 @@ kbd {
   color: inherit;
 }
 
-/* Movimento reduzido: sem piscar (preferência do sistema). */
+/*
+  Troca de oitava: cada tecla entra deslizando 48px e clareando. A
+  propriedade "translate" (separada de "transform") soma com o
+  translateX(-50%) que centraliza as pretas, sem apagá-lo. O teclado
+  corta o que passa da borda (overflow: hidden em .keys).
+*/
+.keys.is-sliding .key {
+  animation: octave-slide 0.28s ease-out;
+}
+
+@keyframes octave-slide {
+  from {
+    opacity: 0.2;
+    translate: calc(var(--slide) * 48px) 0;
+  }
+}
+
+/* Movimento reduzido: sem piscar nem deslizar (preferência do sistema). */
 @media (prefers-reduced-motion: reduce) {
+  .keys.is-sliding .key,
   .end-note,
   .level.is-current,
   .key.is-answer,
@@ -725,4 +744,93 @@ kbd {
 .seq {
   display: block;
   margin-bottom: 6px;
+}
+
+/* ---------- Modos livres ---------- */
+
+/*
+  O fieldset do win98.css é flex com quebra de linha: cada bloco do
+  modo livre ocupa a linha inteira (flex-basis 100%).
+*/
+.free .free-groups,
+.free .modes,
+.free .records {
+  flex-basis: 100%;
+}
+
+/* Os assuntos em duas colunas de caixas de marcar. */
+.free-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 2px 10px;
+  margin-bottom: 8px;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.timebar {
+  height: 10px;
+  margin-bottom: 6px;
+  background: #fff;
+  box-shadow: var(--bevel-in);
+}
+
+/*
+  A barra encolhe com transform: scaleX em vez de mudar a largura:
+  transform não obriga o navegador a recalcular o layout da página.
+*/
+.timebar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--pink), var(--cyan));
+  transform-origin: left;
+}
+
+/* Recordes: caixa afundada com a barra roxa de título, como no kana.exe. */
+.records {
+  margin: 0;
+  padding: 0;
+}
+
+.records h3 {
+  margin: 0;
+  padding: 2px 6px;
+  font-size: 13px;
+  color: #fff;
+  background: var(--purple);
+}
+
+.records table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.records th,
+.records td {
+  padding: 4px 8px;
+}
+
+.records th {
+  font-weight: normal;
+  text-align: left;
+}
+
+/* Números alinhados à direita e com algarismos de mesma largura. */
+.records td {
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.records tr + tr {
+  border-top: 1px dotted #cdb8ea;
+}
+
+.records td.is-empty {
+  font-weight: normal;
+  color: #999;
 }

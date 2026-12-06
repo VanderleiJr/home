@@ -777,6 +777,19 @@
     "phrase": "frase {n} de {total}",
     "songListen": "🔊 Ouvir a frase",
     "phraseDone": "✔ Frase completa!",
-    "songMiss": "✘ Agora é {name} (a tecla amarela)"
+    "songMiss": "✘ Agora é {name} (a tecla amarela)",
+    "freeTitle": "Modo livre",
+    "timed": "⏱ Contra o tempo",
+    "timedHint": "60 s · errar custa 3 s",
+    "endless": "∞ Sem fim",
+    "endlessHint": "até o primeiro erro",
+    "recordsTitle": "🏆 Recordes destes assuntos",
+    "recordTimed": "⏱ Contra o tempo · pontos",
+    "recordStreak": "∞ Maior sequência",
+    "time": "Tempo",
+    "streak": "Sequência",
+    "timeUp": "⏱ Tempo esgotado!",
+    "streakOver": "Fim da sequência!",
+    "newRecord": "🏆 Novo recorde!"
   }
 }
