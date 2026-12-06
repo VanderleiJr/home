@@ -14,6 +14,8 @@ const fighterEls = {
 };
 
 let fight = null; // estado da luta (arena.js)
+let popups = []; // números de dano subindo na tela
+let ended = false; // o fim da luta já foi anunciado?
 
 // ---------- Sorteio ----------
 
@@ -22,18 +24,57 @@ function drawFight() {
   const pick = () =>
     Arena.CLASS_IDS[Math.floor(Math.random() * Arena.CLASS_IDS.length)];
   fight = Arena.create(pick(), pick(), Math.floor(Math.random() * 2 ** 31));
+  popups = [];
+  ended = false;
   for (const ball of fight.balls) renderFighter(ball);
   status.textContent = t("fighting");
 }
 
+/*
+  Cartão do lutador: bolinha, nome, aviso de vantagem e barra de vida.
+  A barra é um <progress>: o elemento nativo para "quanto de um total",
+  que leitores de tela já anunciam como porcentagem.
+*/
 function renderFighter(ball) {
-  const el = fighterEls[ball.side];
+  const enemy = fight.balls.find((other) => other !== ball);
   const dot = document.createElement("span");
   dot.className = "fighter-dot";
   dot.style.setProperty("--color", Arena.CLASSES[ball.cls].color);
+  const info = document.createElement("span");
+  info.className = "fighter-info";
   const name = document.createElement("b");
   name.textContent = `${ball.side.toUpperCase()} · ${t(`class.${ball.cls}`)}`;
-  el.replaceChildren(dot, name);
+  info.append(name);
+  if (Arena.BEATS[ball.cls] === enemy.cls) {
+    const edge = document.createElement("small");
+    edge.textContent = t("advantage");
+    info.append(" ", edge);
+  }
+  const bar = document.createElement("progress");
+  bar.className = "hp";
+  bar.max = ball.maxHp;
+  bar.value = ball.hp;
+  bar.setAttribute("aria-label", t("hp", { name: name.textContent }));
+  info.append(bar);
+  fighterEls[ball.side].replaceChildren(dot, info);
+}
+
+function updateBars() {
+  for (const ball of fight.balls) {
+    const bar = fighterEls[ball.side].querySelector(".hp");
+    bar.value = ball.hp;
+    bar.title = `${Math.ceil(ball.hp)} / ${ball.maxHp}`;
+  }
+}
+
+function announce() {
+  ended = true;
+  const winner = fight.balls.find((ball) => ball.side === fight.winner);
+  status.textContent = winner
+    ? t("winner", {
+        name: `${winner.side.toUpperCase()} · ${t(`class.${winner.cls}`)}`,
+      })
+    : t("tie");
 }
 
 // ---------- Relógio ----------
@@ -48,14 +89,22 @@ function renderFighter(ball) {
 let last = 0;
 let pending = 0;
 function frame(now) {
-  pending += Math.min(0.25, (now - last) / 1000 || 0);
+  const elapsed = Math.min(0.25, (now - last) / 1000 || 0);
   last = now;
+  pending += elapsed;
   if (fight) {
     while (pending >= Arena.DT) {
       Arena.step(fight);
       pending -= Arena.DT;
     }
+    // Os acertos do arena.js viram números flutuantes na tela.
+    for (const event of fight.events) popups.push({ ...event, age: 0 });
+    fight.events.length = 0;
+    updateBars();
+    if (fight.over && !ended) announce();
   }
+  for (const popup of popups) popup.age += elapsed;
+  popups = popups.filter((popup) => popup.age < 0.9);
   paint();
   requestAnimationFrame(frame);
 }
@@ -78,6 +127,7 @@ new ResizeObserver(fitCanvas).observe(canvas);
 function paint() {
   fitCanvas();
   const S = Arena.SIZE;
+  const inset = fight ? fight.inset : 0;
   // Chão vaporwave: fundo roxo com grade, como o cenário do site.
   ctx.fillStyle = "#1a0b2e";
   ctx.fillRect(0, 0, S, S);
@@ -91,22 +141,45 @@ function paint() {
     ctx.lineTo(S, i);
   }
   ctx.stroke();
+
+  // Morte súbita: o que ficou fora das paredes escurece.
+  if (inset > 0) {
+    ctx.fillStyle = "rgb(0 0 0 / 0.6)";
+    ctx.fillRect(0, 0, S, inset);
+    ctx.fillRect(0, S - inset, S, inset);
+    ctx.fillRect(0, inset, inset, S - 2 * inset);
+    ctx.fillRect(S - inset, inset, inset, S - 2 * inset);
+    ctx.strokeStyle = "#ff71ce";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(inset, inset, S - 2 * inset, S - 2 * inset);
+  }
+
   // Marca o centro de cada parede: ali o quique é um reflexo perfeito.
-  ctx.fillStyle = "rgb(1 205 254 / 0.6)";
+  ctx.fillStyle = "rgb(1 205 254 / 0.7)";
+  const lo = inset;
+  const hi = S - inset;
   for (const [x, y, w, h] of [
-    [S / 2 - 20, 0, 40, 4],
-    [S / 2 - 20, S - 4, 40, 4],
-    [0, S / 2 - 20, 4, 40],
-    [S - 4, S / 2 - 20, 4, 40],
+    [S / 2 - 20, lo, 40, 4],
+    [S / 2 - 20, hi - 4, 40, 4],
+    [lo, S / 2 - 20, 4, 40],
+    [hi - 4, S / 2 - 20, 4, 40],
   ])
     ctx.fillRect(x, y, w, h);
 
   if (!fight) return;
+  for (const shot of fight.shots) paintShot(shot);
+  const [a, b] = fight.balls;
+  paintWeapon(a, b);
+  paintWeapon(b, a);
   for (const ball of fight.balls) paintBall(ball);
+  for (const popup of popups) paintPopup(popup);
+  if (fight.over) paintResult();
 }
 
 function paintBall(ball) {
-  // Bola com um brilho no alto à esquerda: um gradiente radial dá volume.
+  // Bola derrotada fica cinza e meio transparente.
+  ctx.globalAlpha = ball.hp > 0 ? 1 : 0.4;
+  // Um brilho no alto à esquerda: o gradiente radial dá volume à bola.
   const g = ctx.createRadialGradient(
     ball.x - ball.r * 0.35,
     ball.y - ball.r * 0.35,
@@ -116,7 +189,7 @@ function paintBall(ball) {
     ball.r,
   );
   g.addColorStop(0, "#fff");
-  g.addColorStop(0.25, Arena.CLASSES[ball.cls].color);
+  g.addColorStop(0.25, ball.hp > 0 ? Arena.CLASSES[ball.cls].color : "#888");
   g.addColorStop(1, "#000");
   ctx.fillStyle = g;
   ctx.beginPath();
@@ -124,10 +197,140 @@ function paintBall(ball) {
   ctx.fill();
   // A letra do lado (A ou B): no espelho, é ela que diz quem é quem.
   ctx.fillStyle = "#fff";
-  ctx.font = "bold 22px sans-serif";
+  ctx.font = "bold 26px sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(ball.side.toUpperCase(), ball.x, ball.y + 1);
+  ctx.globalAlpha = 1;
+}
+
+/*
+  As armas são desenhadas num sistema de coordenadas girado: translate
+  leva a origem ao centro da bola e rotate aponta o eixo x para onde a
+  arma aponta. Assim cada arma é desenhada "deitada para a direita".
+*/
+function paintWeapon(ball, enemy) {
+  if (ball.hp <= 0) return;
+  const angle =
+    ball.cls === "warrior"
+      ? ball.angle
+      : Math.atan2(enemy.y - ball.y, enemy.x - ball.x);
+  ctx.save();
+  ctx.translate(ball.x, ball.y);
+  ctx.rotate(angle);
+  ctx.lineCap = "round";
+  if (ball.cls === "warrior") {
+    const reach = Arena.CLASSES.warrior.reach;
+    // Lâmina: do fim da guarda até a ponta (o mesmo segmento do arena.blade).
+    ctx.strokeStyle = "#e8f4ff";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(ball.r + 4, 0);
+    ctx.lineTo(ball.r + reach, 0);
+    ctx.stroke();
+    // Guarda dourada, atravessada.
+    ctx.strokeStyle = "#ffd34d";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(ball.r + 4, -10);
+    ctx.lineTo(ball.r + 4, 10);
+    ctx.stroke();
+  } else if (ball.cls === "mage") {
+    // Cajado com a ponta brilhando.
+    ctx.strokeStyle = "#a0703a";
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(ball.r - 6, 0);
+    ctx.lineTo(ball.r + 22, 0);
+    ctx.stroke();
+    ctx.fillStyle = "#e0c8ff";
+    ctx.beginPath();
+    ctx.arc(ball.r + 26, 0, 6, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Arco: meia-lua com a corda.
+    ctx.strokeStyle = "#c8873a";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(ball.r - 4, 0, 22, -Math.PI / 2.4, Math.PI / 2.4);
+    ctx.stroke();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 1;
+    const tip = 22 * Math.sin(Math.PI / 2.4);
+    const back = ball.r - 4 + 22 * Math.cos(Math.PI / 2.4);
+    ctx.beginPath();
+    ctx.moveTo(back, -tip);
+    ctx.lineTo(back, tip);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function paintShot(shot) {
+  if (shot.kind === "mage") {
+    // shadowBlur faz o brilho da energia.
+    ctx.save();
+    ctx.shadowColor = "#c9a6ff";
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = "#e9dcff";
+    ctx.beginPath();
+    ctx.arc(shot.x, shot.y, shot.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+  // Flecha: uma linha na direção do voo, com ponta.
+  const angle = Math.atan2(shot.vy, shot.vx);
+  ctx.save();
+  ctx.translate(shot.x, shot.y);
+  ctx.rotate(angle);
+  ctx.strokeStyle = "#f5e6c8";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-22, 0);
+  ctx.lineTo(0, 0);
+  ctx.stroke();
+  ctx.fillStyle = "#ddd";
+  ctx.beginPath();
+  ctx.moveTo(4, 0);
+  ctx.lineTo(-4, -4);
+  ctx.lineTo(-4, 4);
+  ctx.fill();
+  ctx.restore();
+}
+
+// Número de dano que sobe e some; flecha bloqueada vira um faísca.
+function paintPopup(popup) {
+  const k = popup.age / 0.9;
+  ctx.globalAlpha = 1 - k;
+  if (popup.blocked) {
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(popup.x, popup.y, 4 + k * 14, 0, Math.PI * 2);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = popup.strong ? "#ffd34d" : "#fff";
+    ctx.font = `bold ${popup.strong ? 24 : 18}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.fillText(
+      `-${Math.round(popup.amount)}${popup.strong ? "!" : ""}`,
+      popup.x,
+      popup.y - 10 - k * 30,
+    );
+  }
+  ctx.globalAlpha = 1;
+}
+
+function paintResult() {
+  const S = Arena.SIZE;
+  ctx.fillStyle = "rgb(0 0 0 / 0.45)";
+  ctx.fillRect(0, S / 2 - 40, S, 80);
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 34px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(status.textContent, S / 2, S / 2);
 }
 
 // ---------- Início ----------

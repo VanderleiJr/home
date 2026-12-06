@@ -822,12 +822,16 @@
     "back": "Voltar à página inicial",
     "home": "🌴 Início",
     "arenaLabel": "Arena da luta",
-    "draw": "🎲 Sortear luta",
+    "tie": "Empate!",
     "fighting": "Luta em andamento…",
     "class": {
       "warrior": "Guerreiro",
       "mage": "Mago",
       "archer": "Arqueiro"
-    }
+    },
+    "advantage": "⚡ vantagem",
+    "hp": "Vida de {name}",
+    "winner": "{name} venceu!",
+    "draw": "🎲 Sortear luta"
   }
 }

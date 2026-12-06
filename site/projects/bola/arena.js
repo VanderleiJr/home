@@ -14,7 +14,7 @@
 (() => {
   const SIZE = 600; // lado da arena quadrada, em unidades lógicas
   const DT = 1 / 120; // um passo da simulação, em segundos
-  const RADIUS = 28; // raio das bolas
+  const RADIUS = 36; // raio das bolas
 
   /*
     Quique "Pong": no Pong do Atari, onde a bola bate na raquete decide
@@ -26,13 +26,72 @@
   */
   const EXTRA_ANGLE = (50 * Math.PI) / 180;
   const MAX_ANGLE = (75 * Math.PI) / 180;
+  /*
+    Um tremidinho sorteado (±JITTER) em cada quique. Sem ele, a física
+    é tão certinha que as bolas caem em rotas repetidas (ciclos) e às
+    vezes nunca mais se encontram.
+  */
+  const JITTER = (6 * Math.PI) / 180;
 
-  // As classes. "color" pinta a bola; "speed" em unidades por segundo.
+  /*
+    As classes. Os números foram ajustados com o tools/bola/check.js
+    (milhares de lutas simuladas): mude-os só com o check passando.
+    - hp: pontos de vida; speed: unidades por segundo;
+    - damage: dano de cada acerto; cooldown: segundos entre ataques
+      (na espada, entre dois golpes no mesmo alvo);
+    - guerreiro: a espada gira em volta da bola (spin, rad/s) com a
+      lâmina de "reach" unidades a partir da borda;
+    - mago: a bola de energia persegue o alvo virando no máximo "turn"
+      rad/s; dano menor que o das outras armas;
+    - arqueiro: a flecha vai reto até acertar ou bater na parede.
+  */
   const CLASSES = {
-    warrior: { color: "#ff5a7a", speed: 210 },
-    mage: { color: "#9b6bff", speed: 200 },
-    archer: { color: "#3fd98a", speed: 220 },
+    warrior: {
+      color: "#ff5a7a",
+      speed: 260,
+      hp: 110,
+      damage: 20,
+      cooldown: 0.3,
+      spin: 5,
+      reach: 80,
+    },
+    mage: {
+      color: "#9b6bff",
+      speed: 200,
+      hp: 100,
+      damage: 5,
+      cooldown: 1.4,
+      shot: { speed: 220, radius: 9, turn: 1.8, life: 4 },
+    },
+    archer: {
+      color: "#3fd98a",
+      speed: 220,
+      hp: 85,
+      damage: 10,
+      cooldown: 0.8,
+      shot: { speed: 430, radius: 4, life: 3 },
+    },
   };
+
+  /*
+    Pedra-papel-tesoura: cada classe bate mais forte (× ADVANTAGE) numa
+    outra. BEATS[x] = a classe que x castiga.
+  */
+  const BEATS = { warrior: "archer", mage: "warrior", archer: "mage" };
+  const ADVANTAGE = 1.5;
+
+  /*
+    Morte súbita: a partir de SHRINK_START segundos as paredes andam
+    para dentro (SHRINK_SPEED por segundo, até sobrar um quadrado de
+    lado SIZE - 2 × SHRINK_MAX). Menos espaço = mais encontros, então
+    toda luta termina. TIME_LIMIT é só a rede de segurança: depois dele
+    vence quem tiver mais vida (em %).
+  */
+  const SHRINK_START = 15;
+  const SHRINK_SPEED = 5;
+  const SHRINK_MAX = 180;
+  const TIME_LIMIT = 90;
+
   const CLASS_IDS = Object.keys(CLASSES);
 
   // Aleatório com semente (gerador de Park–Miller): mesma semente,
@@ -61,9 +120,25 @@
         vy: Math.sin(angle) * speed,
         r: RADIUS,
         speed,
+        hp: CLASSES[cls].hp,
+        maxHp: CLASSES[cls].hp,
+        reload: 0.5 + random() * 0.5, // primeiro tiro: daqui a pouco
+        angle: random() * Math.PI * 2, // da espada (guerreiro)
+        spinDir: random() < 0.5 ? 1 : -1,
+        lastHit: -Infinity, // quando a espada acertou pela última vez
+        clash: -Infinity, // último choque de espadas
       };
     };
-    return { time: 0, random, balls: [ball(classA, "a"), ball(classB, "b")] };
+    return {
+      time: 0,
+      inset: 0, // quanto cada parede já andou para dentro
+      random,
+      balls: [ball(classA, "a"), ball(classB, "b")],
+      shots: [], // projéteis no ar (magia e flechas)
+      events: [], // acertos, para a tela mostrar os números de dano
+      over: false,
+      winner: null, // "a", "b" ou "draw"
+    };
   }
 
   /*
@@ -76,7 +151,7 @@
     a parte normal. O ângulo θ entre a velocidade e a normal decide o
     quão "aberta" é a saída; abrimos θ conforme a distância do centro.
   */
-  function bounceWall(b, nx, ny, along) {
+  function bounceWall(state, b, nx, ny, along) {
     const tx = -ny; // tangente: a normal girada 90°
     const ty = nx;
     const vn = Math.abs(b.vx * nx + b.vy * ny); // refletida: sempre para dentro
@@ -84,26 +159,45 @@
     let theta = Math.atan2(vt, vn); // 0 = reto para dentro; ±90° = rente
 
     // -1 numa ponta da parede, 0 no centro, +1 na outra ponta.
-    const offset = Math.max(-1, Math.min(1, (along - SIZE / 2) / (SIZE / 2)));
+    const half = SIZE / 2 - state.inset;
+    const offset = Math.max(-1, Math.min(1, (along - SIZE / 2) / half));
     // Sem componente lateral (bateu reto), abre para o lado do contato.
     const sign = Math.abs(theta) > 1e-6 ? Math.sign(theta) : Math.sign(offset);
     theta =
       sign *
       Math.min(MAX_ANGLE, Math.abs(theta) + Math.abs(offset) * EXTRA_ANGLE);
+    theta += (state.random() * 2 - 1) * JITTER;
+    theta = Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, theta));
 
     // Velocidade constante: só a direção muda.
     b.vx = (Math.cos(theta) * nx + Math.sin(theta) * tx) * b.speed;
     b.vy = (Math.cos(theta) * ny + Math.sin(theta) * ty) * b.speed;
   }
 
-  function walls(b) {
+  // Paredes em "lo" e "hi" (encolhem na morte súbita).
+  function walls(state, b) {
+    const lo = state.inset;
+    const hi = SIZE - state.inset;
     // Só quica se estiver indo contra a parede (evita quicar duas vezes).
-    if (b.x - b.r < 0 && b.vx < 0) ((b.x = b.r), bounceWall(b, 1, 0, b.y));
-    if (b.x + b.r > SIZE && b.vx > 0)
-      ((b.x = SIZE - b.r), bounceWall(b, -1, 0, b.y));
-    if (b.y - b.r < 0 && b.vy < 0) ((b.y = b.r), bounceWall(b, 0, 1, b.x));
-    if (b.y + b.r > SIZE && b.vy > 0)
-      ((b.y = SIZE - b.r), bounceWall(b, 0, -1, b.x));
+    if (b.x - b.r < lo && b.vx < 0) {
+      b.x = lo + b.r;
+      bounceWall(state, b, 1, 0, b.y);
+    }
+    if (b.x + b.r > hi && b.vx > 0) {
+      b.x = hi - b.r;
+      bounceWall(state, b, -1, 0, b.y);
+    }
+    if (b.y - b.r < lo && b.vy < 0) {
+      b.y = lo + b.r;
+      bounceWall(state, b, 0, 1, b.x);
+    }
+    if (b.y + b.r > hi && b.vy > 0) {
+      b.y = hi - b.r;
+      bounceWall(state, b, 0, -1, b.x);
+    }
+    // Parede que avançou sobre uma bola parada no canto: empurra.
+    b.x = Math.max(lo + b.r, Math.min(hi - b.r, b.x));
+    b.y = Math.max(lo + b.r, Math.min(hi - b.r, b.y));
   }
 
   /*
@@ -139,18 +233,219 @@
     }
   }
 
-  // Um passo de DT segundos.
-  function step(state) {
-    state.time += DT;
-    for (const b of state.balls) {
-      b.x += b.vx * DT;
-      b.y += b.vy * DT;
-      walls(b);
-    }
-    collide(state.balls[0], state.balls[1]);
+  // ---------- Combate ----------
+
+  // Dano já com a vantagem de classe; registra o evento para a tela.
+  function hurt(state, attacker, target, x, y) {
+    let amount = CLASSES[attacker.cls].damage;
+    const strong = BEATS[attacker.cls] === target.cls;
+    if (strong) amount *= ADVANTAGE;
+    target.hp = Math.max(0, target.hp - amount);
+    state.events.push({ x, y, amount, strong, side: target.side });
   }
 
-  const Arena = { SIZE, DT, CLASSES, CLASS_IDS, makeRandom, create, step };
+  // Ponta e base da lâmina: um segmento que gira em volta do dono.
+  function blade(b) {
+    const { reach } = CLASSES.warrior;
+    const cos = Math.cos(b.angle);
+    const sin = Math.sin(b.angle);
+    return {
+      x1: b.x + cos * (b.r + 4),
+      y1: b.y + sin * (b.r + 4),
+      x2: b.x + cos * (b.r + reach),
+      y2: b.y + sin * (b.r + reach),
+    };
+  }
+
+  /*
+    Distância de um ponto a um segmento: projetamos o ponto na reta do
+    segmento (produto escalar), prendemos a projeção entre as pontas
+    (0..1) e medimos até ali. Se for menor que o raio, a lâmina toca a bola.
+  */
+  function segmentDistance(s, px, py) {
+    const dx = s.x2 - s.x1;
+    const dy = s.y2 - s.y1;
+    const k = Math.max(
+      0,
+      Math.min(1, ((px - s.x1) * dx + (py - s.y1) * dy) / (dx * dx + dy * dy)),
+    );
+    return Math.hypot(px - (s.x1 + k * dx), py - (s.y1 + k * dy));
+  }
+
+  // Dois segmentos se cruzam? (sinais dos produtos vetoriais)
+  function segmentsCross(p, q) {
+    const cross = (ax, ay, bx, by, cx, cy) =>
+      (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    const d1 = cross(q.x1, q.y1, q.x2, q.y2, p.x1, p.y1);
+    const d2 = cross(q.x1, q.y1, q.x2, q.y2, p.x2, p.y2);
+    const d3 = cross(p.x1, p.y1, p.x2, p.y2, q.x1, q.y1);
+    const d4 = cross(p.x1, p.y1, p.x2, p.y2, q.x2, q.y2);
+    return d1 * d2 < 0 && d3 * d4 < 0;
+  }
+
+  function sword(state, b, enemy) {
+    const cls = CLASSES.warrior;
+    b.angle += cls.spin * b.spinDir * DT;
+    const s = blade(b);
+    if (
+      state.time - b.lastHit >= cls.cooldown &&
+      segmentDistance(s, enemy.x, enemy.y) < enemy.r
+    ) {
+      b.lastHit = state.time;
+      hurt(state, b, enemy, enemy.x, enemy.y - enemy.r);
+    }
+  }
+
+  // Mago e arqueiro: quando a recarga zera, atiram mirando o inimigo.
+  function shoot(state, b, enemy) {
+    b.reload -= DT;
+    if (b.reload > 0) return;
+    const cls = CLASSES[b.cls];
+    b.reload = cls.cooldown;
+    const angle = Math.atan2(enemy.y - b.y, enemy.x - b.x);
+    state.shots.push({
+      kind: b.cls,
+      side: b.side,
+      x: b.x + Math.cos(angle) * (b.r + cls.shot.radius),
+      y: b.y + Math.sin(angle) * (b.r + cls.shot.radius),
+      vx: Math.cos(angle) * cls.shot.speed,
+      vy: Math.sin(angle) * cls.shot.speed,
+      r: cls.shot.radius,
+      life: cls.shot.life,
+    });
+  }
+
+  /*
+    Teleguiado: a cada passo a magia gira um pouco em direção ao alvo,
+    mas no máximo turn × DT radianos. Por isso ela faz curvas e uma
+    bola rápida, mudando de rumo no quique, às vezes escapa.
+  */
+  function homing(shot, target) {
+    const { turn, speed } = CLASSES.mage.shot;
+    const current = Math.atan2(shot.vy, shot.vx);
+    const wanted = Math.atan2(target.y - shot.y, target.x - shot.x);
+    // Diferença entre ângulos levada para -π..π (o caminho mais curto).
+    let diff = wanted - current;
+    diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    const angle = current + Math.max(-turn * DT, Math.min(turn * DT, diff));
+    shot.vx = Math.cos(angle) * speed;
+    shot.vy = Math.sin(angle) * speed;
+  }
+
+  function moveShots(state) {
+    const [a, b] = state.balls;
+    state.shots = state.shots.filter((shot) => {
+      const owner = shot.side === "a" ? a : b;
+      const target = shot.side === "a" ? b : a;
+      if (shot.kind === "mage") homing(shot, target);
+      shot.x += shot.vx * DT;
+      shot.y += shot.vy * DT;
+      shot.life -= DT;
+      /*
+        A espada bloqueia flechas (é por isso que o guerreiro vence o
+        arqueiro), mas não a magia: a energia atravessa o metal.
+      */
+      if (
+        shot.kind === "archer" &&
+        target.cls === "warrior" &&
+        segmentDistance(blade(target), shot.x, shot.y) < shot.r + 3
+      ) {
+        state.events.push({ x: shot.x, y: shot.y, blocked: true });
+        return false;
+      }
+      if (
+        Math.hypot(shot.x - target.x, shot.y - target.y) <
+        target.r + shot.r
+      ) {
+        hurt(state, owner, target, shot.x, shot.y);
+        return false;
+      }
+      // Some ao tocar a parede ou quando o tempo de vida acaba.
+      const lo = state.inset;
+      const hi = SIZE - lo;
+      const inside = shot.x > lo && shot.x < hi && shot.y > lo && shot.y < hi;
+      return inside && shot.life > 0;
+    });
+  }
+
+  function attack(state, b, enemy) {
+    if (b.cls === "warrior") sword(state, b, enemy);
+    else shoot(state, b, enemy);
+  }
+
+  /*
+    Duas espadas que se cruzam (guerreiro × guerreiro) batem e invertem
+    o giro — uma pequena pausa para não ficarem grudadas.
+  */
+  function clashSwords(state, a, b) {
+    if (a.cls !== "warrior" || b.cls !== "warrior") return;
+    if (state.time - a.clash < 0.25) return;
+    if (!segmentsCross(blade(a), blade(b))) return;
+    a.spinDir *= -1;
+    b.spinDir *= -1;
+    a.clash = b.clash = state.time;
+  }
+
+  function finish(state) {
+    const [a, b] = state.balls;
+    if (a.hp > 0 && b.hp > 0 && state.time < TIME_LIMIT) return;
+    state.over = true;
+    // No tempo esgotado (ou morte dupla), compara a vida em porcentagem.
+    const pa = a.hp / a.maxHp;
+    const pb = b.hp / b.maxHp;
+    state.winner = pa > pb ? "a" : pb > pa ? "b" : "draw";
+  }
+
+  // Um passo de DT segundos.
+  function step(state) {
+    if (state.over) return;
+    state.time += DT;
+    state.inset = Math.min(
+      SHRINK_MAX,
+      Math.max(0, state.time - SHRINK_START) * SHRINK_SPEED,
+    );
+    const [a, b] = state.balls;
+    for (const ball of state.balls) {
+      ball.x += ball.vx * DT;
+      ball.y += ball.vy * DT;
+      walls(state, ball);
+    }
+    collide(a, b);
+    // O choque pode empurrar uma bola para dentro da parede: confere de novo.
+    walls(state, a);
+    walls(state, b);
+    attack(state, a, b);
+    attack(state, b, a);
+    clashSwords(state, a, b);
+    moveShots(state);
+    finish(state);
+  }
+
+  // Roda uma luta inteira de uma vez (testes): devolve o estado final.
+  function simulate(classA, classB, seed) {
+    const state = create(classA, classB, seed);
+    while (!state.over) {
+      step(state);
+      state.events.length = 0;
+    }
+    return state;
+  }
+
+  const Arena = {
+    SIZE,
+    DT,
+    CLASSES,
+    CLASS_IDS,
+    BEATS,
+    ADVANTAGE,
+    TIME_LIMIT,
+    SHRINK_START,
+    makeRandom,
+    create,
+    step,
+    simulate,
+    blade,
+  };
 
   // Node (testes) ou navegador (variável global window.Arena).
   if (typeof module === "object" && module.exports) module.exports = Arena;

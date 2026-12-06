@@ -66,3 +66,36 @@
   gap: 6px;
   margin: 8px 0;
 }
+
+.fighter-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  min-width: 0;
+}
+
+.fighter-b .fighter-info {
+  justify-content: flex-end;
+}
+
+/* Barra de vida: o <progress> nativo, redesenhado no estilo Win98. */
+.hp {
+  appearance: none;
+  flex: 1 1 100%;
+  height: 12px;
+  border: 1px solid #808080;
+  background: #fff;
+}
+
+.hp::-webkit-progress-bar {
+  background: #fff;
+}
+
+.hp::-webkit-progress-value {
+  background: #000080;
+}
+
+.hp::-moz-progress-bar {
+  background: #000080;
+}

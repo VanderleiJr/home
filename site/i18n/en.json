@@ -503,12 +503,16 @@
     "back": "Back to the home page",
     "home": "🌴 Home",
     "arenaLabel": "Fight arena",
-    "draw": "🎲 Draw a fight",
+    "tie": "Draw!",
     "fighting": "Fight in progress…",
     "class": {
       "warrior": "Warrior",
       "mage": "Mage",
       "archer": "Archer"
-    }
+    },
+    "advantage": "⚡ advantage",
+    "hp": "{name}'s health",
+    "winner": "{name} wins!",
+    "draw": "🎲 Draw a fight"
   }
 }
