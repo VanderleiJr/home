@@ -308,7 +308,8 @@
     "stepDown": "Play the key a half step below the blue one (its left neighbor).",
     "groups": {
       "white": "🎹 White keys",
-      "black": "⬛ Black keys"
+      "black": "⬛ Black keys",
+      "scales": "🖐 Scales and fingering"
     },
     "levels": {
       "white-c": "Find C",
@@ -318,7 +319,12 @@
       "black-cd": "C♯ D♯",
       "black-fga": "F♯ G♯ A♯",
       "black-flats": "Flats",
-      "black-step": "Half step"
+      "black-step": "Half step",
+      "scale-c5": "Five fingers",
+      "scale-c": "C major",
+      "scale-g": "G major",
+      "scale-f": "F major",
+      "scale-am": "A minor"
     },
     "tips": {
       "white-c": "Black keys come in groups of <b>2</b> and <b>3</b>. <b>C</b> (Do) is the white key just <b>left of the group of 2</b>. The pattern repeats along the keyboard: each repetition is an <b>octave</b>.",
@@ -330,8 +336,23 @@
       "black-fga": "In the group of 3 black keys: <b>F♯ G♯ A♯</b>, each one right of the white key with the same name.",
       "black-flats": "<b>Flat (♭)</b> = a half step down. The same black key has two names: C♯ is also <b>D♭</b> (left of D). This is called <b>enharmonic</b> equivalence.",
       "black-step": "A <b>half step</b> is the smallest distance on the keyboard: the neighbor key, white or black. Careful: between <b>E and F</b> and between <b>B and C</b> there is no black key — there the half step goes white to white.",
-      "black:review": "Review of all 12 notes: sharps, flats and half steps."
+      "black:review": "Review of all 12 notes: sharps, flats and half steps.",
+      "scale-c5": "Fingers have numbers: <b>1 = thumb</b>, 2 = index, 3 = middle, 4 = ring, <b>5 = pinky</b>. Rest your right hand with the thumb on C: one finger per key, from C to G. Play up and down without looking at your fingers.",
+      "scale-c": "The <b>C major scale</b> uses the 8 white keys from C to C. For 8 notes with 5 fingers: play C D E with <b>1 2 3</b>, then pass the <b>thumb under</b> your hand to F; go on with 1 2 3 4 5. Going down, finger 3 crosses over the thumb.",
+      "scale-g": "<b>G major</b> has the same pattern of whole and half steps as C major, starting on G — so it needs one black key: <b>F♯</b>. Same fingering as C: 1 2 3, thumb under, 1 2 3 4 5.",
+      "scale-f": "<b>F major</b> has <b>B♭</b>. Here the thumb passes after the <b>4th finger</b>: F G A B♭ with 1 2 3 4, thumb on C, then 1 2 3 4 up to F — the thumb should not land on a black key.",
+      "scale-am": "<b>A minor</b> uses the same white keys as C major but starts on A: the order of steps changes and it sounds sadder. It is the <b>relative minor</b> of C. Fingering: 1 2 3, thumb under, 1 2 3 4 5.",
+      "scales:review": "Scales review, no help: the scale and direction (↑ up, ↓ down) are drawn at random."
     },
-    "lesson": "Lesson"
+    "lesson": "Lesson",
+    "scaleDone": "✔ Scale complete!",
+    "scaleMiss": "✘ Now it's {name}, with finger {finger} (the yellow key)",
+    "scales": {
+      "c5": "C D E F G",
+      "c": "C major",
+      "g": "G major",
+      "f": "F major",
+      "am": "A minor"
+    }
   }
 }

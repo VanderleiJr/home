@@ -102,7 +102,7 @@ for (const octaves of [1, 2, 3]) {
   }
 }
 
-for (const level of Lessons.LEVELS) {
+for (const level of Lessons.LEVELS.filter((l) => !l.kinds.includes("scale"))) {
   check(`perguntas de ${level.id}`, () => {
     for (const range of RANGES) {
       let previous = null;
@@ -134,6 +134,53 @@ for (const level of Lessons.LEVELS) {
         }
         if (q.flat) assert.ok(Music.isBlack(q.pc), "bemol em tecla branca");
         previous = q;
+      }
+    }
+  });
+}
+
+check("escalas: degraus, dedos e tecla de partida", () => {
+  const MAJOR = [2, 2, 1, 2, 2, 2, 1]; // tom tom semitom tom tom tom semitom
+  for (const [name, scale] of Object.entries(Lessons.SCALES)) {
+    assert.equal(scale.steps.length, scale.fingers.length, name);
+    const gaps = scale.steps.slice(1).map((step, i) => step - scale.steps[i]);
+    if (["c", "g", "f"].includes(name)) assert.deepEqual(gaps, MAJOR, name);
+    // O polegar (1) nunca numa tecla preta.
+    scale.steps.forEach((step, i) => {
+      if (scale.fingers[i] === 1) {
+        assert.ok(
+          !Music.isBlack(scale.tonic + step),
+          `${name}: polegar na preta`,
+        );
+      }
+    });
+  }
+  // Fá maior tem Si♭ (10), Sol maior tem Fá♯ (6).
+  const pcs = (name) =>
+    Lessons.SCALES[name].steps.map((s) =>
+      Music.pitchClass(Lessons.SCALES[name].tonic + s),
+    );
+  assert.ok(pcs("f").includes(10) && pcs("g").includes(6));
+});
+
+for (const level of Lessons.LEVELS.filter((l) => l.kinds.includes("scale"))) {
+  check(`rodadas de ${level.id}`, () => {
+    for (const range of RANGES) {
+      for (let index = 0; index < level.size; index++) {
+        const q = Lessons.makeQuestion(level, range, random, null, index);
+        const base = Lessons.scaleBase(q, range);
+        assert.equal(Music.pitchClass(base), q.pc);
+        assert.ok(base >= range.from && base < range.from + 12);
+        // Tocar a sequência certa passa em todas as posições; um semitom ao lado, não.
+        q.offsets.forEach((offset, step) => {
+          assert.ok(Lessons.judgeStep(q, step, base + offset));
+          assert.ok(
+            Lessons.judgeStep(q, step, base + offset + 12),
+            "outra oitava",
+          );
+          assert.ok(!Lessons.judgeStep(q, step, base + offset + 1));
+        });
+        if (q.direction < 0) assert.equal(q.offsets[0], Math.max(...q.offsets));
       }
     }
   });

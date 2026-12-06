@@ -627,7 +627,8 @@
     "stepDown": "Toque a tecla meio tom abaixo da azul (a vizinha da esquerda).",
     "groups": {
       "white": "🎹 Teclas brancas",
-      "black": "⬛ Teclas pretas"
+      "black": "⬛ Teclas pretas",
+      "scales": "🖐 Escalas e dedilhado"
     },
     "levels": {
       "white-c": "Ache o Dó",
@@ -637,7 +638,12 @@
       "black-cd": "Dó♯ Ré♯",
       "black-fga": "Fá♯ Sol♯ Lá♯",
       "black-flats": "Bemóis",
-      "black-step": "Meio tom"
+      "black-step": "Meio tom",
+      "scale-c5": "Cinco dedos",
+      "scale-c": "Dó maior",
+      "scale-g": "Sol maior",
+      "scale-f": "Fá maior",
+      "scale-am": "Lá menor"
     },
     "tips": {
       "white-c": "As teclas pretas vêm em grupos de <b>2</b> e de <b>3</b>. O <b>Dó</b> é a tecla branca logo à <b>esquerda do grupo de 2</b>. Esse padrão se repete por todo o teclado: cada repetição é uma <b>oitava</b>.",
@@ -649,8 +655,23 @@
       "black-fga": "No grupo de 3 pretas: <b>Fá♯ Sol♯ Lá♯</b>, cada uma à direita da branca de mesmo nome.",
       "black-flats": "<b>Bemol (♭)</b> = meio tom abaixo. A mesma tecla preta tem dois nomes: o Dó♯ é também o <b>Ré♭</b> (à esquerda do Ré). Isso se chama <b>enarmonia</b>.",
       "black-step": "<b>Meio tom</b> é a menor distância do teclado: a tecla vizinha, branca ou preta. Atenção: entre <b>Mi e Fá</b> e entre <b>Si e Dó</b> não há preta — ali o meio tom é de branca para branca.",
-      "black:review": "Revisão das 12 notas: sustenidos, bemóis e meios tons."
+      "black:review": "Revisão das 12 notas: sustenidos, bemóis e meios tons.",
+      "scale-c5": "Os dedos têm números: <b>1 = polegar</b>, 2 = indicador, 3 = médio, 4 = anelar, <b>5 = mindinho</b>. Apoie a mão direita com o polegar no Dó: cada dedo fica numa tecla, de Dó até Sol. Toque subindo e descendo, sem olhar para os dedos.",
+      "scale-c": "A <b>escala de Dó maior</b> usa as 8 brancas de Dó a Dó. Para 8 notas com 5 dedos: toque Dó Ré Mi com <b>1 2 3</b> e passe o <b>polegar por baixo</b> da mão até o Fá; siga com 1 2 3 4 5. Descendo, o 3 cruza por cima do polegar.",
+      "scale-g": "<b>Sol maior</b> tem o mesmo desenho de tons e semitons da de Dó, começando no Sol — e por isso precisa de uma preta: o <b>Fá♯</b>. Dedilhado igual ao de Dó: 1 2 3, polegar por baixo, 1 2 3 4 5.",
+      "scale-f": "<b>Fá maior</b> tem o <b>Si♭</b>. Aqui o polegar passa depois do <b>4º dedo</b>: Fá Sol Lá Si♭ com 1 2 3 4, polegar no Dó, e 1 2 3 4 até o Fá — o polegar não pode cair numa tecla preta.",
+      "scale-am": "<b>Lá menor</b> usa as mesmas teclas brancas de Dó maior, mas começa no Lá: a ordem dos tons muda e o som fica mais triste. É a <b>relativa menor</b> de Dó. Dedilhado: 1 2 3, polegar por baixo, 1 2 3 4 5.",
+      "scales:review": "Revisão das escalas, sem ajuda: a escala e a direção (↑ subindo, ↓ descendo) são sorteadas."
     },
-    "lesson": "Lição"
+    "lesson": "Lição",
+    "scaleDone": "✔ Escala completa!",
+    "scaleMiss": "✘ Agora é {name}, com o dedo {finger} (a tecla amarela)",
+    "scales": {
+      "c5": "Dó Ré Mi Fá Sol",
+      "c": "Dó maior",
+      "g": "Sol maior",
+      "f": "Fá maior",
+      "am": "Lá menor"
+    }
   }
 }

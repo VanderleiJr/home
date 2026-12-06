@@ -132,6 +132,7 @@ function build() {
     if (down.has(midi)) key.classList.add("is-down");
     // Remontar o teclado (outra oitava, outra largura) mantém as marcas da lição.
     for (const cls of marks.get(midi) ?? []) key.classList.add(cls);
+    if (fingers.has(midi)) key.dataset.finger = fingers.get(midi);
     keyOf.set(midi, key);
     keys.push(key);
   }
@@ -435,6 +436,20 @@ function clearMarks() {
     keyOf.get(midi)?.classList.remove(...classes);
   }
   marks.clear();
+  for (const midi of fingers.keys()) delete keyOf.get(midi)?.dataset.finger;
+  fingers.clear();
+}
+
+/*
+  Dedilhado: o número do dedo (1 = polegar … 5 = mindinho) aparece sobre
+  a tecla, via data-finger + content: attr() no CSS.
+*/
+const fingers = new Map(); // nota → dedo
+
+function setFinger(midi, finger) {
+  fingers.set(midi, finger);
+  const key = keyOf.get(midi);
+  if (key) key.dataset.finger = finger;
 }
 
 // ---------- Jornada ----------
@@ -498,6 +513,7 @@ function demo() {
   const id = ++demoId;
   const base = Math.max(range.from, Music.midiOf(0, store.settings.octave));
   let notes;
+  if (level.kinds.includes("scale")) return demoScale(id);
   if (level.kinds.includes("octave")) notes = [base, base + 12];
   else if (level.kinds.includes("step"))
     notes = [0, 1, 2, 3, 4, 5].map((n) => base + 4 + n);
@@ -516,6 +532,26 @@ function demo() {
   });
 }
 
+// Escala: mostra os dedos e toca subindo, cada tecla acendendo na vez.
+function demoScale(id) {
+  clearMarks();
+  const q = Lessons.makeQuestion(session.level, range, Math.random, null, 0);
+  const base = Lessons.scaleBase(q, range);
+  q.offsets.forEach((offset, i) => setFinger(base + offset, q.fingers[i]));
+  q.offsets.forEach((offset, i) => {
+    const midi = base + offset;
+    setTimeout(() => {
+      if (id !== demoId || screen !== "intro") return;
+      mark(midi, "is-demo");
+      Synth.noteOn(midi);
+      setTimeout(() => {
+        unmark(midi, "is-demo");
+        Synth.noteOff(midi);
+      }, 330);
+    }, i * 400);
+  });
+}
+
 function begin() {
   const { index, level } = session;
   session = {
@@ -523,6 +559,7 @@ function begin() {
     level,
     asked: 0,
     hits: 0,
+    total: 0, // notas julgadas (numa escala, cada nota conta)
     score: 0,
     streak: 0,
     maxStreak: 0,
@@ -547,6 +584,7 @@ function ask() {
     range,
     Math.random,
     session.question,
+    session.asked,
   );
   session.question = q;
   session.locked = false;
@@ -562,6 +600,7 @@ function ask() {
   if (q.mark !== undefined) mark(q.mark, "is-mark");
   $(".prompt-note").innerHTML = note;
   $(".prompt-text").textContent = text;
+  if (q.kind === "scale") askScale(q);
   $(".feedback").textContent = "";
   $(".feedback").className = "feedback";
   updateHud();
@@ -584,7 +623,9 @@ function updateHud() {
 function onNote(midi) {
   if (screen === "intro") demoId++; // tocar interrompe a demonstração
   if (screen !== "game" || session.locked) return;
+  if (session.question.kind === "scale") return onScaleNote(midi);
   session.locked = true;
+  session.total++;
   const q = session.question;
   const feedback = $(".feedback");
   if (Lessons.judge(q, midi)) {
@@ -610,6 +651,96 @@ function onNote(midi) {
   setTimeout(next, Lessons.judge(q, midi) ? 600 : 1500);
 }
 
+/*
+  Escala: o pedido vira a lista das notas, cada uma com o seu dedo, e o
+  aluno toca uma por uma. "step" é a posição atual; errar não avança —
+  a tecla certa pisca e é preciso tocá-la para seguir (a nota conta
+  como erro). Nas rodadas guiadas, a próxima tecla brilha.
+*/
+function askScale(q) {
+  session.step = 0;
+  session.stepMissed = false;
+  session.base = Lessons.scaleBase(q, range);
+  q.offsets.forEach((offset, i) =>
+    setFinger(session.base + offset, q.fingers[i]),
+  );
+  const arrow = q.direction > 0 ? "↑" : "↓";
+  $(".prompt-note").textContent = `${t(`scales.${q.scale}`)} ${arrow}`;
+  const list = q.offsets.map((offset, i) => {
+    const item = span("seq-note", pcName(q.pc + offset, q.flat).name);
+    const finger = document.createElement("sup");
+    finger.textContent = q.fingers[i];
+    item.append(finger);
+    return item;
+  });
+  $(".prompt-text").replaceChildren(...list);
+  showStep();
+}
+
+// Destaca a nota da vez na lista e, se a rodada é guiada, no teclado.
+function showStep() {
+  const q = session.question;
+  $(".prompt-text")
+    .querySelectorAll(".seq-note")
+    .forEach((item, i) => {
+      item.classList.toggle("is-done", i < session.step);
+      item.classList.toggle("is-current", i === session.step);
+    });
+  if (q.guided && session.step < q.offsets.length) {
+    mark(session.base + q.offsets[session.step], "is-next");
+  }
+}
+
+// Pisca uma classe numa tecla por um instante.
+function flash(midi, cls, ms) {
+  mark(midi, cls);
+  setTimeout(() => unmark(midi, cls), ms);
+}
+
+function onScaleNote(midi) {
+  const q = session.question;
+  const target = session.base + q.offsets[session.step];
+  const feedback = $(".feedback");
+  feedback.className = "feedback";
+  if (Lessons.judgeStep(q, session.step, midi)) {
+    // Só vale ponto a nota acertada de primeira.
+    if (!session.stepMissed) {
+      session.hits++;
+      session.streak++;
+      session.maxStreak = Math.max(session.maxStreak, session.streak);
+      session.score += 10 * combo();
+    }
+    session.total++;
+    unmark(target, "is-next");
+    unmark(target, "is-answer");
+    flash(midi, "is-hit", 250);
+    session.step++;
+    session.stepMissed = false;
+    feedback.textContent = "";
+    if (session.step === q.offsets.length) {
+      session.locked = true;
+      feedback.textContent = t("scaleDone");
+      feedback.classList.add("is-hit");
+      setTimeout(next, 900);
+    }
+    showStep();
+  } else {
+    if (!session.stepMissed) {
+      session.stepMissed = true;
+      session.streak = 0;
+      session.missed.add(pcName(target, q.flat).name);
+    }
+    flash(midi, "is-miss", 400);
+    mark(target, "is-answer");
+    feedback.textContent = t("scaleMiss", {
+      name: pcName(target, q.flat).name,
+      finger: q.fingers[session.step],
+    });
+    feedback.classList.add("is-miss");
+  }
+  updateHud();
+}
+
 // A resposta certa mais perto da nota tocada, trazida para o trecho visível.
 function visibleAnswer(q, played) {
   let key = Lessons.answerKey(q, played);
@@ -626,8 +757,8 @@ function next() {
 }
 
 function finish() {
-  const { index, hits, level } = session;
-  const stars = Lessons.rate(hits, level.size);
+  const { index, hits, total, level } = session;
+  const stars = Lessons.rate(hits, total);
   const wasLocked = index + 1 < LEVELS.length && !isUnlocked(index + 1);
   // Guarda só a melhor nota: jogar de novo nunca piora o progresso.
   store.journey[level.id] = Math.max(starsOf(index), stars);
@@ -645,7 +776,7 @@ function finish() {
     stars && index + 1 < LEVELS.length
   );
   $("[data-result='score']").textContent = session.score;
-  $("[data-result='hits']").textContent = `${hits} / ${level.size}`;
+  $("[data-result='hits']").textContent = `${hits} / ${total}`;
   $("[data-result='streak']").textContent = session.maxStreak;
   $(".missed").textContent = session.missed.size
     ? [...session.missed].join(" · ")

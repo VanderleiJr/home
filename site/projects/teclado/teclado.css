@@ -403,6 +403,74 @@ kbd {
   }
 }
 
+/*
+  Dedilhado: o número do dedo num círculo no alto da tecla. content:
+  attr(data-finger) mostra o valor do atributo sem nenhum elemento extra.
+*/
+.key[data-finger]::before {
+  content: attr(data-finger);
+  position: absolute;
+  top: 22px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font: bold 12px var(--font);
+  color: #fff;
+  background: var(--purple);
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.key-black[data-finger]::before {
+  top: auto;
+  bottom: 28px;
+  width: 16px;
+  height: 16px;
+  font-size: 10px;
+}
+
+/* A próxima tecla de uma escala guiada brilha, pulsando. */
+.key.is-next {
+  animation: next 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes next {
+  from {
+    box-shadow: inset 0 0 0 3px var(--cyan);
+  }
+  to {
+    box-shadow:
+      inset 0 0 0 3px var(--cyan),
+      0 0 14px 4px var(--cyan);
+  }
+}
+
+/* A escala no pedido: cada nota com o dedo em sobrescrito. */
+.seq-note {
+  display: inline-block;
+  margin: 0 4px;
+  font-size: 16px;
+  color: #666;
+}
+
+.seq-note sup {
+  margin-left: 1px;
+  font-size: 10px;
+  color: var(--purple);
+}
+
+.seq-note.is-done {
+  color: #067a4f;
+}
+
+.seq-note.is-current {
+  font-weight: bold;
+  color: #000;
+  text-decoration: underline 2px var(--pink);
+  text-underline-offset: 4px;
+}
+
 /* ---------- Jornada ---------- */
 
 .win-journey {
@@ -501,7 +569,8 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   .end-note,
   .level.is-current,
-  .key.is-answer {
+  .key.is-answer,
+  .key.is-next {
     animation: none;
   }
 }
