@@ -471,14 +471,27 @@ kbd {
   text-underline-offset: 4px;
 }
 
+/* Notas já escolhidas de um acorde: ficam acesas até completar. */
+.key-white.is-chosen {
+  background: linear-gradient(#e6f0ff, #9fc3ff);
+}
+
+.key-black.is-chosen {
+  background: linear-gradient(#1d3f7a, #3f7fe6);
+}
+
 /* ---------- Jornada ---------- */
 
+/*
+  Jogo, jornada e acordes dividem a linha de cima (500 + 340 + 340 px
+  cabem numa tela de 1280); o teclado fica sozinho na linha de baixo.
+*/
 .win-journey {
-  flex: 0 1 400px;
+  flex: 0 1 340px;
 }
 
 .level-map {
-  max-height: 420px;
+  max-height: 300px;
   margin-bottom: 8px;
   overflow-y: auto;
   /* Espaço da barra reservado (veja win98.css): o mapa não pula. */
@@ -573,4 +586,77 @@ kbd {
   .key.is-next {
     animation: none;
   }
+}
+
+/* ---------- acordes.txt ---------- */
+
+.win-chords {
+  position: relative;
+  flex: 0 1 340px;
+}
+
+.chord-table {
+  max-height: 300px;
+  padding: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  transition: filter 0.3s;
+}
+
+.chord-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.chord-table th {
+  padding: 2px 6px;
+  font-weight: normal;
+  text-align: left;
+}
+
+/* Cabeçalho fixo: position: sticky prende a linha no topo ao rolar. */
+.chord-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: #fff;
+  background: var(--purple);
+}
+
+.chord-table tbody tr:nth-child(even) {
+  background: #f5eeff;
+}
+
+.chord-table td {
+  padding: 2px;
+}
+
+.chord-button {
+  width: 100%;
+  min-width: 0;
+  padding: 3px 2px;
+}
+
+/*
+  Sem cola: durante a partida a tabela fica borrada (filter) e o aviso
+  aparece por cima, centralizado — o mesmo truque do kana.exe.
+*/
+.is-playing .chord-table {
+  filter: blur(8px) grayscale(0.4);
+}
+
+.table-hidden {
+  display: none;
+}
+
+.is-playing .table-hidden {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  font-weight: bold;
+  text-align: center;
+  pointer-events: none;
 }

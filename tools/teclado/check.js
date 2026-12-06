@@ -102,7 +102,9 @@ for (const octaves of [1, 2, 3]) {
   }
 }
 
-for (const level of Lessons.LEVELS.filter((l) => !l.kinds.includes("scale"))) {
+for (const level of Lessons.LEVELS.filter((l) =>
+  l.kinds.every((kind) => ["find", "octave", "step"].includes(kind)),
+)) {
   check(`perguntas de ${level.id}`, () => {
     for (const range of RANGES) {
       let previous = null;
@@ -181,6 +183,49 @@ for (const level of Lessons.LEVELS.filter((l) => l.kinds.includes("scale"))) {
           assert.ok(!Lessons.judgeStep(q, step, base + offset + 1));
         });
         if (q.direction < 0) assert.equal(q.offsets[0], Math.max(...q.offsets));
+      }
+    }
+  });
+}
+
+check("cifras", () => {
+  assert.deepEqual(Music.parseChord("C").pcs, [0, 4, 7]);
+  assert.deepEqual(Music.parseChord("Am").pcs, [9, 0, 4]);
+  assert.deepEqual(Music.parseChord("G7").pcs, [7, 11, 2, 5]);
+  assert.deepEqual(Music.parseChord("B♭").pcs, [10, 2, 5]);
+  assert.equal(Music.parseChord("C/E").bass, 4);
+  assert.throws(() => Music.parseChord("H"));
+});
+
+for (const level of Lessons.LEVELS.filter((l) => l.kinds.includes("chord"))) {
+  check(`acordes de ${level.id}`, () => {
+    for (const symbol of level.chords) {
+      const q = { kind: "chord", ...Music.parseChord(symbol) };
+      // Em 2 ou 3 oitavas, o acorde mostrado cabe inteiro na tela.
+      for (const range of RANGES.filter((r) => r.to - r.from >= 24)) {
+        const notes = Lessons.chordVoicing(q, range);
+        assert.ok(
+          notes.every((m) => m >= range.from && m <= range.to),
+          symbol,
+        );
+        assert.equal(Lessons.judgeChord(q, notes), "hit", symbol);
+        // O reconhecimento ao vivo dá a mesma cifra.
+        assert.equal(Music.identifyChord(notes).symbol, symbol);
+        // Em qualquer ordem e com uma oitava a mais, ainda vale.
+        const shuffled = [...notes]
+          .reverse()
+          .concat(notes[notes.length - 1] + 12);
+        assert.equal(Lessons.judgeChord(q, shuffled), "hit", symbol);
+        // Faltando a última nota, ainda não; com uma nota de fora, erro.
+        assert.equal(Lessons.judgeChord(q, notes.slice(0, -1)), "partial");
+        const outside = [...Array(12).keys()].find((pc) => !q.pcs.includes(pc));
+        assert.equal(Lessons.judgeChord(q, [notes[0], 60 + outside]), "miss");
+      }
+      // Inversão pedida e baixo errado: "bass".
+      if (q.bass !== null) {
+        const root = 48 + q.root;
+        const wrong = [root, ...q.pcs.map((pc) => 60 + pc)];
+        assert.equal(Lessons.judgeChord(q, wrong), "bass", symbol);
       }
     }
   });

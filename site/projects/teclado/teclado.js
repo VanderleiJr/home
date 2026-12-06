@@ -474,6 +474,8 @@ function show(name) {
   for (const [key, el] of Object.entries(screens)) el.hidden = key !== name;
   keysEl.classList.toggle("is-quiz", name === "game");
   document.documentElement.classList.toggle("is-playing", name === "game");
+  // inert: sem cola — a tabela de acordes não responde durante as perguntas.
+  $(".chord-table").inert = name === "game";
   if (name !== "game") clearMarks();
 }
 
@@ -500,6 +502,11 @@ function openLevel(index) {
     `${t("level")} ${index + 1} · ${levelName(level)}`;
   $(".tip").innerHTML = t(`tips.${level.id}`);
   show("intro");
+  /*
+    O nível pode ter sido aberto lá embaixo, no mapa da jornada: rola até
+    a janela do jogo. block "nearest" não mexe se ela já está visível.
+  */
+  $(".win-game").scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
 /*
@@ -514,6 +521,7 @@ function demo() {
   const base = Math.max(range.from, Music.midiOf(0, store.settings.octave));
   let notes;
   if (level.kinds.includes("scale")) return demoScale(id);
+  if (level.kinds.includes("chord")) return demoChords(id);
   if (level.kinds.includes("octave")) notes = [base, base + 12];
   else if (level.kinds.includes("step"))
     notes = [0, 1, 2, 3, 4, 5].map((n) => base + 4 + n);
@@ -551,6 +559,39 @@ function demoScale(id) {
     }, i * 400);
   });
 }
+
+// Acordes: os primeiros do nível, um de cada vez, tocados juntos e acesos.
+function demoChords(id) {
+  session.level.chords.slice(0, 4).forEach((symbol, i) => {
+    setTimeout(() => {
+      if (id !== demoId || screen !== "intro") return;
+      const chord = { kind: "chord", ...Music.parseChord(symbol) };
+      strum(Lessons.chordVoicing(chord, range), "is-demo", 800);
+      $(".intro-title").textContent = `${levelTitle()} · ${symbol}`;
+    }, i * 1100);
+  });
+}
+
+/*
+  Toca várias notas juntas por um tempo, com as teclas acesas. Um
+  pequeno atraso entre elas (20 ms) imita o dedo que não cai exatamente
+  junto — o acorde soa mais natural, como um "rasgueado" bem curto.
+*/
+function strum(notes, cls, ms) {
+  notes.forEach((midi, i) => {
+    setTimeout(() => {
+      mark(midi, cls);
+      if (!down.has(midi)) Synth.noteOn(midi, 0.6);
+    }, i * 20);
+    setTimeout(() => {
+      unmark(midi, cls);
+      if (!down.has(midi)) Synth.noteOff(midi);
+    }, ms);
+  });
+}
+
+const levelTitle = () =>
+  `${t("level")} ${session.index + 1} · ${levelName(session.level)}`;
 
 function begin() {
   const { index, level } = session;
@@ -601,6 +642,7 @@ function ask() {
   $(".prompt-note").innerHTML = note;
   $(".prompt-text").textContent = text;
   if (q.kind === "scale") askScale(q);
+  if (q.kind === "chord") askChord(q);
   $(".feedback").textContent = "";
   $(".feedback").className = "feedback";
   updateHud();
@@ -624,6 +666,7 @@ function onNote(midi) {
   if (screen === "intro") demoId++; // tocar interrompe a demonstração
   if (screen !== "game" || session.locked) return;
   if (session.question.kind === "scale") return onScaleNote(midi);
+  if (session.question.kind === "chord") return onChordNote(midi);
   session.locked = true;
   session.total++;
   const q = session.question;
@@ -740,6 +783,83 @@ function onScaleNote(midi) {
   }
   updateHud();
 }
+
+/*
+  Acorde: as notas tocadas se acumulam (e ficam marcadas) até formar o
+  acorde — juntas com vários dedos, ou uma de cada vez com o mouse.
+  Uma nota de fora zera a tentativa e mostra o acorde certo.
+*/
+function askChord(q) {
+  session.chosen = new Set();
+  session.stepMissed = false;
+  const root = Music.noteName(q.root, solfege, { flat: q.flat }).name;
+  $(".prompt-note").textContent = q.symbol;
+  let text = t(`chord.${q.type}`, { root });
+  if (q.bass !== null) {
+    const bass = Music.noteName(q.bass, solfege, { flat: q.flat }).name;
+    text += ` — ${t("chordBassAsk", { bass })}`;
+  }
+  $(".prompt-text").textContent =
+    `${text}. ${t("chordAsk", { n: q.pcs.length })}`;
+}
+
+function onChordNote(midi) {
+  const q = session.question;
+  const feedback = $(".feedback");
+  feedback.className = "feedback";
+  session.chosen.add(midi);
+  mark(midi, "is-chosen");
+  const verdict = Lessons.judgeChord(q, [...session.chosen]);
+  if (verdict === "partial") {
+    feedback.textContent = t("chordPartial", {
+      n: new Set([...session.chosen].map(Music.pitchClass)).size,
+      total: q.pcs.length,
+    });
+    return;
+  }
+  const notes = [...session.chosen].sort((a, b) => a - b);
+  for (const note of notes) unmark(note, "is-chosen");
+  session.chosen.clear();
+  if (verdict === "hit") {
+    if (!session.stepMissed) {
+      session.hits++;
+      session.streak++;
+      session.maxStreak = Math.max(session.maxStreak, session.streak);
+      session.score += 10 * combo();
+    }
+    session.total++;
+    session.locked = true;
+    for (const note of answerKeys()) unmark(note, "is-answer");
+    // O acorde completo soa de novo junto: o ouvido aprende o som dele.
+    strum(notes, "is-hit", 900);
+    feedback.textContent = t("chordHit", { symbol: q.symbol });
+    feedback.classList.add("is-hit");
+    setTimeout(next, 1200);
+  } else {
+    if (!session.stepMissed) {
+      session.stepMissed = true;
+      session.streak = 0;
+      session.missed.add(q.symbol);
+    }
+    flash(midi, "is-miss", 500);
+    for (const note of Lessons.chordVoicing(q, range)) mark(note, "is-answer");
+    const name = pcName(
+      Music.pitchClass(verdict === "bass" ? notes[0] : midi),
+      q.flat,
+    ).name;
+    feedback.textContent = t(verdict === "bass" ? "chordBass" : "chordMiss", {
+      name,
+    });
+    feedback.classList.add("is-miss");
+  }
+  updateHud();
+}
+
+// As teclas que mostram a resposta (is-answer), para limpá-las no acerto.
+const answerKeys = () =>
+  [...marks]
+    .filter(([, classes]) => classes.has("is-answer"))
+    .map(([midi]) => midi);
 
 // A resposta certa mais perto da nota tocada, trazida para o trecho visível.
 function visibleAnswer(q, played) {
@@ -862,3 +982,60 @@ document.addEventListener("keydown", (event) => {
 });
 
 i18n.ready.then(renderJourney);
+
+// ---------- acordes.txt: a tabela de consulta ----------
+
+/*
+  Uma linha por fundamental (as 12 notas) e uma coluna por tipo. Os
+  botões são montados dos mesmos dados das lições (Music.parseChord):
+  clicar toca o acorde e acende as teclas — consultar também é ouvir.
+  Nas pretas, o nome mais comum na cifra (Music.CHORD_ROOTS).
+*/
+const TABLE_ROOTS = Music.CHORD_ROOTS;
+const TABLE_SUFFIXES = ["", "m", "7", "m7", "7M"];
+
+function renderChordTable() {
+  const table = document.createElement("table");
+  const head = table.createTHead().insertRow();
+  for (const label of [
+    "",
+    ...TABLE_SUFFIXES.map((suffix) => t(`suffix.${suffix || "maj"}`)),
+  ]) {
+    const th = document.createElement("th");
+    th.scope = "col";
+    th.textContent = label;
+    head.append(th);
+  }
+  const body = table.createTBody();
+  for (const root of TABLE_ROOTS) {
+    const row = body.insertRow();
+    const th = document.createElement("th");
+    th.scope = "row";
+    th.textContent = Music.noteName(Music.parseChord(root).root, solfege, {
+      flat: root.includes("♭"),
+    }).name;
+    row.append(th);
+    for (const suffix of TABLE_SUFFIXES) {
+      const chord = { kind: "chord", ...Music.parseChord(root + suffix) };
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn chord-button";
+      button.textContent = chord.symbol;
+      button.title = t(`chord.${chord.type}`, {
+        root: Music.noteName(chord.root, solfege, { flat: chord.flat }).name,
+      });
+      button.dataset.chord = chord.symbol;
+      row.insertCell().append(button);
+    }
+  }
+  $(".chord-table").replaceChildren(table);
+}
+
+$(".chord-table").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-chord]");
+  if (!button || screen === "game") return;
+  const chord = { kind: "chord", ...Music.parseChord(button.dataset.chord) };
+  strum(Lessons.chordVoicing(chord, range), "is-demo", 1000);
+});
+
+i18n.ready.then(renderChordTable);

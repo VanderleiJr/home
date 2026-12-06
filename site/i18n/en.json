@@ -309,7 +309,8 @@
     "groups": {
       "white": "🎹 White keys",
       "black": "⬛ Black keys",
-      "scales": "🖐 Scales and fingering"
+      "scales": "🖐 Scales and fingering",
+      "chords": "🎼 Chords"
     },
     "levels": {
       "white-c": "Find C",
@@ -324,7 +325,12 @@
       "scale-c": "C major",
       "scale-g": "G major",
       "scale-f": "F major",
-      "scale-am": "A minor"
+      "scale-am": "A minor",
+      "chord-major": "Major",
+      "chord-minor": "Minor",
+      "chord-black": "With black keys",
+      "chord-7": "Sevenths",
+      "chord-inv": "Inversions"
     },
     "tips": {
       "white-c": "Black keys come in groups of <b>2</b> and <b>3</b>. <b>C</b> (Do) is the white key just <b>left of the group of 2</b>. The pattern repeats along the keyboard: each repetition is an <b>octave</b>.",
@@ -342,7 +348,13 @@
       "scale-g": "<b>G major</b> has the same pattern of whole and half steps as C major, starting on G — so it needs one black key: <b>F♯</b>. Same fingering as C: 1 2 3, thumb under, 1 2 3 4 5.",
       "scale-f": "<b>F major</b> has <b>B♭</b>. Here the thumb passes after the <b>4th finger</b>: F G A B♭ with 1 2 3 4, thumb on C, then 1 2 3 4 up to F — the thumb should not land on a black key.",
       "scale-am": "<b>A minor</b> uses the same white keys as C major but starts on A: the order of steps changes and it sounds sadder. It is the <b>relative minor</b> of C. Fingering: 1 2 3, thumb under, 1 2 3 4 5.",
-      "scales:review": "Scales review, no help: the scale and direction (↑ up, ↓ down) are drawn at random."
+      "scales:review": "Scales review, no help: the scale and direction (↑ up, ↓ down) are drawn at random.",
+      "chord-major": "A <b>chord</b> is notes played together. The <b>major triad</b> stacks the root, the note <b>4 half steps</b> up (major third) and <b>3 more</b> (fifth): <b>C</b> = C E G. Skip one white key between notes. Play them together or one at a time: the notes stay marked.",
+      "chord-minor": "The <b>minor triad</b> just lowers the third a half step: <b>3 + 4</b> half steps. <b>Am</b> = A C E. The “m” means minor. Compare: major sounds bright, minor sounds sad.",
+      "chord-black": "Same recipe on other roots — and black keys show up: <b>D</b> = D F♯ A, <b>E</b> = E G♯ B, <b>Cm</b> = C E♭ G. Count half steps instead of memorizing.",
+      "chord-7": "The <b>7</b> adds the minor seventh: <b>3 half steps above the fifth</b>. <b>G7</b> = G B D F. This chord “wants” to resolve to C — it is the classic way back to the start of a song.",
+      "chord-inv": "<b>Inversion</b>: the same notes with another one in the bass (the lowest). <b>C/E</b> = C major with E at the bottom: E G C. Inversions keep your hand close when moving between chords.",
+      "chords:review": "Chords review: major, minor, sevenths and inversions."
     },
     "lesson": "Lesson",
     "scaleDone": "✔ Scale complete!",
@@ -353,6 +365,22 @@
       "g": "G major",
       "f": "F major",
       "am": "A minor"
-    }
+    },
+    "chordAsk": "Play the {n} notes: together or one at a time",
+    "chordBassAsk": "with {bass} in the bass (the lowest note)",
+    "chordPartial": "{n} of {total} notes…",
+    "chordHit": "✔ Yes! {symbol}",
+    "chordMiss": "✘ {name} is not in the chord (see the yellow keys)",
+    "chordBass": "✘ Right notes, but the bass was {name} (see the yellow keys)",
+    "suffix": {
+      "maj": "major",
+      "m": "m",
+      "7": "7",
+      "m7": "m7",
+      "7M": "maj7"
+    },
+    "chordsTitle": "🎼 chords.txt",
+    "chordsHelp": "Click a chord to hear it and see its keys.",
+    "chordsHidden": "🙈 No peeking during the level!"
   }
 }

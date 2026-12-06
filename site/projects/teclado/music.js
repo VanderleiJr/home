@@ -32,6 +32,24 @@
     "A♯",
     "B",
   ];
+  /*
+    O nome mais comum de cada nota na cifra dos acordes: as pretas usam
+    ♯ ou ♭ conforme o costume (E♭ e B♭ aparecem bem mais que D♯ e A♯).
+  */
+  const CHORD_ROOTS = [
+    "C",
+    "C♯",
+    "D",
+    "E♭",
+    "E",
+    "F",
+    "F♯",
+    "G",
+    "A♭",
+    "A",
+    "B♭",
+    "B",
+  ];
   const FLATS = [
     "C",
     "D♭",
@@ -156,19 +174,56 @@
     const { root, chord } = best;
     // Inversão: qual nota do acorde está no baixo (0 = fundamental, 1 = terça…).
     const inversion = chord.steps.indexOf(pitchClass(bass - root));
-    const name = LETTERS[root] + chord.symbol;
+    const name = CHORD_ROOTS[root] + chord.symbol;
     return {
       root,
       type: chord.type,
       bass,
       inversion,
-      symbol: inversion ? `${name}/${LETTERS[bass]}` : name,
+      symbol: inversion ? `${name}/${CHORD_ROOTS[bass]}` : name,
+    };
+  }
+
+  /*
+    Lê uma cifra escrita ("C", "Am", "B♭", "G7", "C/E") e devolve a
+    fundamental, o tipo, as notas (classes de altura) e o baixo pedido.
+    Expressão regular, parte por parte:
+      ([A-G])        a letra da fundamental
+      ([♯♭]?)        um acidente opcional
+      (m7|7M|m|7)?   o sufixo do tipo (a ordem importa: "m7" antes de "m")
+      (?:\/(…))?     opcional: barra + a nota do baixo (inversão)
+  */
+  const NATURAL_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const SUFFIX = { "": "maj", m: "min", 7: "dom7", m7: "min7", "7M": "maj7" };
+
+  function parseNote(text) {
+    const pc =
+      NATURAL_PC[text[0]] + (text[1] === "♯" ? 1 : text[1] === "♭" ? -1 : 0);
+    return pitchClass(pc);
+  }
+
+  function parseChord(symbol) {
+    const match = /^([A-G][♯♭]?)(m7|7M|m|7)?(?:\/([A-G][♯♭]?))?$/.exec(symbol);
+    if (!match) throw new Error(`cifra desconhecida: ${symbol}`);
+    const [, rootText, suffix = "", bassText] = match;
+    const root = parseNote(rootText);
+    const type = SUFFIX[suffix];
+    const { steps } = CHORDS.find((chord) => chord.type === type);
+    return {
+      symbol,
+      root,
+      type,
+      flat: rootText.includes("♭") || bassText?.includes("♭") || false,
+      pcs: steps.map((step) => pitchClass(root + step)),
+      bass: bassText ? parseNote(bassText) : null,
     };
   }
 
   const Music = {
+    CHORD_ROOTS,
     CHORDS,
     identifyChord,
+    parseChord,
     LETTERS,
     pitchClass,
     octaveOf,

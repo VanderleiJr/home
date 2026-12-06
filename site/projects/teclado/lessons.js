@@ -15,7 +15,9 @@
               oitava acima ou abaixo (a tecla exata, "target");
   - "step":   idem, meio tom acima ou abaixo da tecla marcada;
   - "scale":  uma escala inteira, nota a nota, com o número do dedo de
-              cada uma (judgeStep confere uma posição da sequência).
+              cada uma (judgeStep confere uma posição da sequência);
+  - "chord":  um acorde, pela cifra; as notas podem vir juntas ou uma a
+              uma (judgeChord olha o conjunto tocado até agora).
 */
 
 (() => {
@@ -113,12 +115,70 @@
       kinds: ["scale"],
       scales: ["c", "g", "f", "am"],
     },
+    /*
+      Acordes: "chords" são cifras (veja Music.parseChord). Tríade =
+      3 notas empilhadas de terça em terça: maior = 4 + 3 semitons,
+      menor = 3 + 4. Com a sétima, 4 notas.
+    */
+    {
+      id: "chord-major",
+      group: "chords",
+      kinds: ["chord"],
+      chords: ["C", "F", "G"],
+    },
+    {
+      id: "chord-minor",
+      group: "chords",
+      kinds: ["chord"],
+      chords: ["Am", "Dm", "Em"],
+    },
+    {
+      id: "chord-black",
+      group: "chords",
+      kinds: ["chord"],
+      chords: ["D", "E", "A", "B♭", "Cm", "Gm"],
+    },
+    {
+      id: "chord-7",
+      group: "chords",
+      kinds: ["chord"],
+      chords: ["G7", "D7", "E7", "A7"],
+    },
+    {
+      id: "chord-inv",
+      group: "chords",
+      kinds: ["chord"],
+      chords: ["C/E", "C/G", "F/A", "F/C", "G/B", "G/D"],
+    },
+    {
+      id: "chords:review",
+      group: "chords",
+      kinds: ["chord"],
+      chords: [
+        "C",
+        "Dm",
+        "Em",
+        "F",
+        "G",
+        "Am",
+        "D",
+        "E",
+        "A",
+        "B♭",
+        "G7",
+        "C/E",
+        "G/B",
+      ],
+    },
   ].map((level) => {
     const review = level.id.endsWith(":review");
     const scales = level.kinds.includes("scale");
     return {
       ...level,
-      pool: level.pool ?? level.scales.map((name) => SCALES[name].tonic),
+      pool:
+        level.pool ??
+        level.scales?.map((name) => SCALES[name].tonic) ??
+        level.chords.map((symbol) => Music.parseChord(symbol).root),
       review,
       /*
         Revisões são mais longas: é onde a memória se firma. Com 10
@@ -150,7 +210,9 @@
   ) {
     if (level.kinds.includes("scale")) return drawScale(level, random, index);
     for (let tries = 0; ; tries++) {
-      const question = draw(level, range, random);
+      const question = level.chords
+        ? { kind: "chord", ...Music.parseChord(pick(level.chords, random)) }
+        : draw(level, range, random);
       if (!previous || tries > 20 || !same(question, previous)) return question;
     }
   }
@@ -159,7 +221,8 @@
     a.kind === b.kind &&
     a.pc === b.pc &&
     a.mark === b.mark &&
-    a.flat === b.flat;
+    a.flat === b.flat &&
+    a.symbol === b.symbol;
 
   function draw(level, range, random) {
     const kind = pick(level.kinds, random);
@@ -236,6 +299,43 @@
     );
   }
 
+  /*
+    Acorde: recebe TODAS as notas tocadas desde o começo da pergunta.
+    - "miss": alguma nota não é do acorde;
+    - "bass": as notas certas, mas a mais grave não é o baixo pedido;
+    - "hit": todas as notas do acorde (em qualquer ordem ou oitava);
+    - "partial": até aqui tudo certo, faltam notas.
+  */
+  function judgeChord(question, midis) {
+    const pcs = new Set(midis.map(Music.pitchClass));
+    if ([...pcs].some((pc) => !question.pcs.includes(pc))) return "miss";
+    if (pcs.size < question.pcs.length) return "partial";
+    const bass = Music.pitchClass(Math.min(...midis));
+    if (question.bass !== null && bass !== question.bass) return "bass";
+    return "hit";
+  }
+
+  /*
+    Um jeito de tocar o acorde no trecho visível (para mostrar a
+    resposta): começa no baixo (ou na fundamental) mais grave do trecho
+    e empilha cada nota seguinte logo acima da anterior.
+  */
+  function chordVoicing(question, range) {
+    const bass = question.bass ?? question.pcs[0];
+    const start = question.pcs.indexOf(bass);
+    // A ordem a partir do baixo: C/E → Mi Sol Dó.
+    const order = [
+      ...question.pcs.slice(start),
+      ...question.pcs.slice(0, start),
+    ];
+    const notes = [range.from + Music.pitchClass(bass - range.from)];
+    for (const pc of order.slice(1)) {
+      const last = notes.at(-1);
+      notes.push(last + (Music.pitchClass(pc - last) || 12));
+    }
+    return notes;
+  }
+
   // A nota tocada responde à pergunta?
   function judge(question, midi) {
     if (question.kind === "find") return Music.pitchClass(midi) === question.pc;
@@ -268,6 +368,8 @@
     makeQuestion,
     judge,
     judgeStep,
+    judgeChord,
+    chordVoicing,
     scaleBase,
     answerKey,
     rate,

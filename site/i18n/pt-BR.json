@@ -628,7 +628,8 @@
     "groups": {
       "white": "🎹 Teclas brancas",
       "black": "⬛ Teclas pretas",
-      "scales": "🖐 Escalas e dedilhado"
+      "scales": "🖐 Escalas e dedilhado",
+      "chords": "🎼 Acordes"
     },
     "levels": {
       "white-c": "Ache o Dó",
@@ -643,7 +644,12 @@
       "scale-c": "Dó maior",
       "scale-g": "Sol maior",
       "scale-f": "Fá maior",
-      "scale-am": "Lá menor"
+      "scale-am": "Lá menor",
+      "chord-major": "Maiores",
+      "chord-minor": "Menores",
+      "chord-black": "Com pretas",
+      "chord-7": "Com sétima",
+      "chord-inv": "Inversões"
     },
     "tips": {
       "white-c": "As teclas pretas vêm em grupos de <b>2</b> e de <b>3</b>. O <b>Dó</b> é a tecla branca logo à <b>esquerda do grupo de 2</b>. Esse padrão se repete por todo o teclado: cada repetição é uma <b>oitava</b>.",
@@ -661,7 +667,13 @@
       "scale-g": "<b>Sol maior</b> tem o mesmo desenho de tons e semitons da de Dó, começando no Sol — e por isso precisa de uma preta: o <b>Fá♯</b>. Dedilhado igual ao de Dó: 1 2 3, polegar por baixo, 1 2 3 4 5.",
       "scale-f": "<b>Fá maior</b> tem o <b>Si♭</b>. Aqui o polegar passa depois do <b>4º dedo</b>: Fá Sol Lá Si♭ com 1 2 3 4, polegar no Dó, e 1 2 3 4 até o Fá — o polegar não pode cair numa tecla preta.",
       "scale-am": "<b>Lá menor</b> usa as mesmas teclas brancas de Dó maior, mas começa no Lá: a ordem dos tons muda e o som fica mais triste. É a <b>relativa menor</b> de Dó. Dedilhado: 1 2 3, polegar por baixo, 1 2 3 4 5.",
-      "scales:review": "Revisão das escalas, sem ajuda: a escala e a direção (↑ subindo, ↓ descendo) são sorteadas."
+      "scales:review": "Revisão das escalas, sem ajuda: a escala e a direção (↑ subindo, ↓ descendo) são sorteadas.",
+      "chord-major": "Um <b>acorde</b> são notas tocadas juntas. A <b>tríade maior</b> empilha a fundamental, a nota <b>4 semitons</b> acima (terça maior) e mais <b>3 semitons</b> (quinta): <b>C</b> = Dó Mi Sol. Pule uma branca entre cada nota. Dá para tocar juntas ou uma de cada vez: as notas ficam marcadas.",
+      "chord-minor": "A <b>tríade menor</b> só abaixa a terça meio tom: <b>3 + 4</b> semitons. <b>Am</b> = Lá Dó Mi. O “m” da cifra quer dizer menor. Compare o som: o maior soa alegre, o menor, melancólico.",
+      "chord-black": "Mesma receita em outras fundamentais — e aí aparecem as pretas: <b>D</b> = Ré Fá♯ Lá, <b>E</b> = Mi Sol♯ Si, <b>Cm</b> = Dó Mi♭ Sol. Conte os semitons em vez de decorar.",
+      "chord-7": "O <b>7</b> da cifra acrescenta a sétima menor: <b>3 semitons acima da quinta</b>. <b>G7</b> = Sol Si Ré Fá. Esse acorde “pede” para resolver no Dó — é o mais usado para voltar ao início da música.",
+      "chord-inv": "<b>Inversão</b>: as mesmas notas, com outra no baixo (a mais grave). <b>C/E</b> = Dó maior com Mi embaixo: Mi Sol Dó. Inverter deixa a mão perto de um acorde para o outro.",
+      "chords:review": "Revisão dos acordes: maiores, menores, com sétima e invertidos."
     },
     "lesson": "Lição",
     "scaleDone": "✔ Escala completa!",
@@ -672,6 +684,22 @@
       "g": "Sol maior",
       "f": "Fá maior",
       "am": "Lá menor"
-    }
+    },
+    "chordAsk": "Toque as {n} notas: juntas ou uma de cada vez",
+    "chordBassAsk": "com {bass} no baixo (a nota mais grave)",
+    "chordPartial": "{n} de {total} notas…",
+    "chordHit": "✔ Isso! {symbol}",
+    "chordMiss": "✘ {name} não faz parte do acorde (veja as teclas amarelas)",
+    "chordBass": "✘ As notas estão certas, mas o baixo foi {name} (veja as teclas amarelas)",
+    "suffix": {
+      "maj": "maior",
+      "m": "m",
+      "7": "7",
+      "m7": "m7",
+      "7M": "7M"
+    },
+    "chordsTitle": "🎼 acordes.txt",
+    "chordsHelp": "Clique num acorde para ouvir e ver as teclas.",
+    "chordsHidden": "🙈 Sem cola durante o nível!"
   }
 }
