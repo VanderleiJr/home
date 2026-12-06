@@ -269,5 +269,40 @@ for (const level of Lessons.LEVELS.filter((l) => l.staff)) {
   });
 }
 
+// ---------- Ouvido ----------
+
+for (const level of Lessons.LEVELS.filter((l) => l.group === "ear")) {
+  check(`perguntas de ${level.id}`, () => {
+    const seen = new Set();
+    for (let i = 0; i < 500; i++) {
+      const q = Lessons.makeQuestion(level, RANGES[0], random);
+      seen.add(q.answer ?? q.pc);
+      // Notas numa região que qualquer caixa de som toca (Dó4 a Dó6).
+      for (const midi of q.notes) assert.ok(midi >= 48 && midi <= 84, midi);
+      if (q.kind === "echo") {
+        assert.ok(level.pool.includes(q.pc));
+        assert.ok(Lessons.judge(q, q.midi + 12), "eco em outra oitava");
+        assert.ok(!Lessons.judge(q, q.midi + 1));
+        continue;
+      }
+      assert.ok(q.choices.includes(q.answer), "resposta fora das opções");
+      assert.ok(Lessons.judgeChoice(q, q.answer));
+      const [a, b] = q.notes;
+      // A resposta certa bate com as notas tocadas.
+      if (q.kind === "updown") assert.equal(q.answer, b > a ? "up" : "down");
+      if (q.kind === "same") assert.equal(q.answer === "same", a === b);
+      if (q.kind === "interval") assert.equal(Number(q.answer), b - a);
+      if (q.kind === "quality") {
+        assert.equal(q.answer, b - a === 4 ? "major" : "minor");
+      }
+    }
+    // Em 500 sorteios, toda resposta possível aparece.
+    const answers = level.kinds.includes("echo")
+      ? level.pool.length
+      : Lessons.makeQuestion(level, RANGES[0], () => 0).choices.length;
+    assert.ok(seen.size >= answers, `só ${seen.size} respostas sorteadas`);
+  });
+}
+
 if (process.exitCode) console.error("teclado:check falhou");
 else console.log(`teclado:check ok (${checks} verificações)`);

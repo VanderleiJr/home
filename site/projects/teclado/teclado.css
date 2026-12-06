@@ -686,3 +686,26 @@ kbd {
   margin: 0;
   font-weight: bold;
 }
+
+/* Ouvido: as opções como botões grandes, fáceis de tocar no tablet. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+.choice {
+  min-width: 140px;
+  padding: 8px 10px;
+}
+
+/* A certa fica verde e a escolhida errada, vermelha (as cores das teclas). */
+.choice.is-answer {
+  background: var(--mint);
+}
+
+.choice.is-wrong {
+  color: #fff;
+  background: #d0216b;
+}

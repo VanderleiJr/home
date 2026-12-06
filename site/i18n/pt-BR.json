@@ -630,7 +630,8 @@
       "black": "⬛ Teclas pretas",
       "scales": "🖐 Escalas e dedilhado",
       "chords": "🎼 Acordes",
-      "staff": "🎼 Leitura na pauta"
+      "staff": "🎼 Leitura na pauta",
+      "ear": "👂 Ouvido"
     },
     "levels": {
       "white-c": "Ache o Dó",
@@ -656,7 +657,12 @@
       "staff-ledger": "Linhas suplementares",
       "staff-bass": "Clave de fá",
       "staff-bass-low": "Fá grave",
-      "staff-accidentals": "Sustenidos e bemóis"
+      "staff-accidentals": "Sustenidos e bemóis",
+      "ear-updown": "Agudo ou grave",
+      "ear-same": "Igual ou diferente",
+      "ear-echo": "Eco",
+      "ear-chord": "Maior ou menor",
+      "ear-interval": "Intervalos"
     },
     "tips": {
       "white-c": "As teclas pretas vêm em grupos de <b>2</b> e de <b>3</b>. O <b>Dó</b> é a tecla branca logo à <b>esquerda do grupo de 2</b>. Esse padrão se repete por todo o teclado: cada repetição é uma <b>oitava</b>.",
@@ -687,7 +693,13 @@
       "staff-bass": "A <b>clave de fá</b> escreve os graves (a mão esquerda). Os dois pontos cercam a 4ª linha, que vira o <b>Fá</b> abaixo do Dó central. O Dó central fica numa linha extra <b>acima</b> desta pauta.",
       "staff-bass-low": "Mais grave na clave de fá: as <b>linhas</b> (de baixo para cima) são <b>Sol Si Ré Fá Lá</b>; os <b>espaços</b>, <b>Lá Dó Mi Sol</b>. O teclado aceita a nota em qualquer oitava.",
       "staff-accidentals": "Um <b>♯</b> antes da nota a sobe meio tom (a preta da direita); um <b>♭</b> a desce meio tom (a preta da esquerda). O acidente fica na mesma linha ou espaço da nota.",
-      "staff:review": "Revisão da pauta: as duas claves, notas com acidentes e linhas suplementares."
+      "staff:review": "Revisão da pauta: as duas claves, notas com acidentes e linhas suplementares.",
+      "ear-updown": "Duas notas, uma depois da outra. A segunda é <b>mais aguda</b> (mais fina, como um passarinho, à direita no teclado) ou <b>mais grave</b> (mais grossa, à esquerda)? Responda nos botões ou com <kbd>1</kbd> e <kbd>2</kbd>; <kbd>R</kbd> toca de novo.",
+      "ear-same": "Agora as notas ficam bem perto: às vezes só <b>meio tom</b> de diferença. Ouça com atenção e diga se são <b>iguais</b> ou <b>diferentes</b>. Cante baixinho junto: a voz ajuda o ouvido.",
+      "ear-echo": "Primeiro toca o <b>Dó</b> (a tecla azul), depois uma nota entre <b>Dó e Sol</b>. Ache-a no teclado, em qualquer oitava. Tocar para testar faz parte: tente cantar a nota e procurar a tecla que soa igual.",
+      "ear-chord": "Um acorde <b>maior</b> soa alegre, aberto; um <b>menor</b> soa triste, fechado. A diferença é uma única nota, a do meio (a terça), meio tom mais baixa no menor.",
+      "ear-interval": "<b>Intervalo</b> é a distância entre duas notas. Ganchos para lembrar: <b>2ª maior</b> = o começo de “Parabéns pra você” (pa-ra); <b>3ª maior</b> = “Oh, When the Saints”; <b>5ª justa</b> = o tema de “Star Wars”; <b>oitava</b> = “Somewhere Over the Rainbow” (some-where).",
+      "ear:review": "Revisão do ouvido: tudo misturado — agudo ou grave, igual ou diferente, eco, maior ou menor e intervalos."
     },
     "lesson": "Lição",
     "scaleDone": "✔ Escala completa!",
@@ -719,6 +731,29 @@
       "treble": "Uma nota na pauta, clave de sol",
       "bass": "Uma nota na pauta, clave de fá"
     },
-    "staffAsk": "Leia a nota e toque-a, em qualquer oitava."
+    "staffAsk": "Leia a nota e toque-a, em qualquer oitava.",
+    "ear": {
+      "ask": {
+        "updown": "A segunda nota é mais aguda ou mais grave?",
+        "same": "As duas notas são iguais?",
+        "echo": "Depois do Dó azul, que nota tocou? Toque-a no teclado.",
+        "quality": "O acorde é maior ou menor?",
+        "interval": "Qual a distância entre as duas notas?"
+      },
+      "choices": {
+        "up": "↑ Mais aguda",
+        "down": "↓ Mais grave",
+        "same": "= Iguais",
+        "different": "≠ Diferentes",
+        "major": "☀ Maior",
+        "minor": "☂ Menor",
+        "2": "2ª maior",
+        "4": "3ª maior",
+        "7": "5ª justa",
+        "12": "8ª (oitava)"
+      },
+      "replay": "🔊 Ouvir de novo",
+      "miss": "✘ Era: {answer}"
+    }
   }
 }

@@ -532,6 +532,7 @@ function demo() {
   if (level.kinds.includes("scale")) return demoScale(id);
   if (level.kinds.includes("chord")) return demoChords(id);
   if (level.staff) return demoStaff(id);
+  if (level.group === "ear") return demoEar(id);
   if (level.kinds.includes("octave")) notes = [base, base + 12];
   else if (level.kinds.includes("step"))
     notes = [0, 1, 2, 3, 4, 5].map((n) => base + 4 + n);
@@ -611,6 +612,43 @@ function demoStaff(id) {
 }
 
 /*
+  Ouvido: toca um exemplo do nível e, quando ele termina, mostra a
+  resposta no título — ouvir primeiro, saber depois.
+*/
+function demoEar(id) {
+  const q = Lessons.makeQuestion(session.level, range);
+  const ms = listen(q);
+  setTimeout(() => {
+    if (id !== demoId || screen !== "intro") return;
+    const answer =
+      q.kind === "echo" ? pcName(q.pc).name : t(`ear.choices.${q.answer}`);
+    $(".intro-title").textContent = `${levelTitle()} · ${answer}`;
+    for (const midi of q.notes) mark(visibleKey(midi), "is-demo");
+    setTimeout(() => clearMarks(), 1200);
+  }, ms);
+}
+
+/*
+  Toca as notas de uma pergunta de ouvido SEM acender teclas (acender
+  entregaria a resposta). Uma depois da outra (melódico) ou juntas
+  (harmônico, no acorde). "listenId" cancela uma escuta antiga quando
+  vem outra. Devolve quanto tempo (ms) a escuta leva.
+*/
+let listenId = 0;
+function listen(q) {
+  const id = ++listenId;
+  const step = q.together ? 0 : 650;
+  q.notes.forEach((midi, i) => {
+    setTimeout(() => {
+      if (id !== listenId) return;
+      Synth.noteOn(midi, 0.7);
+      setTimeout(() => Synth.noteOff(midi), q.together ? 1200 : 550);
+    }, i * step);
+  });
+  return q.together ? 1200 : q.notes.length * step;
+}
+
+/*
   Toca várias notas juntas por um tempo, com as teclas acesas. Um
   pequeno atraso entre elas (20 ms) imita o dedo que não cai exatamente
   junto — o acorde soa mais natural, como um "rasgueado" bem curto.
@@ -681,6 +719,7 @@ function ask() {
   $(".prompt-text").textContent = text;
   if (q.kind === "scale") askScale(q);
   if (q.kind === "chord") askChord(q);
+  if (q.choices || q.kind === "echo") askEar(q);
   if (q.kind === "staff") {
     $(".prompt-note").replaceChildren(
       Staff.render({ ...q, label: t(`clefs.${q.clef}`) }),
@@ -709,6 +748,8 @@ function updateHud() {
 function onNote(midi) {
   if (screen === "intro") demoId++; // tocar interrompe a demonstração
   if (screen !== "game" || session.locked) return;
+  // Pergunta de botões: o teclado fica livre para experimentar as notas.
+  if (session.question.choices) return;
   if (session.question.kind === "scale") return onScaleNote(midi);
   if (session.question.kind === "chord") return onChordNote(midi);
   session.locked = true;
@@ -736,7 +777,7 @@ function onNote(midi) {
     feedback.textContent = t("miss", { name });
     feedback.classList.add("is-miss");
     session.missed.add(
-      q.kind === "find" || q.kind === "staff"
+      ["find", "staff", "echo"].includes(q.kind)
         ? pcName(q.pc, q.flat).name
         : name,
     );
@@ -913,6 +954,84 @@ const answerKeys = () =>
     .filter(([, classes]) => classes.has("is-answer"))
     .map(([midi]) => midi);
 
+/*
+  Ouvido: o pedido é um fone, a pergunta e, nas de botão, as opções
+  (com atalhos 1, 2, 3… no teclado do computador). R = ouvir de novo.
+  No "echo", a tecla do Dó de referência fica marcada em azul.
+*/
+function askEar(q) {
+  $(".prompt-note").textContent = "🎧";
+  const question = document.createElement("p");
+  question.textContent = t(`ear.ask.${q.kind}`);
+  const parts = [question];
+  if (q.choices) {
+    const choices = document.createElement("p");
+    choices.className = "choices";
+    q.choices.forEach((choice, i) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn choice";
+      button.dataset.action = "choice";
+      button.dataset.choice = choice;
+      const kbd = document.createElement("kbd");
+      kbd.textContent = i + 1;
+      button.append(`${t(`ear.choices.${choice}`)} `, kbd);
+      choices.append(button);
+    });
+    parts.push(choices);
+  } else {
+    mark(visibleKey(q.ref), "is-mark");
+  }
+  const replay = document.createElement("button");
+  replay.type = "button";
+  replay.className = "btn";
+  replay.dataset.action = "replay";
+  const kbd = document.createElement("kbd");
+  kbd.textContent = "R";
+  replay.append(`${t("ear.replay")} `, kbd);
+  parts.push(replay);
+  $(".prompt-text").replaceChildren(...parts);
+  // Uma pausa curta antes de tocar: dá tempo de ler a pergunta.
+  setTimeout(() => {
+    if (session.question === q) listen(q);
+  }, 400);
+}
+
+// Resposta por botão: o certo fica verde, o escolhido errado, vermelho.
+function onChoice(choice) {
+  const q = session.question;
+  if (screen !== "game" || session.locked || !q.choices) return;
+  session.locked = true;
+  session.total++;
+  const right = Lessons.judgeChoice(q, choice);
+  const feedback = $(".feedback");
+  for (const button of document.querySelectorAll(".choice")) {
+    button.classList.toggle("is-answer", button.dataset.choice === q.answer);
+    button.classList.toggle(
+      "is-wrong",
+      !right && button.dataset.choice === choice,
+    );
+  }
+  // Mostra no teclado onde estavam as notas ouvidas.
+  for (const midi of q.notes) mark(visibleKey(midi), "is-answer");
+  const answer = t(`ear.choices.${q.answer}`);
+  if (right) {
+    session.hits++;
+    session.streak++;
+    session.maxStreak = Math.max(session.maxStreak, session.streak);
+    session.score += 10 * combo();
+    feedback.textContent = t("hit");
+    feedback.classList.add("is-hit");
+  } else {
+    session.streak = 0;
+    feedback.textContent = t("ear.miss", { answer });
+    feedback.classList.add("is-miss");
+    session.missed.add(answer);
+  }
+  updateHud();
+  setTimeout(next, right ? 900 : 1800);
+}
+
 // A resposta certa mais perto da nota tocada, trazida para o trecho visível.
 function visibleAnswer(q, played) {
   return visibleKey(Lessons.answerKey(q, played));
@@ -1024,6 +1143,9 @@ $(".win-game").addEventListener("click", (event) => {
   else if (action === "start") begin();
   else if (action === "quit" || action === "menu") show("menu");
   else if (action === "again") openLevel(session.index);
+  else if (action === "replay") listen(session.question);
+  else if (action === "choice")
+    onChoice(event.target.closest("[data-choice]").dataset.choice);
   else if (action === "next-level") openLevel(session.index + 1);
 });
 
@@ -1034,6 +1156,15 @@ document.addEventListener("keydown", (event) => {
     begin();
   } else if (event.key === "Escape" && screen !== "menu") {
     show("menu");
+  } else if (
+    screen === "game" &&
+    session.question.notes && // só as perguntas de ouvido têm "notes"
+    !(event.ctrlKey || event.metaKey || event.altKey)
+  ) {
+    // Atalhos do ouvido: 1 a 4 escolhem; R toca de novo.
+    if (event.code === "KeyR" && !event.repeat) listen(session.question);
+    const choice = session.question.choices?.[Number(event.key) - 1];
+    if (choice) onChoice(choice);
   }
 });
 

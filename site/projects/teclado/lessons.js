@@ -19,7 +19,12 @@
   - "chord":  um acorde, pela cifra; as notas podem vir juntas ou uma a
               uma (judgeChord olha o conjunto tocado até agora);
   - "staff":  uma nota desenhada na pauta (midi + clave); vale como o
-              "find": qualquer oitava serve, o que conta é ler o nome.
+              "find": qualquer oitava serve, o que conta é ler o nome;
+  - ouvido: "notes" são tocadas sem acender nada. Em "echo" a resposta
+    vem do teclado (repetir a nota); nos outros, de botões: "choices"
+    são as opções e "answer" a certa ("updown": mais aguda ou grave,
+    "same": iguais ou não, "quality": acorde maior ou menor,
+    "interval": a distância entre as duas notas).
 */
 
 (() => {
@@ -224,16 +229,37 @@
       },
       names: "mixed",
     },
+    /*
+      Ouvido: nada para ler, só escutar. As notas soam numa região
+      média (Dó4 a Dó6), que qualquer caixa de som reproduz bem.
+    */
+    { id: "ear-updown", group: "ear", kinds: ["updown"] },
+    { id: "ear-same", group: "ear", kinds: ["same"] },
+    { id: "ear-echo", group: "ear", kinds: ["echo"], pool: [0, 2, 4, 5, 7] },
+    { id: "ear-chord", group: "ear", kinds: ["quality"] },
+    { id: "ear-interval", group: "ear", kinds: ["interval"] },
+    {
+      id: "ear:review",
+      group: "ear",
+      kinds: ["updown", "same", "echo", "quality", "interval"],
+      pool: WHITES,
+    },
   ].map((level) => {
     const review = level.id.endsWith(":review");
     const scales = level.kinds.includes("scale");
     return {
       ...level,
-      pool: level.pool ??
+      pool:
+        level.pool ??
         level.scales?.map((name) => SCALES[name].tonic) ??
-        level.chords?.map((symbol) => Music.parseChord(symbol).root) ?? [
-          ...new Set(Object.values(level.staff).flat().map(Music.pitchClass)),
-        ],
+        level.chords?.map((symbol) => Music.parseChord(symbol).root) ??
+        (level.staff
+          ? [
+              ...new Set(
+                Object.values(level.staff).flat().map(Music.pitchClass),
+              ),
+            ]
+          : ALL),
       review,
       /*
         Revisões são mais longas: é onde a memória se firma. Com 10
@@ -269,7 +295,9 @@
         ? { kind: "chord", ...Music.parseChord(pick(level.chords, random)) }
         : level.staff
           ? drawStaff(level, random)
-          : draw(level, range, random);
+          : level.group === "ear"
+            ? drawEar(level, random)
+            : draw(level, range, random);
       if (!previous || tries > 20 || !same(question, previous)) return question;
     }
   }
@@ -280,6 +308,7 @@
     a.mark === b.mark &&
     a.flat === b.flat &&
     a.midi === b.midi &&
+    String(a.notes) === String(b.notes) &&
     a.symbol === b.symbol;
 
   // Pauta: sorteia a clave e a nota; uma preta pode vir com ♯ ou ♭.
@@ -314,6 +343,68 @@
     // Teclado curto demais (1 oitava não tem duas Fás, por exemplo): vira "find".
     if (!options.length) return { kind: "find", pc, flat };
     return { kind, pc, flat, ...pick(options, random) };
+  }
+
+  /*
+    Intervalo = a distância entre duas notas, contada em notas da escala
+    (Dó→Mi = 3ª, porque Dó Ré Mi são 3 notas). A chave é o tamanho em
+    semitons: 2 = 2ª maior (1 tom), 4 = 3ª maior, 7 = 5ª justa, 12 = 8ª.
+  */
+  const INTERVALS = ["2", "4", "7", "12"];
+
+  // Uma nota de Dó4 (60) até "span" semitons acima.
+  const tone = (random, span = 12) => 60 + Math.floor(random() * span);
+
+  function drawEar(level, random) {
+    const kind = pick(level.kinds, random);
+    if (kind === "updown") {
+      // De 2 a 9 semitons: perto o bastante para exigir atenção.
+      const first = tone(random);
+      const up = random() < 0.5;
+      const distance = 2 + Math.floor(random() * 8);
+      return {
+        kind,
+        notes: [first, first + (up ? distance : -distance)],
+        choices: ["up", "down"],
+        answer: up ? "up" : "down",
+      };
+    }
+    if (kind === "same") {
+      const first = tone(random);
+      const same = random() < 0.5;
+      const delta = (1 + Math.floor(random() * 3)) * (random() < 0.5 ? 1 : -1);
+      return {
+        kind,
+        notes: [first, same ? first : first + delta],
+        choices: ["same", "different"],
+        answer: same ? "same" : "different",
+      };
+    }
+    if (kind === "echo") {
+      // A referência (o Dó) toca antes: é ela que dá a régua ao ouvido.
+      const pc = pick(level.pool, random);
+      return { kind, pc, ref: 60, midi: 60 + pc, notes: [60, 60 + pc] };
+    }
+    if (kind === "quality") {
+      // Maior: terça de 4 semitons; menor: de 3. A quinta (7) é igual nos dois.
+      const root = tone(random, 8);
+      const major = random() < 0.5;
+      return {
+        kind,
+        notes: [root, root + (major ? 4 : 3), root + 7],
+        together: true,
+        choices: ["major", "minor"],
+        answer: major ? "major" : "minor",
+      };
+    }
+    const root = tone(random, 7);
+    const answer = pick(INTERVALS, random);
+    return {
+      kind: "interval",
+      notes: [root, root + Number(answer)],
+      choices: INTERVALS,
+      answer,
+    };
   }
 
   /*
@@ -405,7 +496,7 @@
 
   // A nota tocada responde à pergunta?
   function judge(question, midi) {
-    if (question.kind === "find" || question.kind === "staff")
+    if (["find", "staff", "echo"].includes(question.kind))
       return Music.pitchClass(midi) === question.pc;
     return midi === question.target;
   }
@@ -416,11 +507,15 @@
   */
   function answerKey(question, played) {
     // Pauta: a tecla exata da nota escrita (a tela a traz para o trecho visível).
-    if (question.kind === "staff") return question.midi;
+    if (question.kind === "staff" || question.kind === "echo")
+      return question.midi;
     if (question.kind !== "find") return question.target;
     const offset = Music.pitchClass(question.pc - played);
     return offset <= 6 ? played + offset : played + offset - 12;
   }
+
+  // Resposta de botão (ouvido): a opção escolhida é a certa?
+  const judgeChoice = (question, choice) => choice === question.answer;
 
   // Estrelas pela precisão: 70% = ★, 90% = ★★, sem erros = ★★★.
   function rate(hits, total) {
@@ -439,6 +534,7 @@
     judge,
     judgeStep,
     judgeChord,
+    judgeChoice,
     chordVoicing,
     scaleBase,
     answerKey,

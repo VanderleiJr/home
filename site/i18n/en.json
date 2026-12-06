@@ -311,7 +311,8 @@
       "black": "⬛ Black keys",
       "scales": "🖐 Scales and fingering",
       "chords": "🎼 Chords",
-      "staff": "🎼 Reading the staff"
+      "staff": "🎼 Reading the staff",
+      "ear": "👂 Ear training"
     },
     "levels": {
       "white-c": "Find C",
@@ -337,7 +338,12 @@
       "staff-ledger": "Ledger lines",
       "staff-bass": "Bass clef",
       "staff-bass-low": "Low notes",
-      "staff-accidentals": "Sharps and flats"
+      "staff-accidentals": "Sharps and flats",
+      "ear-updown": "Higher or lower",
+      "ear-same": "Same or different",
+      "ear-echo": "Echo",
+      "ear-chord": "Major or minor",
+      "ear-interval": "Intervals"
     },
     "tips": {
       "white-c": "Black keys come in groups of <b>2</b> and <b>3</b>. <b>C</b> (Do) is the white key just <b>left of the group of 2</b>. The pattern repeats along the keyboard: each repetition is an <b>octave</b>.",
@@ -368,7 +374,13 @@
       "staff-bass": "The <b>bass clef</b> writes the low notes (the left hand). Its two dots surround the 4th line, which becomes the <b>F</b> below middle C. Middle C sits on an extra line <b>above</b> this staff.",
       "staff-bass-low": "Lower in the bass clef: the <b>lines</b> (bottom to top) are <b>G B D F A</b>; the <b>spaces</b>, <b>A C E G</b>. The keyboard accepts the note in any octave.",
       "staff-accidentals": "A <b>♯</b> before the note raises it a half step (the black key to the right); a <b>♭</b> lowers it a half step (the black key to the left). The sign sits on the same line or space as the note.",
-      "staff:review": "Staff review: both clefs, notes with accidentals and ledger lines."
+      "staff:review": "Staff review: both clefs, notes with accidentals and ledger lines.",
+      "ear-updown": "Two notes, one after the other. Is the second one <b>higher</b> (thinner, like a bird, to the right on the keyboard) or <b>lower</b> (deeper, to the left)? Answer with the buttons or <kbd>1</kbd> and <kbd>2</kbd>; <kbd>R</kbd> plays it again.",
+      "ear-same": "Now the notes are very close: sometimes just a <b>half step</b> apart. Listen carefully and say whether they are the <b>same</b> or <b>different</b>. Hum along softly: your voice helps your ear.",
+      "ear-echo": "First you hear <b>C</b> (the blue key), then a note between <b>C and G</b>. Find it on the keyboard, in any octave. Trying keys is part of it: hum the note and look for the key that sounds the same.",
+      "ear-chord": "A <b>major</b> chord sounds happy and open; a <b>minor</b> one sounds sad and closed. The difference is a single note, the middle one (the third), a half step lower in minor.",
+      "ear-interval": "An <b>interval</b> is the distance between two notes. Hooks to remember them: <b>major 2nd</b> = the start of “Happy Birthday” (hap-py); <b>major 3rd</b> = “Oh, When the Saints”; <b>perfect 5th</b> = the “Star Wars” theme; <b>octave</b> = “Somewhere Over the Rainbow” (some-where).",
+      "ear:review": "Ear review: everything mixed — higher or lower, same or different, echo, major or minor and intervals."
     },
     "lesson": "Lesson",
     "scaleDone": "✔ Scale complete!",
@@ -400,6 +412,29 @@
       "treble": "A note on the staff, treble clef",
       "bass": "A note on the staff, bass clef"
     },
-    "staffAsk": "Read the note and play it, in any octave."
+    "staffAsk": "Read the note and play it, in any octave.",
+    "ear": {
+      "ask": {
+        "updown": "Is the second note higher or lower?",
+        "same": "Are the two notes the same?",
+        "echo": "After the blue C, which note played? Play it on the keyboard.",
+        "quality": "Is the chord major or minor?",
+        "interval": "What is the distance between the two notes?"
+      },
+      "choices": {
+        "up": "↑ Higher",
+        "down": "↓ Lower",
+        "same": "= Same",
+        "different": "≠ Different",
+        "major": "☀ Major",
+        "minor": "☂ Minor",
+        "2": "Major 2nd",
+        "4": "Major 3rd",
+        "7": "Perfect 5th",
+        "12": "Octave"
+      },
+      "replay": "🔊 Play again",
+      "miss": "✘ It was: {answer}"
+    }
   }
 }
