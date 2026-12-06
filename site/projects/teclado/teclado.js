@@ -523,9 +523,10 @@ function openLevel(index) {
   $(".tip").innerHTML = t(`tips.${level.id}`);
   // Níveis de pauta: a clave já aparece na lição, antes da demonstração.
   const introStaff = $(".intro-staff");
-  introStaff.hidden = !level.staff;
-  if (level.staff) {
-    const clef = Object.keys(level.staff)[0];
+  const staff = level.staff ?? level.staffChords;
+  introStaff.hidden = !staff;
+  if (staff) {
+    const clef = Object.keys(staff)[0];
     introStaff.replaceChildren(
       Staff.render({ clef, label: t(`clefs.${clef}`) }),
     );
@@ -551,6 +552,7 @@ function demo() {
   let notes;
   if (level.kinds.includes("scale")) return demoScale(id);
   if (level.songs) return demoSong(id);
+  if (level.staffChords) return demoStaffChords(id);
   if (level.kinds.includes("chord")) return demoChords(id);
   if (level.staff) return demoStaff(id);
   if (level.group === "ear") return demoEar(id);
@@ -611,24 +613,56 @@ function demoSong(id) {
     null,
     1,
   );
-  const base = Lessons.scaleBase(first, range);
-  const offsets = [...first.offsets, ...second.offsets];
-  const beats = [...first.beats, ...second.beats];
-  let time = 0;
-  offsets.forEach((offset, i) => {
-    const midi = visibleKey(base + offset);
-    const ms = beats[i] * BEAT;
+  const layout = Lessons.songLayout(first, range);
+  const one = songEvents(first, layout);
+  const end = one.at(-1).time + one.at(-1).ms;
+  const two = songEvents(second, Lessons.songLayout(second, range)).map(
+    (e) => ({
+      ...e,
+      time: e.time + end,
+    }),
+  );
+  for (const { time, midis, ms, chord } of [...one, ...two]) {
     setTimeout(() => {
       if (id !== demoId || screen !== "intro") return;
-      mark(midi, "is-demo");
-      Synth.noteOn(midi);
+      for (const midi of midis) {
+        mark(midi, "is-demo");
+        Synth.noteOn(midi, chord ? 0.45 : 0.8);
+      }
       setTimeout(() => {
-        unmark(midi, "is-demo");
-        Synth.noteOff(midi);
-      }, ms * 0.85);
+        for (const midi of midis) {
+          unmark(midi, "is-demo");
+          Synth.noteOff(midi);
+        }
+      }, ms * 0.9);
     }, time);
-    time += ms;
+  }
+}
+
+/*
+  Os sons de uma frase, no tempo: cada nota dura os seus tempos; um
+  acorde começa junto com a nota seguinte e soa até o próximo acorde
+  (ou o fim da frase) — é o acompanhamento da mão esquerda.
+*/
+function songEvents(q, { base, chordRange }) {
+  const events = [];
+  let time = 0;
+  q.offsets.forEach((offset, i) => {
+    const chord = q.chords?.[i];
+    if (chord) {
+      let beats = 0;
+      for (let k = i + 1; k < q.offsets.length && !q.chords[k]; k++) {
+        beats += q.beats[k];
+      }
+      const midis = Lessons.chordVoicing(chord, chordRange);
+      events.push({ time, midis, ms: beats * BEAT, chord: true });
+    } else {
+      const ms = q.beats[i] * BEAT;
+      events.push({ time, midis: [visibleKey(base + offset)], ms });
+      time += ms;
+    }
   });
+  return events;
 }
 
 // Duração de um tempo (ms): 100 batidas por minuto.
@@ -643,6 +677,27 @@ function demoChords(id) {
       strum(Lessons.chordVoicing(chord, range), "is-demo", 800);
       $(".intro-title").textContent = `${levelTitle()} · ${symbol}`;
     }, i * 1100);
+  });
+}
+
+/*
+  Acordes na pauta: os primeiros do nível, um de cada vez, desenhados
+  com a cifra embaixo e tocados juntos — a pilha de notas, o nome e o
+  som aparecem ao mesmo tempo.
+*/
+function demoStaffChords(id) {
+  const [clef, chords] = Object.entries(session.level.staffChords)[0];
+  chords.slice(0, 4).forEach((midis, i) => {
+    setTimeout(() => {
+      if (id !== demoId || screen !== "intro") return;
+      const caption = document.createElement("p");
+      caption.textContent = Music.identifyChord(midis).symbol;
+      $(".intro-staff").replaceChildren(
+        Staff.render({ midis, clef, label: caption.textContent }),
+        caption,
+      );
+      strum(midis.map(visibleKey), "is-demo", 900);
+    }, i * 1300);
   });
 }
 
@@ -714,18 +769,18 @@ function listen(q) {
 
 // Uma frase de música, no ritmo (a tecla da vez não acende: só o som).
 function listenSong(q, id) {
-  let time = 0;
-  q.offsets.forEach((offset, i) => {
-    const midi = visibleKey(session.base + offset);
-    const ms = q.beats[i] * BEAT;
+  const events = songEvents(q, session);
+  for (const { time, midis, ms, chord } of events) {
     setTimeout(() => {
       if (id !== listenId) return;
-      Synth.noteOn(midi, 0.7);
-      setTimeout(() => Synth.noteOff(midi), ms * 0.85);
+      for (const midi of midis) Synth.noteOn(midi, chord ? 0.45 : 0.7);
+      setTimeout(() => {
+        for (const midi of midis) Synth.noteOff(midi);
+      }, ms * 0.9);
     }, time);
-    time += ms;
-  });
-  return time;
+  }
+  const last = events.at(-1);
+  return last.time + last.ms;
 }
 
 /*
@@ -791,7 +846,7 @@ const PENALTY_MS = 3_000;
   são longas demais para o relógio). Cada um só entra depois que o
   primeiro nível dele é liberado na jornada.
 */
-const FREE_GROUPS = ["white", "black", "chords", "staff", "ear"];
+const FREE_GROUPS = ["white", "black", "chords", "staff", "staffChords", "ear"];
 const groupUnlocked = (group) =>
   isUnlocked(LEVELS.findIndex((level) => level.group === group));
 
@@ -988,11 +1043,15 @@ function onNote(midi) {
 function askScale(q) {
   session.step = 0;
   session.stepMissed = false;
-  session.base = Lessons.scaleBase(q, range);
+  // Música com acordes: a melodia em cima e os acordes embaixo (songLayout).
+  Object.assign(session, Lessons.songLayout(q, range));
   q.fingers?.forEach((finger, i) =>
     setFinger(visibleKey(session.base + q.offsets[i]), finger),
   );
+  session.chosen = new Set();
   const list = q.offsets.map((offset, i) => {
+    // Passo de acorde: a cifra, destacada (é a mão esquerda).
+    if (q.chords?.[i]) return span("seq-note seq-chord", q.chords[i].symbol);
     const item = span("seq-note", pcName(q.pc + offset, q.flat).name);
     if (q.fingers) {
       const finger = document.createElement("sup");
@@ -1011,6 +1070,12 @@ function askScale(q) {
       span("phrase-number", t("phrase", { n: q.phrase + 1, total: q.phrases })),
     );
     parts.push(replayButton(t("songListen")));
+    /*
+      Teclado curto: acorde e melodia dividem teclas. Uma tecla presa
+      não toca de novo (nem no piano de verdade), então é preciso soltar
+      o acorde antes de seguir — ou mostrar mais oitavas.
+    */
+    if (session.shared) parts.push(span("shared-hint", t("sharedHands")));
   } else {
     const arrow = q.direction > 0 ? "↑" : "↓";
     $(".prompt-note").textContent = `${t(`scales.${q.scale}`)} ${arrow}`;
@@ -1041,8 +1106,15 @@ function showStep() {
       item.classList.toggle("is-current", i === session.step);
     });
   if (q.guided && session.step < q.offsets.length) {
-    mark(visibleKey(session.base + q.offsets[session.step]), "is-next");
+    for (const midi of stepKeys(q)) mark(midi, "is-next");
   }
+}
+
+// As teclas do passo atual: uma nota, ou as do acorde (no grave do teclado).
+function stepKeys(q) {
+  const chord = q.chords?.[session.step];
+  if (chord) return Lessons.chordVoicing(chord, session.chordRange);
+  return [visibleKey(session.base + q.offsets[session.step])];
 }
 
 // Pisca uma classe numa tecla por um instante.
@@ -1053,31 +1125,13 @@ function flash(midi, cls, ms) {
 
 function onScaleNote(midi) {
   const q = session.question;
+  if (q.chords?.[session.step]) return onSongChord(midi);
   const target = visibleKey(session.base + q.offsets[session.step]);
   const feedback = $(".feedback");
   feedback.className = "feedback";
   if (Lessons.judgeStep(q, session.step, midi)) {
-    // Só vale ponto a nota acertada de primeira.
-    if (!session.stepMissed) {
-      session.hits++;
-      session.streak++;
-      session.maxStreak = Math.max(session.maxStreak, session.streak);
-      session.score += 10 * combo();
-    }
-    session.total++;
-    unmark(target, "is-next");
-    unmark(target, "is-answer");
     flash(midi, "is-hit", 250);
-    session.step++;
-    session.stepMissed = false;
-    feedback.textContent = "";
-    if (session.step === q.offsets.length) {
-      session.locked = true;
-      feedback.textContent = t(q.kind === "song" ? "phraseDone" : "scaleDone");
-      feedback.classList.add("is-hit");
-      setTimeout(next, 900);
-    }
-    showStep();
+    stepDone(q);
   } else {
     if (!session.stepMissed) {
       session.stepMissed = true;
@@ -1096,6 +1150,79 @@ function onScaleNote(midi) {
 }
 
 /*
+  Passo certo (nota ou acorde): ponto só se acertou de primeira, apaga
+  os destaques do passo e avança; no fim da sequência, a frase (ou
+  escala) está completa.
+*/
+function stepDone(q) {
+  if (!session.stepMissed) {
+    session.hits++;
+    session.streak++;
+    session.maxStreak = Math.max(session.maxStreak, session.streak);
+    session.score += 10 * combo();
+  }
+  session.total++;
+  for (const key of stepKeys(q)) {
+    unmark(key, "is-next");
+    unmark(key, "is-answer");
+  }
+  session.step++;
+  session.stepMissed = false;
+  const feedback = $(".feedback");
+  feedback.textContent = "";
+  if (session.step === q.offsets.length) {
+    session.locked = true;
+    feedback.textContent = t(q.kind === "song" ? "phraseDone" : "scaleDone");
+    feedback.classList.add("is-hit");
+    setTimeout(next, 900);
+  }
+  showStep();
+  updateHud();
+}
+
+/*
+  Passo de acorde numa música: como nas perguntas de acorde, as notas
+  se acumulam (juntas ou uma a uma) até formar o acorde, em qualquer
+  inversão. Uma nota de fora conta o erro e mostra o acorde certo.
+*/
+function onSongChord(midi) {
+  const q = session.question;
+  const chord = q.chords[session.step];
+  const feedback = $(".feedback");
+  feedback.className = "feedback";
+  session.chosen.add(midi);
+  mark(midi, "is-chosen");
+  const verdict = Lessons.judgeChord(chord, [...session.chosen]);
+  if (verdict === "partial") {
+    feedback.textContent = t("chordPartial", {
+      n: new Set([...session.chosen].map(Music.pitchClass)).size,
+      total: chord.pcs.length,
+    });
+    return;
+  }
+  for (const note of session.chosen) unmark(note, "is-chosen");
+  const notes = [...session.chosen];
+  session.chosen.clear();
+  if (verdict === "hit") {
+    for (const note of notes) flash(note, "is-hit", 300);
+    stepDone(q);
+    return;
+  }
+  if (!session.stepMissed) {
+    session.stepMissed = true;
+    session.streak = 0;
+    session.missed.add(chord.symbol);
+  }
+  flash(midi, "is-miss", 500);
+  for (const key of stepKeys(q)) mark(key, "is-answer");
+  feedback.textContent = t("chordMiss", {
+    name: pcName(midi, chord.flat).name,
+  });
+  feedback.classList.add("is-miss");
+  updateHud();
+}
+
+/*
   Acorde: as notas tocadas se acumulam (e ficam marcadas) até formar o
   acorde — juntas com vários dedos, ou uma de cada vez com o mouse.
   Uma nota de fora zera a tentativa e mostra o acorde certo.
@@ -1103,6 +1230,14 @@ function onScaleNote(midi) {
 function askChord(q) {
   session.chosen = new Set();
   session.stepMissed = false;
+  // Acorde na pauta: só o desenho; a cifra aparece depois do acerto.
+  if (q.midis) {
+    $(".prompt-note").replaceChildren(
+      Staff.render({ ...q, label: t(`clefs.${q.clef}`) }),
+    );
+    $(".prompt-text").textContent = t("staffChordAsk", { n: q.pcs.length });
+    return;
+  }
   const root = Music.noteName(q.root, solfege, { flat: q.flat }).name;
   $(".prompt-note").textContent = q.symbol;
   let text = t(`chord.${q.type}`, { root });

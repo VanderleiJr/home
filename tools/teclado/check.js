@@ -198,7 +198,7 @@ check("cifras", () => {
   assert.throws(() => Music.parseChord("H"));
 });
 
-for (const level of Lessons.LEVELS.filter((l) => l.kinds.includes("chord"))) {
+for (const level of Lessons.LEVELS.filter((l) => l.chords)) {
   check(`acordes de ${level.id}`, () => {
     for (const symbol of level.chords) {
       const q = { kind: "chord", ...Music.parseChord(symbol) };
@@ -269,6 +269,37 @@ for (const level of Lessons.LEVELS.filter((l) => l.staff)) {
   });
 }
 
+// ---------- Acordes na pauta ----------
+
+check("acorde na pauta: notas vizinhas", () => {
+  // Sol e Lá (uma 2ª) ficam em posições seguidas: uma linha e um espaço.
+  assert.equal(Staff.position(69, "treble") - Staff.position(67, "treble"), 1);
+});
+
+for (const level of Lessons.LEVELS.filter((l) => l.staffChords)) {
+  check(`acordes na pauta de ${level.id}`, () => {
+    for (const [clef, chords] of Object.entries(level.staffChords)) {
+      for (const midis of chords) {
+        const named = Music.identifyChord(midis);
+        assert.ok(named, `${midis} não é acorde`);
+        const q = { kind: "chord", ...Music.parseChord(named.symbol), midis };
+        // As próprias notas do desenho respondem; com uma a mais, não.
+        assert.equal(Lessons.judgeChord(q, midis), "hit", named.symbol);
+        assert.equal(Lessons.judgeChord(q, [...midis, midis[0] + 1]), "miss");
+        for (const midi of midis) {
+          assert.ok(!Music.isBlack(midi), `${named.symbol}: tecla preta`);
+          const pos = Staff.position(midi, clef);
+          assert.ok(pos >= -5 && pos <= 13, `${named.symbol} fora da pauta`);
+        }
+      }
+    }
+    for (let i = 0; i < 50; i++) {
+      const q = Lessons.makeQuestion(level, RANGES[0], random);
+      assert.ok(q.midis && q.clef, "pergunta sem desenho");
+    }
+  });
+}
+
 // ---------- Músicas ----------
 
 check("frases das músicas", () => {
@@ -300,9 +331,25 @@ for (const level of Lessons.LEVELS.filter((l) => l.songs)) {
         assert.equal(q.guided, !level.review);
         assert.equal(q.offsets.length, q.beats.length);
         // A frase começa dentro do teclado visível.
-        const base = Lessons.scaleBase(q, range);
+        const { base, chordRange, shared } = Lessons.songLayout(q, range);
         assert.ok(base + Math.min(...q.offsets) >= range.from);
+        // Com 3 oitavas, a mão esquerda fica sempre abaixo da direita.
+        if (range.to - range.from >= 36)
+          assert.ok(!shared, "mãos dividindo teclas");
         q.offsets.forEach((offset, step) => {
+          const chord = q.chords[step];
+          if (chord) {
+            // Passo de acorde: o desenho mostrado no teclado responde.
+            const keys = Lessons.chordVoicing(chord, chordRange);
+            assert.equal(Lessons.judgeChord(chord, keys), "hit", chord.symbol);
+            assert.ok(keys.every((k) => k >= range.from && k <= range.to));
+            // Separadas: todo o acorde abaixo da nota mais grave da melodia.
+            const melody = q.offsets.filter((_, i) => !q.chords[i]);
+            if (!shared) {
+              assert.ok(Math.max(...keys) < base + Math.min(...melody));
+            }
+            return;
+          }
           assert.ok(Lessons.judgeStep(q, step, base + offset));
           assert.ok(!Lessons.judgeStep(q, step, base + offset + 1));
         });

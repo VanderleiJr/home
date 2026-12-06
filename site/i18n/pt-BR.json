@@ -632,7 +632,8 @@
       "chords": "🎼 Acordes",
       "staff": "🎼 Leitura na pauta",
       "ear": "👂 Ouvido",
-      "songs": "🎵 Músicas"
+      "songs": "🎵 Músicas",
+      "staffChords": "🎼 Acordes na pauta"
     },
     "levels": {
       "white-c": "Ache o Dó",
@@ -668,7 +669,15 @@
       "song-mary": "Mary e o carneirinho",
       "song-jacques": "Frère Jacques",
       "song-ode": "Ode à Alegria",
-      "song-birthday": "Parabéns pra você"
+      "song-birthday": "Parabéns pra você",
+      "staff-chord-major": "Maiores",
+      "staff-chord-minor": "Menores",
+      "staff-chord-7": "Com sétima",
+      "staff-chord-inv": "Inversões",
+      "staff-chord-bass": "Na clave de fá",
+      "song-chords-twinkle": "Brilha, brilha com acordes",
+      "song-chords-birthday": "Parabéns com acordes",
+      "song-chords-ode": "🏁 Final: Ode com acordes"
     },
     "tips": {
       "white-c": "As teclas pretas vêm em grupos de <b>2</b> e de <b>3</b>. O <b>Dó</b> é a tecla branca logo à <b>esquerda do grupo de 2</b>. Esse padrão se repete por todo o teclado: cada repetição é uma <b>oitava</b>.",
@@ -711,7 +720,16 @@
       "song-jacques": "Cantiga de roda francesa, cantada em <b>cânone</b>: as vozes entram uma depois da outra com a mesma melodia. Atenção à penúltima frase: ela desce até o <b>Sol grave</b>, abaixo do Dó.",
       "song-ode": "O tema da 9ª sinfonia de <b>Beethoven</b> (1824). A melodia anda quase sempre por <b>graus vizinhos</b> (a tecla ao lado), ótima para treinar os 5 dedos: polegar no Dó.",
       "song-birthday": "A melodia do “Parabéns” começa no <b>Sol abaixo do Dó</b> e dá um salto de oitava na 3ª frase. As notas curtinhas (Sol-Sol) são o “pa-ra” do começo.",
-      "songs:review": "Revisão das músicas: frases sorteadas, <b>sem a tecla acesa</b> — leia os nomes das notas."
+      "songs:review": "Revisão das músicas: frases sorteadas, <b>sem a tecla acesa</b> — leia os nomes das notas.",
+      "staff-chord-major": "Na pauta, um <b>acorde</b> é uma pilha de notas na mesma haste, tocadas juntas. A tríade em posição fundamental fica toda em <b>linhas seguidas</b> (ou em espaços seguidos): leia a nota de baixo — ela dá o nome — e pule uma tecla branca entre cada nota.",
+      "staff-chord-minor": "O desenho do acorde menor é igual ao do maior: três linhas (ou três espaços) seguidos. O que muda são as notas: <b>Lá Dó Mi</b>, <b>Ré Fá Lá</b>, <b>Mi Sol Si</b>. Leia de baixo para cima.",
+      "staff-chord-7": "Com a <b>sétima</b>, a pilha ganha uma 4ª nota, mais uma linha (ou espaço) acima: <b>Sol Si Ré Fá</b> = G7. Toque as quatro.",
+      "staff-chord-inv": "Na <b>inversão</b>, a pilha não fica toda em linhas: aparece um <b>salto maior</b> (uma 4ª) entre duas notas. A nota de <b>baixo</b> da pauta é o baixo — ela precisa ser a mais grave que você toca.",
+      "staff-chord-bass": "Os mesmos acordes, agora na <b>clave de fá</b>, onde a mão esquerda costuma tocá-los. Lembre: a linha de baixo é o <b>Sol</b>, e a dos dois pontos, o <b>Fá</b>.",
+      "staffChords:review": "Revisão dos acordes na pauta: as duas claves, com sétima e invertidos.",
+      "song-chords-twinkle": "Agora com <b>as duas mãos</b>: as cifras na lista (<b>C</b>, <b>F</b>, <b>G</b>) são acordes para a <b>mão esquerda</b>, no grave; a melodia vai para a <b>direita</b>, uma oitava acima. Quando chega a cifra, toque o acorde (as teclas acendem), depois siga a melodia. Ouça a frase (<kbd>R</kbd>): o acorde soa por baixo, sustentando as notas.",
+      "song-chords-birthday": "O Parabéns usa <b>C</b>, <b>F</b> e o <b>G7</b> — a sétima pede a volta para o Dó. O acorde entra no tempo forte do compasso, depois das duas notas curtinhas do começo.",
+      "song-chords-ode": "O nível final: a <b>Ode à Alegria</b> inteira com acompanhamento. Só <b>C</b> e <b>G</b>, os dois acordes mais importantes do tom de Dó, trocando de compasso em compasso. Calma: errar não avança, e a tecla certa acende."
     },
     "lesson": "Lição",
     "scaleDone": "✔ Escala completa!",
@@ -772,7 +790,10 @@
       "mary": "Mary tinha um carneirinho",
       "jacques": "Frère Jacques",
       "ode": "Ode à Alegria",
-      "birthday": "Parabéns pra você"
+      "birthday": "Parabéns pra você",
+      "twinkleChords": "Brilha, brilha (com acordes)",
+      "birthdayChords": "Parabéns pra você (com acordes)",
+      "odeChords": "Ode à Alegria (com acordes)"
     },
     "phrase": "frase {n} de {total}",
     "songListen": "🔊 Ouvir a frase",
@@ -790,6 +811,8 @@
     "streak": "Sequência",
     "timeUp": "⏱ Tempo esgotado!",
     "streakOver": "Fim da sequência!",
-    "newRecord": "🏆 Novo recorde!"
+    "newRecord": "🏆 Novo recorde!",
+    "staffChordAsk": "Leia o acorde e toque as {n} notas: juntas ou uma de cada vez, a de baixo como a mais grave.",
+    "sharedHands": "⚠ Teclado curto: o acorde e a melodia dividem teclas. Solte o acorde antes da nota seguinte — ou aumente a janela para ver mais oitavas."
   }
 }

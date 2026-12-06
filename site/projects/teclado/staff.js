@@ -106,12 +106,12 @@
   }
 
   /*
-    Desenha uma nota na pauta e devolve o <svg>. "label" é o texto para
-    leitores de tela (genérico: dizer o nome da nota entregaria a
-    resposta). O viewBox deixa o desenho escalar com o CSS, como uma
-    imagem, sem perder nitidez.
+    Desenha uma nota (midi) ou um acorde (midis) na pauta e devolve o
+    <svg>. "label" é o texto para leitores de tela (genérico: dizer o
+    nome da nota entregaria a resposta). O viewBox deixa o desenho
+    escalar com o CSS, como uma imagem, sem perder nitidez.
   */
-  function render({ midi, clef, flat = false, label = "" }) {
+  function render({ midi, midis, clef, flat = false, label = "" }) {
     const svg = el("svg", {
       viewBox: "0 0 130 120",
       class: "staff",
@@ -132,61 +132,89 @@
       shape.append(el(name, attrs));
     }
     svg.append(lines, shape);
-    if (midi !== undefined) svg.append(note(midi, clef, flat));
+    const notes = midis ?? (midi === undefined ? [] : [midi]);
+    if (notes.length) svg.append(chord(notes, clef, flat));
     return svg;
   }
 
   /*
-    A nota: cabeça oval inclinada (semínima, a figura mais comum) e a
-    haste. Da metade da pauta para baixo a haste sobe pela direita; da
-    metade para cima, desce pela esquerda — assim ela não sai da pauta.
+    As notas: cabeças ovais inclinadas (semínimas, a figura mais comum)
+    empilhadas numa haste só — um acorde na pauta é isso, notas uma em
+    cima da outra, tocadas juntas. A haste vai para o lado de dentro da
+    pauta: se as notas ficam mais embaixo, ela sobe pela direita; se
+    mais em cima, desce pela esquerda.
   */
-  function note(midi, clef, flat) {
-    const pos = position(midi, clef, flat);
-    const cy = y(pos);
+  function chord(midis, clef, flat) {
+    const sorted = [...midis].sort((a, b) => a - b);
+    const positions = sorted.map((midi) => position(midi, clef, flat));
+    const low = positions[0];
+    const high = positions.at(-1);
+    const up = 4 - low >= high - 4;
     const group = el("g", { class: "staff-note", stroke: "currentColor" });
-    for (const p of ledgers(pos)) {
+
+    /*
+      Notas vizinhas (uma 2ª, como Sol e Lá) não cabem no mesmo lugar:
+      a cabeça de cima vai para o outro lado da haste.
+    */
+    const shifted = positions.map(() => false);
+    positions.forEach((pos, i) => {
+      if (i && pos - positions[i - 1] === 1 && !shifted[i - 1]) {
+        shifted[i] = true;
+      }
+    });
+    const offset = up ? 11 : -11;
+
+    // Linhas suplementares: as de fora da pauta, até a nota mais distante.
+    const extra = new Set([...ledgers(low), ...ledgers(high)]);
+    const wide = shifted.some(Boolean);
+    for (const p of extra) {
       group.append(
         el("line", {
-          x1: NOTE_X - 11,
-          x2: NOTE_X + 11,
+          x1: NOTE_X - 11 - (wide && !up ? 11 : 0),
+          x2: NOTE_X + 11 + (wide && up ? 11 : 0),
           y1: y(p),
           y2: y(p),
           "stroke-width": 1.2,
         }),
       );
     }
-    group.append(
-      el("ellipse", {
-        cx: NOTE_X,
-        cy,
-        rx: 6.2,
-        ry: 4.4,
-        transform: `rotate(-22 ${NOTE_X} ${cy})`,
-        fill: "currentColor",
-        stroke: "none",
-      }),
-    );
-    const up = pos < 4;
+
+    positions.forEach((pos, i) => {
+      const cx = NOTE_X + (shifted[i] ? offset : 0);
+      const cy = y(pos);
+      group.append(
+        el("ellipse", {
+          cx,
+          cy,
+          rx: 6.2,
+          ry: 4.4,
+          transform: `rotate(-22 ${cx} ${cy})`,
+          fill: "currentColor",
+          stroke: "none",
+        }),
+      );
+      if (Music.isBlack(sorted[i])) {
+        group.append(
+          el("path", {
+            d: accidental(NOTE_X - 18, cy, flat),
+            fill: "none",
+            "stroke-width": flat ? 1.6 : 1.5,
+          }),
+        );
+      }
+    });
+
+    // A haste liga a nota de uma ponta à da outra e passa 34 além.
     const stemX = up ? NOTE_X + 5.6 : NOTE_X - 5.6;
     group.append(
       el("line", {
         x1: stemX,
         x2: stemX,
-        y1: cy + (up ? -1 : 1),
-        y2: cy + (up ? -34 : 34),
+        y1: up ? y(low) - 1 : y(high) + 1,
+        y2: up ? y(high) - 34 : y(low) + 34,
         "stroke-width": 1.4,
       }),
     );
-    if (Music.isBlack(midi)) {
-      group.append(
-        el("path", {
-          d: accidental(NOTE_X - 18, cy, flat),
-          fill: "none",
-          "stroke-width": flat ? 1.6 : 1.5,
-        }),
-      );
-    }
     return group;
   }
 

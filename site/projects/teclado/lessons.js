@@ -18,6 +18,8 @@
               cada uma (judgeStep confere uma posição da sequência);
   - "chord":  um acorde, pela cifra; as notas podem vir juntas ou uma a
               uma (judgeChord olha o conjunto tocado até agora);
+  - "chord" com "midis": o acorde vem desenhado na pauta (as notas
+              empilhadas), sem a cifra — é preciso ler para saber qual é;
   - "staff":  uma nota desenhada na pauta (midi + clave); vale como o
               "find": qualquer oitava serve, o que conta é ler o nome;
   - "song":   uma frase de música, nota a nota, como a escala (mesma
@@ -71,7 +73,9 @@
       - "," desce uma oitava e "'" sobe uma (G, = o Sol abaixo do Dó);
       - o número é a duração em tempos (sem número = 1; .5 = meio tempo).
     Parecido com a notação ABC, usada há décadas para escrever melodias
-    em texto puro.
+    em texto puro. Uma cifra entre colchetes ("[G7]") é um ACORDE: a mão
+    esquerda toca o acorde no começo do compasso, e ele soa junto com as
+    notas que vêm depois, até o próximo acorde.
   */
   const SONGS = {
     // Melodia francesa do séc. XVIII ("Ah! vous dirai-je, maman").
@@ -114,12 +118,49 @@
       "G,.75 G,.25 G E C B, A,2",
       "F.75 F.25 E C D C2",
     ],
+    /*
+      As mesmas melodias com acordes: só C, F, G e G7 — os três acordes
+      principais do tom de Dó (I, IV e V), que harmonizam um mundo de
+      canções populares.
+    */
+    twinkleChords: [
+      "[C] C C G G [F] A A [C] G2",
+      "[F] F F [C] E E [G] D D [C] C2",
+      "[C] G G [F] F F [C] E E [G] D2",
+      "[C] G G [F] F F [C] E E [G] D2",
+      "[C] C C G G [F] A A [C] G2",
+      "[F] F F [C] E E [G] D D [C] C2",
+    ],
+    birthdayChords: [
+      "G,.75 G,.25 [C] A, G, C [G7] B,2",
+      "G,.75 G,.25 [G7] A, G, D [C] C2",
+      "G,.75 G,.25 [C] G E C [F] B, A,2",
+      "F.75 F.25 [C] E C [G7] D [C] C2",
+    ],
+    odeChords: [
+      "[C] E E F G [G] G F E D",
+      "[C] C C D E [G] E1.5 D.5 D2",
+      "[C] E E F G [G] G F E D",
+      "[C] C C D E [G] D1.5 C.5 [C] C2",
+      "[G] D D E C [G] D E.5 F.5 E C",
+      "[G] D E.5 F.5 E D [C] C D [G] G,2",
+      "[C] E E F G [G] G F E D",
+      "[C] C C D E [G] D1.5 C.5 [C] C2",
+    ],
   };
 
   const NOTE_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
-  // "G,.75" → { offset: -5, beats: 0.75 } (offset em semitons a partir do Dó central).
+  /*
+    "G,.75" → { offset: -5, beats: 0.75 } (offset em semitons a partir do
+    Dó central). "[G7]" → { chord: "G7", offset: 7, beats: 0 }: o acorde
+    não ocupa tempo próprio, soa junto com a nota seguinte.
+  */
   function parseNote(token) {
+    const symbol = /^\[(.+)\]$/.exec(token)?.[1];
+    if (symbol) {
+      return { chord: symbol, offset: Music.parseChord(symbol).root, beats: 0 };
+    }
     const [, letter, marks, beats] = /^([A-G])([,']*)([\d.]*)$/.exec(token);
     let offset = NOTE_PC[letter];
     for (const mark of marks) offset += mark === "'" ? 12 : -12;
@@ -297,6 +338,103 @@
       names: "mixed",
     },
     /*
+      Acordes na pauta: "staffChords" lista, por clave, os acordes como
+      notas MIDI, do grave para o agudo. A cifra sai do próprio desenho
+      (Music.identifyChord): C/E é o Dó maior com o Mi embaixo.
+      Só teclas brancas: aqui o desafio é ler a pilha de notas.
+    */
+    {
+      id: "staff-chord-major",
+      group: "staffChords",
+      kinds: ["chord"],
+      staffChords: {
+        treble: [
+          [60, 64, 67],
+          [65, 69, 72],
+          [67, 71, 74],
+        ],
+      },
+    },
+    {
+      id: "staff-chord-minor",
+      group: "staffChords",
+      kinds: ["chord"],
+      staffChords: {
+        treble: [
+          [69, 72, 76],
+          [62, 65, 69],
+          [64, 67, 71],
+        ],
+      },
+    },
+    {
+      id: "staff-chord-7",
+      group: "staffChords",
+      kinds: ["chord"],
+      staffChords: {
+        treble: [
+          [67, 71, 74, 77],
+          [62, 65, 69, 72],
+          [69, 72, 76, 79],
+          [60, 64, 67, 71],
+          [65, 69, 72, 76],
+        ],
+      },
+    },
+    {
+      id: "staff-chord-inv",
+      group: "staffChords",
+      kinds: ["chord"],
+      staffChords: {
+        treble: [
+          [64, 67, 72],
+          [67, 72, 76],
+          [69, 72, 77],
+          [60, 65, 69],
+          [59, 62, 67],
+          [62, 67, 71],
+        ],
+      },
+    },
+    {
+      id: "staff-chord-bass",
+      group: "staffChords",
+      kinds: ["chord"],
+      staffChords: {
+        bass: [
+          [48, 52, 55],
+          [41, 45, 48],
+          [43, 47, 50],
+          [45, 48, 52],
+          [50, 53, 57],
+          [40, 43, 47],
+        ],
+      },
+    },
+    {
+      id: "staffChords:review",
+      group: "staffChords",
+      kinds: ["chord"],
+      staffChords: {
+        treble: [
+          [60, 64, 67],
+          [65, 69, 72],
+          [69, 72, 76],
+          [64, 67, 71],
+          [67, 71, 74, 77],
+          [62, 65, 69, 72],
+          [64, 67, 72],
+          [59, 62, 67],
+        ],
+        bass: [
+          [48, 52, 55],
+          [43, 47, 50],
+          [45, 48, 52],
+          [50, 53, 57],
+        ],
+      },
+    },
+    /*
       Ouvido: nada para ler, só escutar. As notas soam numa região
       média (Dó4 a Dó6), que qualquer caixa de som reproduz bem.
     */
@@ -312,6 +450,7 @@
       pool: WHITES,
     },
     // Músicas: "siga as teclas" — a próxima tecla acende e o jogo espera.
+    // As com acordes vêm depois das melodias; a Ode completa é o final.
     { id: "song-twinkle", group: "songs", kinds: ["song"], songs: ["twinkle"] },
     { id: "song-mary", group: "songs", kinds: ["song"], songs: ["mary"] },
     { id: "song-jacques", group: "songs", kinds: ["song"], songs: ["jacques"] },
@@ -323,10 +462,37 @@
       songs: ["birthday"],
     },
     {
+      id: "song-chords-twinkle",
+      group: "songs",
+      kinds: ["song"],
+      songs: ["twinkleChords"],
+    },
+    {
+      id: "song-chords-birthday",
+      group: "songs",
+      kinds: ["song"],
+      songs: ["birthdayChords"],
+    },
+    {
+      id: "song-chords-ode",
+      group: "songs",
+      kinds: ["song"],
+      songs: ["odeChords"],
+    },
+    {
       id: "songs:review",
       group: "songs",
       kinds: ["song"],
-      songs: ["twinkle", "mary", "jacques", "ode", "birthday"],
+      songs: [
+        "twinkle",
+        "mary",
+        "jacques",
+        "ode",
+        "birthday",
+        "twinkleChords",
+        "birthdayChords",
+        "odeChords",
+      ],
     },
   ].map((level) => {
     const review = level.id.endsWith(":review");
@@ -389,11 +555,13 @@
     for (let tries = 0; ; tries++) {
       const question = level.chords
         ? { kind: "chord", ...Music.parseChord(pick(level.chords, random)) }
-        : level.staff
-          ? drawStaff(level, random)
-          : level.group === "ear"
-            ? drawEar(level, random)
-            : draw(level, range, random);
+        : level.staffChords
+          ? drawStaffChord(level, random)
+          : level.staff
+            ? drawStaff(level, random)
+            : level.group === "ear"
+              ? drawEar(level, random)
+              : draw(level, range, random);
       if (!previous || tries > 20 || !same(question, previous)) return question;
     }
   }
@@ -406,6 +574,14 @@
     a.midi === b.midi &&
     String(a.notes) === String(b.notes) &&
     a.symbol === b.symbol;
+
+  // Acorde na pauta: sorteia a clave e o acorde; a cifra vem das notas.
+  function drawStaffChord(level, random) {
+    const clef = pick(Object.keys(level.staffChords), random);
+    const midis = pick(level.staffChords[clef], random);
+    const { symbol } = Music.identifyChord(midis);
+    return { kind: "chord", ...Music.parseChord(symbol), clef, midis };
+  }
 
   // Pauta: sorteia a clave e a nota; uma preta pode vir com ♯ ou ♭.
   function drawStaff(level, random) {
@@ -557,6 +733,10 @@
       guided: !level.review,
       offsets: notes.map((note) => note.offset),
       beats: notes.map((note) => note.beats),
+      // Nos passos de acorde, o acorde (como numa pergunta "chord"); nos outros, null.
+      chords: notes.map((note) =>
+        note.chord ? { kind: "chord", ...Music.parseChord(note.chord) } : null,
+      ),
     };
   }
 
@@ -571,6 +751,40 @@
     // Melodia que desce abaixo do Dó (o Sol, do Parabéns): sobe uma oitava.
     while (base + Math.min(...question.offsets) < range.from) base += 12;
     return base;
+  }
+
+  /*
+    Música com acordes: onde fica cada mão. Como no piano de verdade, a
+    esquerda (acordes) toca ABAIXO da direita (melodia), sem dividir
+    teclas — uma tecla presa pelo acorde não pode ser tocada de novo pela
+    melodia. Procura a oitava mais baixa da melodia que deixa espaço
+    para todos os acordes da frase caberem inteiros embaixo dela.
+    Teclado curto demais (1 ou 2 oitavas, para algumas melodias): não
+    há como separar; as mãos dividem o trecho ("shared") e o acorde
+    precisa ser solto antes da nota seguinte.
+    Devolve { base, chordRange, shared }.
+  */
+  function songLayout(question, range) {
+    const melody = question.offsets.filter((_, i) => !question.chords?.[i]);
+    const chords = (question.chords ?? []).filter(Boolean);
+    const low = Math.min(...melody);
+    const high = Math.max(...melody);
+    let base = scaleBase(question, range);
+    if (!chords.length) return { base, chordRange: range, shared: false };
+    let best = null;
+    for (; base + high <= range.to; base += 12) {
+      const chordRange = { from: range.from, to: base + low - 1 };
+      const fits = chords.every(
+        (chord) => chordVoicing(chord, chordRange).at(-1) <= chordRange.to,
+      );
+      if (fits) return { base, chordRange, shared: false };
+      best = base;
+    }
+    return {
+      base: best ?? scaleBase(question, range),
+      chordRange: range,
+      shared: true,
+    };
   }
 
   // A nota tocada é a da posição "step" da escala (em qualquer oitava)?
@@ -614,6 +828,16 @@
     for (const pc of order.slice(1)) {
       const last = notes.at(-1);
       notes.push(last + (Music.pitchClass(pc - last) || 12));
+    }
+    /*
+      Teclado curto (1 oitava): o topo pode passar da última tecla. Sem
+      baixo pedido, qualquer inversão vale — a nota que sobra desce uma
+      oitava (Sol Si Ré vira Ré Sol Si) e o acorde cabe inteiro.
+    */
+    if (question.bass === null) {
+      while (notes.at(-1) > range.to && notes.at(-1) - 12 >= range.from) {
+        notes.unshift(notes.pop() - 12);
+      }
     }
     return notes;
   }
@@ -663,6 +887,7 @@
     judgeChoice,
     chordVoicing,
     scaleBase,
+    songLayout,
     answerKey,
     rate,
   };

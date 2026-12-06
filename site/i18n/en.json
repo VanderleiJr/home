@@ -313,7 +313,8 @@
       "chords": "🎼 Chords",
       "staff": "🎼 Reading the staff",
       "ear": "👂 Ear training",
-      "songs": "🎵 Songs"
+      "songs": "🎵 Songs",
+      "staffChords": "🎼 Chords on the staff"
     },
     "levels": {
       "white-c": "Find C",
@@ -349,7 +350,15 @@
       "song-mary": "Mary's little lamb",
       "song-jacques": "Frère Jacques",
       "song-ode": "Ode to Joy",
-      "song-birthday": "Happy Birthday"
+      "song-birthday": "Happy Birthday",
+      "staff-chord-major": "Major",
+      "staff-chord-minor": "Minor",
+      "staff-chord-7": "Sevenths",
+      "staff-chord-inv": "Inversions",
+      "staff-chord-bass": "In bass clef",
+      "song-chords-twinkle": "Twinkle with chords",
+      "song-chords-birthday": "Birthday with chords",
+      "song-chords-ode": "🏁 Finale: Ode with chords"
     },
     "tips": {
       "white-c": "Black keys come in groups of <b>2</b> and <b>3</b>. <b>C</b> (Do) is the white key just <b>left of the group of 2</b>. The pattern repeats along the keyboard: each repetition is an <b>octave</b>.",
@@ -392,7 +401,16 @@
       "song-jacques": "A French nursery round, sung as a <b>canon</b>: voices come in one after another with the same melody. Watch the second-to-last phrase: it goes down to the <b>low G</b>, below C.",
       "song-ode": "The theme of <b>Beethoven</b>'s 9th symphony (1824). The melody almost always moves by <b>step</b> (the next key), great for training all 5 fingers: thumb on C.",
       "song-birthday": "The “Happy Birthday” tune starts on the <b>G below C</b> and leaps an octave in the 3rd phrase. The short notes (G-G) are the “hap-py” at the start.",
-      "songs:review": "Song review: random phrases, <b>without the lit key</b> — read the note names."
+      "songs:review": "Song review: random phrases, <b>without the lit key</b> — read the note names.",
+      "staff-chord-major": "On the staff, a <b>chord</b> is a stack of notes on one stem, played together. A root-position triad sits on <b>consecutive lines</b> (or consecutive spaces): read the bottom note — it names the chord — and skip one white key between notes.",
+      "staff-chord-minor": "A minor chord looks just like a major one: three lines (or three spaces) in a row. What changes are the notes: <b>A C E</b>, <b>D F A</b>, <b>E G B</b>. Read from the bottom up.",
+      "staff-chord-7": "With the <b>seventh</b>, the stack gets a 4th note, one more line (or space) up: <b>G B D F</b> = G7. Play all four.",
+      "staff-chord-inv": "In an <b>inversion</b> the stack isn't all lines or all spaces: there is a <b>bigger gap</b> (a 4th) between two notes. The <b>bottom</b> note on the staff is the bass — it must be the lowest note you play.",
+      "staff-chord-bass": "The same chords, now in the <b>bass clef</b>, where the left hand usually plays them. Remember: the bottom line is <b>G</b>, and the line between the dots is <b>F</b>.",
+      "staffChords:review": "Chords on the staff review: both clefs, sevenths and inversions.",
+      "song-chords-twinkle": "Now with <b>both hands</b>: the chord symbols in the list (<b>C</b>, <b>F</b>, <b>G</b>) are chords for the <b>left hand</b>, down low; the melody goes to the <b>right hand</b>, an octave higher. When a symbol comes up, play the chord (the keys light up), then follow the melody. Hear the phrase (<kbd>R</kbd>): the chord sounds underneath, holding up the notes.",
+      "song-chords-birthday": "Happy Birthday uses <b>C</b>, <b>F</b> and <b>G7</b> — the seventh wants to go back to C. The chord comes in on the strong beat of the bar, after the two short notes at the start.",
+      "song-chords-ode": "The final level: the whole <b>Ode to Joy</b> with accompaniment. Just <b>C</b> and <b>G</b>, the two most important chords in the key of C, changing bar by bar. Take it easy: a miss doesn't move on, and the right key lights up."
     },
     "lesson": "Lesson",
     "scaleDone": "✔ Scale complete!",
@@ -453,7 +471,10 @@
       "mary": "Mary Had a Little Lamb",
       "jacques": "Frère Jacques",
       "ode": "Ode to Joy",
-      "birthday": "Happy Birthday"
+      "birthday": "Happy Birthday",
+      "twinkleChords": "Twinkle, Twinkle (with chords)",
+      "birthdayChords": "Happy Birthday (with chords)",
+      "odeChords": "Ode to Joy (with chords)"
     },
     "phrase": "phrase {n} of {total}",
     "songListen": "🔊 Hear the phrase",
@@ -471,6 +492,8 @@
     "streak": "Streak",
     "timeUp": "⏱ Time's up!",
     "streakOver": "Streak over!",
-    "newRecord": "🏆 New record!"
+    "newRecord": "🏆 New record!",
+    "staffChordAsk": "Read the chord and play its {n} notes: together or one at a time, with the bottom one as the lowest.",
+    "sharedHands": "⚠ Short keyboard: the chord and the melody share keys. Release the chord before the next note — or widen the window to see more octaves."
   }
 }

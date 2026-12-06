@@ -472,6 +472,23 @@ kbd {
   text-underline-offset: 4px;
 }
 
+/* Aviso de teclado curto nas músicas com acordes. */
+.shared-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: #8a5a00;
+}
+
+/* Cifra no meio da melodia: o acorde da mão esquerda, numa etiqueta roxa. */
+.seq-chord {
+  padding: 0 4px;
+  font-weight: bold;
+  color: var(--purple);
+  background: #f3e8ff;
+  border-radius: 3px;
+}
+
 /* Notas já escolhidas de um acorde: ficam acesas até completar. */
 .key-white.is-chosen {
   background: linear-gradient(#e6f0ff, #9fc3ff);
