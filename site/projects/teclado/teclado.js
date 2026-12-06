@@ -20,7 +20,9 @@ const t = (key, vars) => i18n.t(`teclado.${key}`, vars);
   funcionando, só não lembra das escolhas.
 */
 const STORE_KEY = "teclado:progress";
-let store = { settings: { labels: "both", octave: 4 } };
+let store = {
+  settings: { labels: "both", octave: 4, timbre: "piano", volume: 0.8 },
+};
 
 try {
   const saved = JSON.parse(localStorage.getItem(STORE_KEY));
@@ -47,7 +49,11 @@ function save() {
 const keysEl = document.querySelector(".keys");
 const octaveValue = document.querySelector(".octave-value");
 const labelsSelect = document.querySelector(".labels-select");
-const nowPlaying = document.querySelector(".now-playing");
+const chordNow = document.querySelector(".chord-now");
+const notesNow = document.querySelector(".notes-now");
+const timbreSelect = document.querySelector(".timbre-select");
+const volumeInput = document.querySelector(".volume");
+const pedalButton = document.querySelector(".pedal");
 
 // Oitavas possíveis para o teclado do computador (o Dó de cada uma).
 const OCTAVE_MIN = 2;
@@ -63,8 +69,7 @@ const down = new Map(); // número MIDI → quantas fontes seguram a tecla
 /*
   Quantas oitavas cabem na janela: cada oitava tem 7 brancas. Há sempre
   um Dó extra no fim, para o teclado "fechar" na mesma nota que começou.
-  Com 3 oitavas, a primeira fica uma abaixo da oitava do computador, para
-  a parte tocada pelo teclado ficar no meio.
+  O começo é a oitava do teclado do computador, sem passar do Dó7.
 */
 function computeRange() {
   const width = keysEl.clientWidth - 12;
@@ -73,8 +78,8 @@ function computeRange() {
     Math.min(3, Math.floor((width - MIN_WHITE) / (7 * MIN_WHITE))),
   );
   const base = store.settings.octave;
-  let start = octaves >= 3 ? base - 1 : base;
-  start = Math.max(1, Math.min(start, 7 - octaves));
+  // O teclado começa na oitava do computador (Dó central = C4) e sobe.
+  const start = Math.max(1, Math.min(base, 7 - octaves));
   return { from: Music.midiOf(0, start), to: Music.midiOf(0, start + octaves) };
 }
 
@@ -160,6 +165,7 @@ function press(midi) {
   const count = down.get(midi) ?? 0;
   down.set(midi, count + 1);
   if (count === 0) {
+    Synth.noteOn(midi);
     keyOf.get(midi)?.classList.add("is-down");
     showNow();
   }
@@ -170,21 +176,38 @@ function release(midi) {
   if (!count) return;
   if (count > 1) return void down.set(midi, count - 1);
   down.delete(midi);
+  Synth.noteOff(midi);
   keyOf.get(midi)?.classList.remove("is-down");
   showNow();
 }
 
-// Barra de status: as notas presas agora, da mais grave para a mais aguda.
+/*
+  Barra de status: as notas presas agora (da mais grave para a mais
+  aguda) e, se elas formarem um acorde, o nome dele — a cifra e o nome
+  por extenso, com a inversão quando o baixo não é a fundamental.
+*/
 function showNow() {
   const notes = [...down.keys()].sort((a, b) => a - b);
-  nowPlaying.textContent = notes.length
+  notesNow.textContent = notes.length
     ? notes
         .map((midi) => {
           const { name, letter, octave } = Music.noteName(midi, solfege);
           return `${name} (${letter}${octave})`;
         })
         .join(" · ")
-    : " ";
+    : "\u00a0";
+  const chord = Music.identifyChord(notes);
+  chordNow.textContent = chord
+    ? t("chordNow", {
+        symbol: chord.symbol,
+        name: t(`chord.${chord.type}`, {
+          root: Music.noteName(chord.root, solfege).name,
+        }),
+        inversion: chord.inversion
+          ? t("inversion", { n: chord.inversion })
+          : "",
+      })
+    : "";
 }
 
 // ---------- Entrada: mouse e toque ----------
@@ -260,6 +283,12 @@ document.addEventListener("keydown", (event) => {
   // Atalhos do sistema (Ctrl+R, Alt+Tab…) e campos de texto ficam de fora.
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.target.closest("input, textarea")) return;
+  if (event.code === "Space") {
+    // preventDefault: o Espaço rolaria a página ou "clicaria" o botão com foco.
+    event.preventDefault();
+    if (!event.repeat) setPedal(true);
+    return;
+  }
   const offset = Music.COMPUTER_KEYS[event.code];
   if (event.code === "KeyZ" || event.code === "KeyX") {
     event.preventDefault();
@@ -277,6 +306,11 @@ document.addEventListener("keydown", (event) => {
 });
 
 document.addEventListener("keyup", (event) => {
+  if (event.code === "Space") {
+    event.preventDefault();
+    setPedal(false);
+    return;
+  }
   if (!held.has(event.code)) return;
   release(held.get(event.code));
   held.delete(event.code);
@@ -284,6 +318,7 @@ document.addEventListener("keyup", (event) => {
 
 // Trocar de janela/aba com teclas presas: o keyup nunca chegaria.
 window.addEventListener("blur", () => {
+  setPedal(false);
   for (const midi of held.values()) release(midi);
   held.clear();
 });
@@ -296,6 +331,32 @@ document
 document
   .querySelector(".octave-up")
   .addEventListener("click", () => changeOctave(1));
+
+timbreSelect.addEventListener("change", () => {
+  store.settings.timbre = timbreSelect.value;
+  Synth.setTimbre(timbreSelect.value);
+  save();
+});
+
+volumeInput.addEventListener("input", () => {
+  store.settings.volume = Number(volumeInput.value);
+  Synth.setVolume(store.settings.volume);
+  save();
+});
+
+/*
+  Pedal: o botão alterna (no tablet não dá para "segurar" um botão
+  enquanto se toca com a outra mão); o Espaço funciona como um pedal de
+  verdade, ligado só enquanto está apertado.
+*/
+function setPedal(on) {
+  pedalButton.setAttribute("aria-pressed", on);
+  Synth.setSustain(on);
+}
+
+pedalButton.addEventListener("click", () => {
+  setPedal(pedalButton.getAttribute("aria-pressed") !== "true");
+});
 
 labelsSelect.addEventListener("change", () => {
   store.settings.labels = labelsSelect.value;
@@ -323,5 +384,23 @@ new ResizeObserver(() => {
 i18n.ready.then(() => {
   solfege = t("solfege").split(" ");
   labelsSelect.value = store.settings.labels;
+  timbreSelect.value = store.settings.timbre;
+  volumeInput.value = store.settings.volume;
+  Synth.setTimbre(store.settings.timbre);
+  Synth.setVolume(store.settings.volume);
   build();
+});
+
+/*
+  Desbloqueio do som: alguns navegadores (Safari no iPad) só liberam o
+  áudio num "gesto completo" (soltar o dedo, clicar). O primeiro
+  pointerup/keydown em qualquer lugar da página já deixa o som pronto.
+*/
+for (const type of ["pointerup", "keydown"]) {
+  document.addEventListener(type, () => Synth.unlock(), { once: true });
+}
+
+// A aba foi para o fundo: silêncio, para nenhuma nota ficar presa tocando.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) Synth.stopAll();
 });

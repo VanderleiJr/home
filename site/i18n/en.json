@@ -247,6 +247,28 @@
     "labelsLetter": "Letters",
     "labelsNone": "None",
     "keysLabel": "Piano keyboard",
-    "solfege": "Do Re Mi Fa Sol La Ti"
+    "solfege": "Do Re Mi Fa Sol La Ti",
+    "timbre": "Sound:",
+    "timbrePiano": "Piano",
+    "timbreOrgan": "Organ",
+    "timbreSynth": "Synthesizer",
+    "volume": "Volume:",
+    "pedal": "🦶 Pedal",
+    "pedalTitle": "Sustain pedal (Space)",
+    "chordNow": "Chord: {symbol} — {name}{inversion}",
+    "inversion": ", inversion {n}",
+    "chord": {
+      "maj": "{root} major",
+      "min": "{root} minor",
+      "dim": "{root} diminished",
+      "aug": "{root} augmented",
+      "sus2": "{root} suspended 2nd",
+      "sus4": "{root} suspended 4th",
+      "dom7": "{root} seventh",
+      "maj7": "{root} major seventh",
+      "min7": "{root} minor seventh",
+      "hdim7": "{root} half-diminished",
+      "dim7": "{root} diminished seventh"
+    }
   }
 }

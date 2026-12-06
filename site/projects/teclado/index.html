@@ -24,6 +24,7 @@
     <!-- Arrastar, minimizar e relógio: comportamento compartilhado das janelas. -->
     <script src="../../assets/desktop.js" defer></script>
     <script src="music.js" defer></script>
+    <script src="synth.js" defer></script>
     <script src="teclado.js" defer></script>
   </head>
   <body>
@@ -116,6 +117,38 @@
                 </option>
               </select>
             </label>
+            <label>
+              <span data-i18n="teclado.timbre">Som:</span>
+              <select class="timbre-select">
+                <option value="piano" data-i18n="teclado.timbrePiano">
+                  Piano
+                </option>
+                <option value="organ" data-i18n="teclado.timbreOrgan">
+                  Órgão
+                </option>
+                <option value="synth" data-i18n="teclado.timbreSynth">
+                  Sintetizador
+                </option>
+              </select>
+            </label>
+            <label class="volume-control">
+              <span data-i18n="teclado.volume">Volume:</span>
+              <input class="volume" type="range" min="0" max="1" step="0.05" />
+            </label>
+            <!--
+              O pedal de sustentação: segura o som das notas soltas. No
+              computador, o Espaço funciona como o pedal (enquanto preso);
+              no tablet, este botão liga e desliga. aria-pressed diz o estado.
+            -->
+            <button
+              type="button"
+              class="btn pedal"
+              aria-pressed="false"
+              title="Pedal de sustentação (Espaço)"
+              data-i18n-attr="title:teclado.pedalTitle"
+            >
+              <span data-i18n="teclado.pedal">🦶 Pedal</span>
+            </button>
           </div>
           <!--
             role="group" + rótulo: leitores de tela anunciam "teclado de
@@ -128,7 +161,11 @@
             aria-label="Teclado de piano"
             data-i18n-attr="aria-label:teclado.keysLabel"
           ></div>
-          <p class="statusbar now-playing" aria-live="polite">&nbsp;</p>
+          <!-- O acorde formado pelas notas presas, reconhecido pelo music.js. -->
+          <p class="statusbar now-playing">
+            <output class="chord-now" aria-live="polite"></output>
+            <span class="notes-now">&nbsp;</span>
+          </p>
         </div>
       </section>
     </main>

@@ -190,3 +190,14 @@ kbd {
 .now-playing {
   margin-top: 8px;
 }
+
+/* O acorde reconhecido ganha linha própria, em negrito, só quando existe. */
+.chord-now:not(:empty) {
+  display: block;
+  font-weight: bold;
+}
+
+.volume {
+  width: 110px;
+  vertical-align: middle;
+}

@@ -566,6 +566,28 @@
     "labelsLetter": "Cifra",
     "labelsNone": "Nenhum",
     "keysLabel": "Teclado de piano",
-    "solfege": "Dó Ré Mi Fá Sol Lá Si"
+    "solfege": "Dó Ré Mi Fá Sol Lá Si",
+    "timbre": "Som:",
+    "timbrePiano": "Piano",
+    "timbreOrgan": "Órgão",
+    "timbreSynth": "Sintetizador",
+    "volume": "Volume:",
+    "pedal": "🦶 Pedal",
+    "pedalTitle": "Pedal de sustentação (Espaço)",
+    "chordNow": "Acorde: {symbol} — {name}{inversion}",
+    "inversion": ", {n}ª inversão",
+    "chord": {
+      "maj": "{root} maior",
+      "min": "{root} menor",
+      "dim": "{root} diminuto",
+      "aug": "{root} aumentado",
+      "sus2": "{root} com 2ª suspensa",
+      "sus4": "{root} com 4ª suspensa",
+      "dom7": "{root} com sétima",
+      "maj7": "{root} com sétima maior",
+      "min7": "{root} menor com sétima",
+      "hdim7": "{root} meio-diminuto",
+      "dim7": "{root} diminuto com sétima"
+    }
   }
 }

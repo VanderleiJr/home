@@ -106,7 +106,69 @@
     Semicolon: 16,
   };
 
+  /*
+    Tipos de acorde, cada um descrito pelos intervalos (em semitons)
+    a partir da fundamental — a nota que dá nome ao acorde. Ex.: maior =
+    fundamental + 4 (terça maior) + 7 (quinta justa): Dó Mi Sol.
+    "symbol" segue a cifra usada no Brasil (7M = sétima maior).
+  */
+  const CHORDS = [
+    { type: "maj", symbol: "", steps: [0, 4, 7] },
+    { type: "min", symbol: "m", steps: [0, 3, 7] },
+    { type: "dim", symbol: "°", steps: [0, 3, 6] },
+    { type: "aug", symbol: "+", steps: [0, 4, 8] },
+    { type: "sus2", symbol: "sus2", steps: [0, 2, 7] },
+    { type: "sus4", symbol: "sus4", steps: [0, 5, 7] },
+    { type: "dom7", symbol: "7", steps: [0, 4, 7, 10] },
+    { type: "maj7", symbol: "7M", steps: [0, 4, 7, 11] },
+    { type: "min7", symbol: "m7", steps: [0, 3, 7, 10] },
+    { type: "hdim7", symbol: "m7(♭5)", steps: [0, 3, 6, 10] },
+    { type: "dim7", symbol: "°7", steps: [0, 3, 6, 9] },
+  ];
+
+  /*
+    Reconhece o acorde de um conjunto de notas, em qualquer oitava e em
+    qualquer ordem. Só importam as classes de altura (n % 12): Dó3 e Dó5
+    contam como o mesmo Dó. Testa cada nota como possível fundamental;
+    a nota mais grave (o baixo) desempata e, se não for a fundamental,
+    o acorde está invertido e ganha a barra: C/E = Dó maior com Mi no baixo.
+    Devolve null se as notas não formam nenhum acorde conhecido.
+  */
+  function identifyChord(midis) {
+    if (midis.length < 3) return null;
+    const bass = pitchClass(Math.min(...midis));
+    const pcs = [...new Set(midis.map(pitchClass))];
+    if (pcs.length < 3) return null;
+    let best = null;
+    for (const root of pcs) {
+      const steps = pcs
+        .map((pc) => pitchClass(pc - root))
+        .sort((a, b) => a - b);
+      const chord = CHORDS.find(
+        (c) =>
+          c.steps.length === steps.length &&
+          c.steps.every((s, i) => s === steps[i]),
+      );
+      // Acordes simétricos (aumentado, °7) servem para várias fundamentais: vence o baixo.
+      if (chord && (!best || root === bass)) best = { root, chord };
+    }
+    if (!best) return null;
+    const { root, chord } = best;
+    // Inversão: qual nota do acorde está no baixo (0 = fundamental, 1 = terça…).
+    const inversion = chord.steps.indexOf(pitchClass(bass - root));
+    const name = LETTERS[root] + chord.symbol;
+    return {
+      root,
+      type: chord.type,
+      bass,
+      inversion,
+      symbol: inversion ? `${name}/${LETTERS[bass]}` : name,
+    };
+  }
+
   const Music = {
+    CHORDS,
+    identifyChord,
     LETTERS,
     pitchClass,
     octaveOf,
