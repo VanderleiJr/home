@@ -44,6 +44,7 @@
     - mago: a bola de energia persegue o alvo virando no máximo "turn"
       rad/s; dano menor que o das outras armas;
     - arqueiro: a flecha vai reto até acertar ou bater na parede;
+    - sacerdote: feixe de luz reto, mais lento que a flecha;
     - specials: os dois ataques especiais; a cada "every" segundos a
       bola sorteia um deles.
   */
@@ -56,7 +57,7 @@
       cooldown: 0.3,
       spin: 5,
       reach: 80,
-      every: 5,
+      every: 6,
       specials: {
         // Investida: dispara na direção do alvo, "boost" × mais rápido.
         charge: { boost: 3, duration: 0.45 },
@@ -97,13 +98,40 @@
         rapid: { rate: 0.4, duration: 2 },
       },
     },
+    priest: {
+      color: "#ffcf4a",
+      speed: 210,
+      hp: 110,
+      damage: 7,
+      cooldown: 1.0,
+      // Feixe de luz: reto como a flecha, porém mais lento.
+      shot: { speed: 300, radius: 6, life: 3 },
+      every: 8,
+      specials: {
+        // Raio sagrado: feixe mais forte que quica na parede uma vez.
+        beam: {
+          damage: 16,
+          bounces: 1,
+          shot: { speed: 320, radius: 10, life: 4 },
+        },
+        // Cura: recupera "amount" de vida (sem passar do máximo).
+        heal: { amount: 30 },
+      },
+    },
   };
 
   /*
-    Pedra-papel-tesoura: cada classe bate mais forte (× ADVANTAGE) numa
-    outra. BEATS[x] = a classe que x castiga.
+    Ciclo de vantagens: cada classe bate mais forte (× ADVANTAGE) na
+    seguinte — guerreiro > arqueiro > mago > sacerdote > guerreiro.
+    BEATS[x] = a classe que x castiga. Os pares opostos do ciclo
+    (guerreiro × mago, arqueiro × sacerdote) não têm vantagem.
   */
-  const BEATS = { warrior: "archer", mage: "warrior", archer: "mage" };
+  const BEATS = {
+    warrior: "archer",
+    archer: "mage",
+    mage: "priest",
+    priest: "warrior",
+  };
   const ADVANTAGE = 1.45;
 
   /*
@@ -336,7 +364,7 @@
 
   // Cria um projétil saindo da borda da bola, no ângulo dado.
   function fire(state, b, angle, spec, damage, big = false) {
-    state.shots.push({
+    const shot = {
       kind: b.cls,
       side: b.side,
       big, // magia especial (a tela desenha maior)
@@ -349,10 +377,13 @@
       turn: spec.turn || 0, // 0 = reto
       life: spec.life,
       damage,
-    });
+      bounces: 0, // quantas vezes ainda pode quicar na parede
+    };
+    state.shots.push(shot);
+    return shot;
   }
 
-  // Mago e arqueiro: quando a recarga zera, atiram mirando o inimigo.
+  // Mago, arqueiro e sacerdote: quando a recarga zera, atiram mirando o inimigo.
   function shoot(state, b, enemy) {
     b.reload -= DT;
     if (b.reload > 0) return;
@@ -393,6 +424,16 @@
         fire(state, b, angle + (i - half) * spec.spread, cls.shot, spec.damage);
     } else if (id === "orb") {
       fire(state, b, angle, spec.shot, spec.damage, true);
+    } else if (id === "beam") {
+      fire(state, b, angle, spec.shot, spec.damage, true).bounces =
+        spec.bounces;
+    } else if (id === "heal") {
+      // Na morte súbita a cura enfraquece até sumir (arena no mínimo):
+      // senão dois sacerdotes se curariam para sempre.
+      const amount = spec.amount * (1 - state.inset / SHRINK_MAX);
+      const before = b.hp;
+      b.hp = Math.min(b.maxHp, b.hp + amount);
+      state.events.push({ x: b.x, y: b.y, heal: b.hp - before });
     } else {
       /*
         Dash: a velocidade "de cruzeiro" (b.speed) sobe por um tempo e
@@ -434,7 +475,32 @@
     shot.vy = Math.sin(angle) * speed;
   }
 
+  /*
+    Luz contra magia: um feixe do sacerdote que encosta numa magia do
+    outro lado anula os dois. É o que dá chance ao sacerdote contra o
+    mago, cuja magia teleguiada quase sempre acertaria.
+  */
+  function dispel(state) {
+    for (const light of state.shots) {
+      if (light.kind !== "priest" || light.gone) continue;
+      for (const magic of state.shots) {
+        if (magic.kind !== "mage" || magic.gone || magic.side === light.side)
+          continue;
+        if (
+          Math.hypot(light.x - magic.x, light.y - magic.y) <
+          light.r + magic.r
+        ) {
+          light.gone = magic.gone = true;
+          state.events.push({ x: magic.x, y: magic.y, blocked: true });
+          break;
+        }
+      }
+    }
+    state.shots = state.shots.filter((shot) => !shot.gone);
+  }
+
   function moveShots(state) {
+    dispel(state);
     const [a, b] = state.balls;
     state.shots = state.shots.filter((shot) => {
       const owner = shot.side === "a" ? a : b;
@@ -445,9 +511,10 @@
       shot.life -= DT;
       /*
         A espada bloqueia flechas (é por isso que o guerreiro vence o
-        arqueiro), mas não a magia: a energia atravessa o metal. Com o
+        arqueiro), mas não magia nem luz: atravessam o metal. Com o
         "rebater" ligado, a espada devolve tudo: o projétil troca de
-        lado (passa a ser do guerreiro) e volta reto na direção do dono.
+        lado (passa a ser do guerreiro) e volta reto, com metade do dano,
+        na direção do dono.
       */
       const onBlade =
         target.cls === "warrior" &&
@@ -456,6 +523,7 @@
         const angle = aim(shot, owner);
         shot.side = target.side;
         shot.turn = 0; // devolvida, a magia perde o rastreio: vai reto
+        shot.damage /= 2; // e volta mais fraca
         shot.vx = Math.cos(angle) * shot.speed;
         shot.vy = Math.sin(angle) * shot.speed;
         shot.life = Math.max(shot.life, 2);
@@ -473,11 +541,21 @@
         hurt(state, owner, target, shot.x, shot.y, shot.damage);
         return false;
       }
-      // Some ao tocar a parede ou quando o tempo de vida acaba.
+      // Some ao tocar a parede ou quando o tempo de vida acaba…
       const lo = state.inset;
       const hi = SIZE - lo;
-      const inside = shot.x > lo && shot.x < hi && shot.y > lo && shot.y < hi;
-      return inside && shot.life > 0;
+      const outX = shot.x < lo || shot.x > hi;
+      const outY = shot.y < lo || shot.y > hi;
+      if ((outX || outY) && shot.bounces > 0) {
+        // …a não ser que ainda possa quicar: reflexo simples (espelho).
+        shot.bounces--;
+        if (outX) shot.vx = -shot.vx;
+        if (outY) shot.vy = -shot.vy;
+        shot.x = Math.max(lo, Math.min(hi, shot.x));
+        shot.y = Math.max(lo, Math.min(hi, shot.y));
+        return shot.life > 0;
+      }
+      return !outX && !outY && shot.life > 0;
     });
   }
 

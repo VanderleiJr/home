@@ -827,7 +827,8 @@
     "class": {
       "warrior": "Guerreiro",
       "mage": "Mago",
-      "archer": "Arqueiro"
+      "archer": "Arqueiro",
+      "priest": "Sacerdote"
     },
     "advantage": "⚡ vantagem",
     "hp": "Vida de {name}",
@@ -863,7 +864,9 @@
       "orb": "Esfera arcana!",
       "shield": "Escudo!",
       "volley": "Chuva de flechas!",
-      "rapid": "Tiro rápido!"
+      "rapid": "Tiro rápido!",
+      "beam": "Raio sagrado!",
+      "heal": "Cura!"
     },
     "fast": "⏩ Velocidade 2×"
   }

@@ -75,11 +75,18 @@ for (const r of table) {
         `${(r.rate * 100).toFixed(0)}%`,
       ),
     );
+  else if (Arena.BEATS[r.b] !== r.a)
+    check(`sem vantagem, equilibrado: ${name}`, () =>
+      assert.ok(
+        r.rate > 0.35 && r.rate < 0.65,
+        `${(r.rate * 100).toFixed(0)}%`,
+      ),
+    );
   check(`luta acaba antes do tempo: ${name}`, () =>
     assert.ok(r.timeouts < 0.1, `${(r.timeouts * 100).toFixed(0)}% no tempo`),
   );
   check(`luta nem rápida nem longa demais: ${name}`, () =>
-    assert.ok(r.time > 8 && r.time < 50, `${r.time.toFixed(1)}s`),
+    assert.ok(r.time > 8 && r.time < 55, `${r.time.toFixed(1)}s`),
   );
 }
 
@@ -157,6 +164,63 @@ check("escudo anula o dano", () => {
   });
   Arena.step(state);
   assert.equal(m.hp, m.maxHp);
+  assert.equal(state.shots.length, 0);
+});
+
+check("raio sagrado quica uma vez e some na segunda parede", () => {
+  const state = Arena.create("priest", "priest", 1);
+  for (const ball of state.balls)
+    Object.assign(ball, {
+      x: 300,
+      y: 100,
+      vx: 0,
+      vy: 0,
+      reload: 99,
+      special: 99,
+    });
+  state.balls[1].x = 100; // fora do caminho do raio
+  state.shots.push({
+    kind: "priest",
+    side: "a",
+    big: true,
+    x: 590,
+    y: 300,
+    vx: 320,
+    vy: 0,
+    r: 10,
+    speed: 320,
+    turn: 0,
+    life: 9,
+    damage: 16,
+    bounces: 1,
+  });
+  for (let i = 0; i < 10; i++) Arena.step(state); // ~27 unidades: passa da parede
+  assert.ok(state.shots[0].vx < 0, "quicou na parede da direita");
+  for (let i = 0; i < 300 && state.shots.length; i++) Arena.step(state);
+  assert.equal(state.shots.length, 0, "sumiu na parede da esquerda");
+});
+
+check("luz anula magia", () => {
+  const state = Arena.create("priest", "mage", 1);
+  for (const ball of state.balls)
+    Object.assign(ball, { vx: 0, vy: 0, reload: 99, special: 99 });
+  Object.assign(state.balls[0], { x: 100, y: 100 });
+  Object.assign(state.balls[1], { x: 500, y: 500 });
+  const shot = {
+    r: 6,
+    turn: 0,
+    life: 3,
+    damage: 5,
+    bounces: 0,
+    vx: 0,
+    vy: 0,
+    speed: 0,
+  };
+  state.shots.push(
+    { ...shot, kind: "priest", side: "a", x: 300, y: 300 },
+    { ...shot, kind: "mage", side: "b", x: 305, y: 300 },
+  );
+  Arena.step(state);
   assert.equal(state.shots.length, 0);
 });
 

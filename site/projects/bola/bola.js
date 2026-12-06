@@ -380,6 +380,16 @@ function paintWeapon(ball, enemy) {
     ctx.moveTo(ball.r + 4, -10);
     ctx.lineTo(ball.r + 4, 10);
     ctx.stroke();
+  } else if (ball.cls === "priest") {
+    // Símbolo sagrado: um cabo dourado com uma cruz na ponta.
+    ctx.strokeStyle = "#ffcf4a";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(ball.r - 4, 0);
+    ctx.lineTo(ball.r + 26, 0);
+    ctx.moveTo(ball.r + 18, -8);
+    ctx.lineTo(ball.r + 18, 8);
+    ctx.stroke();
   } else if (ball.cls === "mage") {
     // Cajado com a ponta brilhando.
     ctx.strokeStyle = "#a0703a";
@@ -430,6 +440,25 @@ function paintShot(shot) {
     ctx.restore();
     return;
   }
+  if (shot.kind === "priest") {
+    // Feixe de luz: um traço comprido na direção do voo, com brilho.
+    const angle = Math.atan2(shot.vy, shot.vx);
+    ctx.save();
+    ctx.translate(shot.x, shot.y);
+    ctx.rotate(angle);
+    ctx.shadowColor = "#ffcf4a";
+    ctx.shadowBlur = shot.big ? 26 : 14;
+    ctx.strokeStyle = shot.big ? "#fffbe0" : "#ffe58a";
+    ctx.lineWidth = shot.r * 1.4;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    // Só a ponta acerta (o círculo do arena.js); o resto é o rastro.
+    ctx.moveTo(shot.big ? -110 : -60, 0);
+    ctx.lineTo(0, 0);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
   // Flecha: uma linha na direção do voo, com ponta.
   const angle = Math.atan2(shot.vy, shot.vx);
   ctx.save();
@@ -466,6 +495,11 @@ function paintPopup(popup) {
     ctx.font = "bold 20px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(t(`special.${popup.special}`), ball.x, ball.y - ball.r - 14);
+  } else if (popup.heal !== undefined) {
+    ctx.fillStyle = "#3fd98a";
+    ctx.font = "bold 22px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`+${Math.round(popup.heal)}`, popup.x, popup.y - 40 - k * 30);
   } else if (popup.blocked) {
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 2;

@@ -508,7 +508,8 @@
     "class": {
       "warrior": "Warrior",
       "mage": "Mage",
-      "archer": "Archer"
+      "archer": "Archer",
+      "priest": "Priest"
     },
     "advantage": "⚡ advantage",
     "hp": "{name}'s health",
@@ -544,7 +545,9 @@
       "orb": "Arcane orb!",
       "shield": "Shield!",
       "volley": "Arrow volley!",
-      "rapid": "Rapid fire!"
+      "rapid": "Rapid fire!",
+      "beam": "Holy ray!",
+      "heal": "Heal!"
     },
     "fast": "⏩ 2× speed"
   }
