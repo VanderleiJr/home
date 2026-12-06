@@ -4,6 +4,22 @@ O que muda no site a cada versão. A numeração segue o [SemVer](https://semver
 patch (0.2.1) = correções; minor (0.3.0) = projeto novo ou funcionalidade grande; major = mudança que quebra algo
 (URLs, dados salvos no navegador). A série 0.x é o site em desenvolvimento, ainda não divulgado; a 1.0.0 será o lançamento.
 
+## 0.7.0 — 2026-12-06
+
+### Novo
+
+- **bola.exe**: duas bolas lutam sozinhas numa arena e você aposta em quem vence.
+  - Quatro classes: guerreiro (espada girando em volta da bola), mago (magia que persegue o alvo), arqueiro (flechas em
+    linha reta) e sacerdote (feixe de luz). Cada uma tem dois ataques especiais, sorteados quando o anel de carga enche:
+    investida ou rebater, esfera arcana ou escudo, chuva de flechas ou tiro rápido, raio sagrado ou cura.
+  - Ciclo de vantagens: guerreiro › arqueiro › mago › sacerdote › guerreiro. Quem tem vantagem vence mais, mas não
+    sempre.
+  - Quique estilo Pong: no centro da parede a bola reflete certinho; perto das pontas, o ângulo abre. Depois de 15 s a
+    arena encolhe (morte súbita).
+  - Apostas: acertou, recebe a aposta + 75%; errou, perde tudo; empate devolve. Moedas salvas no navegador e, se zerar,
+    empréstimo de 100 pago com 10% de cada prêmio.
+  - Velocidade 2×, contagem antes da luta e coroa no vencedor.
+
 ## 0.6.0 — 2026-12-06
 
 ### Novo
