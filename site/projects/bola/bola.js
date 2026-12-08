@@ -358,7 +358,8 @@ function paintBall(ball) {
     const v = Math.hypot(ball.vx, ball.vy) || 1;
     for (let i = 1; i <= 3; i++) {
       ctx.globalAlpha = 0.35 - i * 0.1;
-      ctx.fillStyle = Arena.CLASSES[ball.cls].color;
+      // No passo do vento os rastros são brancos, como ar cortado.
+      ctx.fillStyle = ball.wind > 0 ? "#e8f4ff" : Arena.CLASSES[ball.cls].color;
       ctx.beginPath();
       ctx.arc(
         ball.x - (ball.vx / v) * i * 18,
@@ -419,6 +420,25 @@ function paintBall(ball) {
       -Math.PI / 2 + charge * Math.PI * 2,
     );
     ctx.stroke();
+  }
+  /*
+    Ki do monge: uma bolinha por quique guardado, em volta da bola (o
+    ângulo de cada uma divide a volta em partes iguais).
+  */
+  if (ball.cls === "monk" && ball.hp > 0) {
+    ctx.fillStyle = "#fff4b0";
+    for (let i = 0; i < ball.ki; i++) {
+      const angle = (i / Arena.CLASSES.monk.ki.max) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(
+        ball.x + Math.cos(angle) * (ball.r - 9),
+        ball.y + Math.sin(angle) * (ball.r - 9),
+        3.5,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
   }
   // Escudo do mago: uma bolha translúcida que pisca no último segundo.
   if (ball.shield > 0 && (ball.shield > 1 || Math.floor(ball.shield * 8) % 2)) {
@@ -491,6 +511,29 @@ function paintWeapon(ball, enemy) {
     ctx.beginPath();
     ctx.arc(ball.r + 26, 0, 6, 0, Math.PI * 2);
     ctx.fill();
+  } else if (ball.cls === "monk") {
+    /*
+      Punhos enfaixados: dois círculos à frente, um de cada lado. Na
+      rajada de golpes eles brilham e "vibram" (o seno do tempo da luta
+      empurra cada punho para frente e para trás, em fases opostas).
+    */
+    const shake = ball.flurry > 0 ? Math.sin(fight.time * 40) * 5 : 0;
+    if (ball.flurry > 0) {
+      ctx.shadowColor = "#ff8c3a";
+      ctx.shadowBlur = 16;
+    }
+    ctx.fillStyle = ball.flurry > 0 ? "#ffe2c4" : "#f3e6d3";
+    ctx.strokeStyle = "#a0703a";
+    ctx.lineWidth = 2;
+    for (const [side, push] of [
+      [-1, shake],
+      [1, -shake],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(ball.r + 6 + push, side * 13, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
   } else {
     // Arco: meia-lua com a corda.
     // Tiro rápido: o arco brilha em amarelo.

@@ -45,6 +45,10 @@
       rad/s; dano menor que o das outras armas;
     - arqueiro: a flecha vai reto até acertar ou bater na parede;
     - sacerdote: feixe de luz reto, mais lento que a flecha;
+    - monge: sem arma, soca quando as bolas se chocam (cooldown entre
+      socos); vira na direção do alvo até "turn" rad/s; cada quique na
+      parede guarda 1 de ki (até ki.max) e o próximo soco ganha
+      ki.bonus de dano por ki;
     - specials: os dois ataques especiais; a cada "every" segundos a
       bola sorteia um deles.
   */
@@ -118,35 +122,48 @@
         heal: { amount: 30 },
       },
     },
+    monk: {
+      color: "#ff8c3a",
+      speed: 330,
+      hp: 100,
+      damage: 4.3,
+      cooldown: 0.35,
+      turn: 0.6,
+      ki: { max: 4, bonus: 3 },
+      every: 7,
+      specials: {
+        // Rajada de golpes: por "duration" segundos cada soco vale "hits".
+        flurry: { hits: 3, duration: 3 },
+        // Passo do vento: velocidade × "boost" e os projéteis atravessam.
+        wind: { boost: 2, duration: 2 },
+      },
+    },
   };
 
   /*
     Vantagens em "torneio": com 7 classes, cada uma castiga 3 e apanha
-    de 3 — ninguém fica neutro contra quase todo mundo. O truque é pôr
-    as classes numa roda (ROUND) e fazer a da posição i castigar as que
-    estão 1, 2 e 4 casas à frente. Como 1, 2 e 4 nunca são o "oposto"
-    um do outro na roda de 7 (7 - 1 = 6, 7 - 2 = 5, 7 - 4 = 3), cada
-    par de classes tem exatamente um lado com vantagem.
-    A roda mantém o ciclo antigo: guerreiro > arqueiro > mago >
-    sacerdote > guerreiro. Classes ainda não criadas ficam de fora.
-    BEATS[x] = lista das classes que x castiga.
+    de 3 — ninguém fica neutro contra quase todo mundo, e cada par de
+    classes tem exatamente um lado com vantagem.
+    A tabela não é sorteada: ela segue o jeito de lutar de cada uma. O
+    ciclo antigo continua (guerreiro > arqueiro > mago > sacerdote >
+    guerreiro) e o monge, que naturalmente sofre contra armas e vence
+    magos lentos, castiga os "físicos" e apanha da magia. Ou seja: a
+    vantagem compensa a fraqueza natural, em vez de somar a uma força.
+    BEATS[x] = lista das classes que x castiga; classes ainda não
+    criadas ficam de fora.
   */
-  const ROUND = [
-    "warrior",
-    "archer",
-    "mage",
-    "priest",
-    "warlock",
-    "rogue",
-    "monk",
-  ];
+  const TOURNAMENT = {
+    warrior: ["archer", "mage", "warlock"],
+    archer: ["mage", "priest", "rogue"],
+    mage: ["priest", "warlock", "monk"],
+    priest: ["warrior", "warlock", "monk"],
+    warlock: ["rogue", "monk", "archer"],
+    rogue: ["warrior", "mage", "priest"],
+    monk: ["warrior", "archer", "rogue"],
+  };
   const BEATS = {};
-  ROUND.forEach((cls, i) => {
-    if (!CLASSES[cls]) return;
-    BEATS[cls] = [1, 2, 4]
-      .map((step) => ROUND[(i + step) % ROUND.length])
-      .filter((other) => CLASSES[other]);
-  });
+  for (const cls of Object.keys(CLASSES))
+    BEATS[cls] = TOURNAMENT[cls].filter((other) => CLASSES[other]);
   const ADVANTAGE = 1.3;
 
   /*
@@ -199,6 +216,9 @@
         repel: 0, // rebater (guerreiro)
         shield: 0, // escudo (mago)
         rapid: 0, // tiro rápido (arqueiro)
+        flurry: 0, // rajada de golpes (monge)
+        wind: 0, // passo do vento (monge)
+        ki: 0, // energia guardada nos quiques (monge)
         angle: random() * Math.PI * 2, // da espada (guerreiro)
         spinDir: random() < 0.5 ? 1 : -1,
         lastHit: -Infinity, // quando a espada acertou pela última vez
@@ -248,6 +268,8 @@
     // Velocidade constante: só a direção muda.
     b.vx = (Math.cos(theta) * nx + Math.sin(theta) * tx) * b.speed;
     b.vy = (Math.cos(theta) * ny + Math.sin(theta) * ty) * b.speed;
+    // O monge usa o impulso da parede: cada quique vira ki.
+    if (b.cls === "monk") b.ki = Math.min(CLASSES.monk.ki.max, b.ki + 1);
   }
 
   // Paredes em "lo" e "hi" (encolhem na morte súbita).
@@ -281,13 +303,14 @@
     elástico as bolas trocam entre si a parte da velocidade que aponta
     de um centro ao outro (a "normal" do choque); a parte de lado fica.
     Depois cada uma volta à sua velocidade fixa, só com a nova direção.
+    Devolve true quando houve choque de verdade (é aí que o monge soca).
   */
   function collide(a, b) {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const dist = Math.hypot(dx, dy) || 1e-6;
     const overlap = a.r + b.r - dist;
-    if (overlap <= 0) return;
+    if (overlap <= 0) return false;
     const nx = dx / dist;
     const ny = dy / dist;
     // Desgruda: cada uma recua metade da sobreposição.
@@ -297,7 +320,7 @@
     b.y += (ny * overlap) / 2;
     // Só troca se estão se aproximando (senão já estão se afastando).
     const approach = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
-    if (approach <= 0) return;
+    if (approach <= 0) return false;
     a.vx -= approach * nx;
     a.vy -= approach * ny;
     b.vx += approach * nx;
@@ -307,6 +330,7 @@
       ball.vx = (ball.vx / v) * ball.speed;
       ball.vy = (ball.vy / v) * ball.speed;
     }
+    return true;
   }
 
   // ---------- Combate ----------
@@ -377,6 +401,25 @@
     }
   }
 
+  /*
+    Soco do monge: o choque das bolas é o golpe. O ki guardado nos
+    quiques soma dano e se esvazia; na rajada, o mesmo choque vale
+    vários socos (cada um com o seu número na tela).
+  */
+  function punch(state, b, enemy) {
+    if (b.cls !== "monk") return;
+    const cls = CLASSES.monk;
+    if (state.time - b.lastHit < cls.cooldown) return;
+    b.lastHit = state.time;
+    const damage = cls.damage + b.ki * cls.ki.bonus;
+    b.ki = 0;
+    const hits = b.flurry > 0 ? cls.specials.flurry.hits : 1;
+    const x = (b.x + enemy.x) / 2;
+    const y = (b.y + enemy.y) / 2;
+    for (let i = 0; i < hits; i++)
+      hurt(state, b, enemy, x + (i - (hits - 1) / 2) * 22, y - enemy.r, damage);
+  }
+
   // Cria um projétil saindo da borda da bola, no ângulo dado.
   function fire(state, b, angle, spec, damage, big = false) {
     const shot = {
@@ -429,8 +472,19 @@
 
     // Os especiais "com prazo" só ligam um relógio; o efeito fica
     // espalhado onde ele importa (hurt, shoot, moveShots).
-    if (id === "shield" || id === "rapid" || id === "repel") {
+    if (["shield", "rapid", "repel", "flurry"].includes(id)) {
       b[id] = spec.duration;
+    } else if (id === "wind") {
+      /*
+        Passo do vento: usa o mesmo relógio do dash (endDash devolve a
+        velocidade normal), mas sem mudar a direção; "wind" é o que faz
+        os projéteis atravessarem (moveShots).
+      */
+      b.wind = b.dash = spec.duration;
+      b.speed = cls.speed * spec.boost;
+      const v = Math.hypot(b.vx, b.vy) || 1;
+      b.vx = (b.vx / v) * b.speed;
+      b.vy = (b.vy / v) * b.speed;
     } else if (id === "volley") {
       // Leque: as flechas saem de -2 a +2 "spread" em volta da mira,
       // então quanto mais perto, mais flechas acertam.
@@ -477,9 +531,10 @@
     Teleguiado: a cada passo a magia gira um pouco em direção ao alvo,
     mas no máximo turn × DT radianos. Por isso ela faz curvas e uma
     bola rápida, mudando de rumo no quique, às vezes escapa.
+    Serve também para o monge, que persegue o alvo do mesmo jeito.
   */
-  function homing(shot, target) {
-    const { turn, speed } = shot;
+  function homing(shot, target, turn = shot.turn) {
+    const { speed } = shot;
     const current = Math.atan2(shot.vy, shot.vx);
     const wanted = Math.atan2(target.y - shot.y, target.x - shot.x);
     // Diferença entre ângulos levada para -π..π (o caminho mais curto).
@@ -549,9 +604,11 @@
         state.events.push({ x: shot.x, y: shot.y, blocked: true });
         return false;
       }
+      // Passo do vento: o monge está rápido demais, o tiro passa reto.
+      const dodged = target.wind > 0;
       if (
-        Math.hypot(shot.x - target.x, shot.y - target.y) <
-        target.r + shot.r
+        !dodged &&
+        Math.hypot(shot.x - target.x, shot.y - target.y) < target.r + shot.r
       ) {
         hurt(state, owner, target, shot.x, shot.y, shot.damage);
         return false;
@@ -577,11 +634,13 @@
   function attack(state, b, enemy) {
     if (b.hp <= 0) return;
     endDash(b);
-    for (const timer of ["repel", "shield", "rapid"])
+    for (const timer of ["repel", "shield", "rapid", "flurry", "wind"])
       b[timer] = Math.max(0, b[timer] - DT);
     special(state, b, enemy);
     if (b.cls === "warrior") sword(state, b, enemy);
-    else shoot(state, b, enemy);
+    else if (b.cls === "monk") {
+      homing(b, enemy, CLASSES.monk.turn);
+    } else shoot(state, b, enemy);
   }
 
   /*
@@ -621,7 +680,16 @@
       ball.y += ball.vy * DT;
       walls(state, ball);
     }
-    collide(a, b);
+    /*
+      Num choque de dois monges os socos são simultâneos: quem está vivo
+      é decidido antes, senão o lado A (que soca primeiro no código)
+      sempre ganharia a troca final.
+    */
+    if (collide(a, b)) {
+      const [aliveA, aliveB] = [a.hp > 0, b.hp > 0];
+      if (aliveA) punch(state, a, b);
+      if (aliveB) punch(state, b, a);
+    }
     // O choque pode empurrar uma bola para dentro da parede: confere de novo.
     walls(state, a);
     walls(state, b);

@@ -828,7 +828,8 @@
       "warrior": "Guerreiro",
       "mage": "Mago",
       "archer": "Arqueiro",
-      "priest": "Sacerdote"
+      "priest": "Sacerdote",
+      "monk": "Monge"
     },
     "advantage": "⚡ vantagem",
     "hp": "Vida de {name}",
@@ -866,7 +867,9 @@
       "volley": "Chuva de flechas!",
       "rapid": "Tiro rápido!",
       "beam": "Raio sagrado!",
-      "heal": "Cura!"
+      "heal": "Cura!",
+      "flurry": "Rajada de golpes!",
+      "wind": "Passo do vento!"
     },
     "fast": "⏩ Velocidade 2×",
     "cycle": "Vantagens (cada classe castiga as da direita):"

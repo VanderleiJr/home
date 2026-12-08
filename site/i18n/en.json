@@ -509,7 +509,8 @@
       "warrior": "Warrior",
       "mage": "Mage",
       "archer": "Archer",
-      "priest": "Priest"
+      "priest": "Priest",
+      "monk": "Monk"
     },
     "advantage": "⚡ advantage",
     "hp": "{name}'s health",
@@ -547,7 +548,9 @@
       "volley": "Arrow volley!",
       "rapid": "Rapid fire!",
       "beam": "Holy ray!",
-      "heal": "Heal!"
+      "heal": "Heal!",
+      "flurry": "Flurry of blows!",
+      "wind": "Step of the wind!"
     },
     "fast": "⏩ 2× speed",
     "cycle": "Advantages (each class punishes the ones on the right):"
