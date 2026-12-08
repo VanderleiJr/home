@@ -869,6 +869,6 @@
       "heal": "Cura!"
     },
     "fast": "⏩ Velocidade 2×",
-    "cycle": "Vantagens (cada uma castiga a seguinte):"
+    "cycle": "Vantagens (cada classe castiga as da direita):"
   }
 }

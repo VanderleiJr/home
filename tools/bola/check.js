@@ -68,14 +68,14 @@ for (const r of table) {
     check(`espelho equilibrado: ${name}`, () =>
       assert.ok(r.rate > 0.4 && r.rate < 0.6, `${(r.rate * 100).toFixed(0)}%`),
     );
-  else if (Arena.BEATS[r.a] === r.b)
+  else if (Arena.BEATS[r.a].includes(r.b))
     check(`vantagem pesa, sem decidir: ${name}`, () =>
       assert.ok(
         r.rate > 0.58 && r.rate < 0.78,
         `${(r.rate * 100).toFixed(0)}%`,
       ),
     );
-  else if (Arena.BEATS[r.b] !== r.a)
+  else if (!Arena.BEATS[r.b].includes(r.a))
     check(`sem vantagem, equilibrado: ${name}`, () =>
       assert.ok(
         r.rate > 0.35 && r.rate < 0.65,

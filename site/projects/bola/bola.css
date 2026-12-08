@@ -195,33 +195,21 @@
 }
 
 /*
-  Lista ordenada em linha; o "›" entre os itens vem do CSS (::after),
-  e o último aponta de volta ao primeiro: é um ciclo.
+  Uma linha por classe: "classe › as que ela castiga". Como cada uma
+  castiga 3 e apanha de 3 (torneio), não dá mais para desenhar uma
+  roda só; a lista simples é a forma mais legível.
 */
 .cycle {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 4px;
   margin: 0 0 8px;
   padding: 0;
   list-style: none;
   font-size: 0.9em;
 }
 
-.cycle li {
-  display: flex;
+.cycle b {
+  display: inline-flex;
   align-items: center;
   gap: 3px;
-}
-
-.cycle li::after {
-  content: "›";
-  margin-left: 2px;
-  font-weight: bold;
-}
-
-.cycle li:last-child::after {
-  content: "↺";
 }
 
 .cycle .fighter-dot {

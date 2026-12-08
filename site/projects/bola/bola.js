@@ -124,16 +124,14 @@ function start(newBet) {
 */
 function renderFighter(ball) {
   const enemy = fight.balls.find((other) => other !== ball);
-  const dot = document.createElement("span");
-  dot.className = "fighter-dot";
-  dot.style.setProperty("--color", Arena.CLASSES[ball.cls].color);
+  const dot = dotFor(ball.cls);
   // Duas linhas fixas (nome | barra): as barras de A e B ficam alinhadas.
   const head = document.createElement("span");
   head.className = "fighter-head";
   const name = document.createElement("b");
   name.textContent = fighterName(ball);
   head.append(name);
-  if (Arena.BEATS[ball.cls] === enemy.cls) {
+  if (Arena.BEATS[ball.cls].includes(enemy.cls)) {
     const edge = document.createElement("small");
     edge.className = "edge";
     edge.textContent = t("advantage");
@@ -164,22 +162,30 @@ function updateBars() {
 }
 
 /*
-  Legenda do ciclo de vantagens, montada a partir do BEATS: começa no
-  guerreiro e segue "quem castiga quem" até voltar ao começo.
+  Legenda das vantagens, montada a partir do BEATS: uma linha por
+  classe, "classe › as que ela castiga". Os nomes vêm do i18n e são
+  juntados com Intl.ListFormat, que põe vírgulas e o "e" do idioma.
 */
+function dotFor(cls) {
+  const dot = document.createElement("span");
+  dot.className = "fighter-dot";
+  dot.style.setProperty("--color", Arena.CLASSES[cls].color);
+  return dot;
+}
+
 function renderCycle() {
   const list = document.querySelector(".cycle");
-  const items = [];
-  let cls = Arena.CLASS_IDS[0];
-  do {
+  const join = new Intl.ListFormat(i18n.lang, {
+    type: "conjunction",
+  });
+  const items = Arena.CLASS_IDS.map((cls) => {
     const item = document.createElement("li");
-    const dot = document.createElement("span");
-    dot.className = "fighter-dot";
-    dot.style.setProperty("--color", Arena.CLASSES[cls].color);
-    item.append(dot, t(`class.${cls}`));
-    items.push(item);
-    cls = Arena.BEATS[cls];
-  } while (cls !== Arena.CLASS_IDS[0]);
+    const who = document.createElement("b");
+    who.append(dotFor(cls), t(`class.${cls}`));
+    const beaten = Arena.BEATS[cls].map((other) => t(`class.${other}`));
+    item.append(who, " › ", join.format(beaten));
+    return item;
+  });
   list.replaceChildren(...items);
 }
 

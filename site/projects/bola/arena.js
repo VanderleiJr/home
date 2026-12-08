@@ -51,7 +51,7 @@
   const CLASSES = {
     warrior: {
       color: "#ff5a7a",
-      speed: 260,
+      speed: 270,
       hp: 110,
       damage: 22,
       cooldown: 0.3,
@@ -69,7 +69,7 @@
       color: "#9b6bff",
       speed: 200,
       hp: 115,
-      damage: 5,
+      damage: 5.3,
       cooldown: 1.4,
       shot: { speed: 220, radius: 9, turn: 1.8, life: 4 },
       every: 8,
@@ -80,12 +80,12 @@
           shot: { speed: 170, radius: 18, turn: 1.3, life: 6 },
         },
         // Escudo: não leva dano nenhum por "duration" segundos.
-        shield: { duration: 2 },
+        shield: { duration: 2.5 },
       },
     },
     archer: {
       color: "#3fd98a",
-      speed: 220,
+      speed: 230,
       hp: 100,
       damage: 8,
       cooldown: 0.8,
@@ -121,18 +121,33 @@
   };
 
   /*
-    Ciclo de vantagens: cada classe bate mais forte (× ADVANTAGE) na
-    seguinte — guerreiro > arqueiro > mago > sacerdote > guerreiro.
-    BEATS[x] = a classe que x castiga. Os pares opostos do ciclo
-    (guerreiro × mago, arqueiro × sacerdote) não têm vantagem.
+    Vantagens em "torneio": com 7 classes, cada uma castiga 3 e apanha
+    de 3 — ninguém fica neutro contra quase todo mundo. O truque é pôr
+    as classes numa roda (ROUND) e fazer a da posição i castigar as que
+    estão 1, 2 e 4 casas à frente. Como 1, 2 e 4 nunca são o "oposto"
+    um do outro na roda de 7 (7 - 1 = 6, 7 - 2 = 5, 7 - 4 = 3), cada
+    par de classes tem exatamente um lado com vantagem.
+    A roda mantém o ciclo antigo: guerreiro > arqueiro > mago >
+    sacerdote > guerreiro. Classes ainda não criadas ficam de fora.
+    BEATS[x] = lista das classes que x castiga.
   */
-  const BEATS = {
-    warrior: "archer",
-    archer: "mage",
-    mage: "priest",
-    priest: "warrior",
-  };
-  const ADVANTAGE = 1.45;
+  const ROUND = [
+    "warrior",
+    "archer",
+    "mage",
+    "priest",
+    "warlock",
+    "rogue",
+    "monk",
+  ];
+  const BEATS = {};
+  ROUND.forEach((cls, i) => {
+    if (!CLASSES[cls]) return;
+    BEATS[cls] = [1, 2, 4]
+      .map((step) => ROUND[(i + step) % ROUND.length])
+      .filter((other) => CLASSES[other]);
+  });
+  const ADVANTAGE = 1.3;
 
   /*
     Morte súbita: a partir de SHRINK_START segundos as paredes andam
@@ -304,7 +319,7 @@
       return;
     }
     let amount = damage;
-    const strong = BEATS[attacker.cls] === target.cls;
+    const strong = BEATS[attacker.cls].includes(target.cls);
     if (strong) amount *= ADVANTAGE;
     target.hp = Math.max(0, target.hp - amount);
     state.events.push({ x, y, amount, strong, side: target.side });
