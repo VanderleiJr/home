@@ -440,6 +440,25 @@ function paintBall(ball) {
       ctx.fill();
     }
   }
+  /*
+    Envenenado: bolhas verdes subindo. Cada bolha usa o tempo da luta
+    com uma defasagem diferente, e o "% 1" faz o ciclo recomeçar.
+  */
+  if (ball.poisoned > 0 && ball.hp > 0) {
+    ctx.fillStyle = "rgb(125 255 90 / 0.8)";
+    for (let i = 0; i < 3; i++) {
+      const k = (fight.time * 0.8 + i / 3) % 1;
+      ctx.beginPath();
+      ctx.arc(
+        ball.x + (i - 1) * 14,
+        ball.y - ball.r * 0.3 - k * ball.r * 1.4,
+        3 + k * 2,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+  }
   // Escudo do mago: uma bolha translúcida que pisca no último segundo.
   if (ball.shield > 0 && (ball.shield > 1 || Math.floor(ball.shield * 8) % 2)) {
     ctx.fillStyle = "rgb(1 205 254 / 0.18)";
@@ -511,6 +530,27 @@ function paintWeapon(ball, enemy) {
     ctx.beginPath();
     ctx.arc(ball.r + 26, 0, 6, 0, Math.PI * 2);
     ctx.fill();
+  } else if (ball.cls === "rogue") {
+    /*
+      Adaga: lâmina triangular curta. Com o veneno pronto ela fica
+      verde e pinga (o brilho verde é o shadowBlur).
+    */
+    if (ball.poison > 0) {
+      ctx.shadowColor = "#7dff5a";
+      ctx.shadowBlur = 14;
+    }
+    ctx.fillStyle = ball.poison > 0 ? "#b8ff9e" : "#dfe6f0";
+    ctx.beginPath();
+    ctx.moveTo(ball.r + 4, -4);
+    ctx.lineTo(ball.r + 26, 0);
+    ctx.lineTo(ball.r + 4, 4);
+    ctx.fill();
+    ctx.strokeStyle = "#5b4a3a";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(ball.r - 4, 0);
+    ctx.lineTo(ball.r + 4, 0);
+    ctx.stroke();
   } else if (ball.cls === "monk") {
     /*
       Punhos enfaixados: dois círculos à frente, um de cada lado. Na
@@ -591,6 +631,20 @@ function paintShot(shot) {
     ctx.restore();
     return;
   }
+  if (shot.kind === "rogue") {
+    // Adaga girando no ar: o ângulo cresce com o tempo de voo.
+    ctx.save();
+    ctx.translate(shot.x, shot.y);
+    ctx.rotate(fight.time * 25);
+    ctx.fillStyle = "#dfe6f0";
+    ctx.beginPath();
+    ctx.moveTo(-6, -3);
+    ctx.lineTo(9, 0);
+    ctx.lineTo(-6, 3);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
   // Flecha: uma linha na direção do voo, com ponta.
   const angle = Math.atan2(shot.vy, shot.vx);
   ctx.save();
@@ -632,6 +686,21 @@ function paintPopup(popup) {
     ctx.font = "bold 22px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(`+${Math.round(popup.heal)}`, popup.x, popup.y - 40 - k * 30);
+  } else if (popup.smoke) {
+    // Passo das sombras: nuvem cinza que se espalha e some.
+    ctx.fillStyle = "rgb(140 150 170 / 0.6)";
+    for (let i = 0; i < 5; i++) {
+      const angle = (i / 5) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(
+        popup.x + Math.cos(angle) * k * 30,
+        popup.y + Math.sin(angle) * k * 30,
+        10 + k * 8,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
   } else if (popup.blocked) {
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 2;
@@ -639,11 +708,12 @@ function paintPopup(popup) {
     ctx.arc(popup.x, popup.y, 4 + k * 14, 0, Math.PI * 2);
     ctx.stroke();
   } else {
-    ctx.fillStyle = popup.strong ? "#ffd34d" : "#fff";
-    ctx.font = `bold ${popup.strong ? 24 : 18}px sans-serif`;
+    // Pelas costas: número lilás com uma adaga na frente.
+    ctx.fillStyle = popup.sneak ? "#d6b8ff" : popup.strong ? "#ffd34d" : "#fff";
+    ctx.font = `bold ${popup.strong || popup.sneak ? 24 : 18}px sans-serif`;
     ctx.textAlign = "center";
     ctx.fillText(
-      `-${Math.round(popup.amount)}${popup.strong ? "!" : ""}`,
+      `${popup.sneak ? "🗡" : ""}-${Math.round(popup.amount)}${popup.strong ? "!" : ""}`,
       popup.x,
       popup.y - 10 - k * 30,
     );

@@ -49,6 +49,9 @@
       socos); vira na direção do alvo até "turn" rad/s; cada quique na
       parede guarda 1 de ki (até ki.max) e o próximo soco ganha
       ki.bonus de dano por ki;
+    - ladino: adaga arremessada, rápida e de alcance curto (vida curta);
+      acertar pelas costas (adaga indo no mesmo sentido do alvo)
+      multiplica o dano por "backstab";
     - specials: os dois ataques especiais; a cada "every" segundos a
       bola sorteia um deles.
   */
@@ -122,6 +125,22 @@
         heal: { amount: 30 },
       },
     },
+    rogue: {
+      color: "#a7b4c8",
+      speed: 250,
+      hp: 100,
+      damage: 4.5,
+      cooldown: 0.7,
+      shot: { speed: 480, radius: 4, life: 0.6 },
+      backstab: 1.7,
+      every: 7,
+      specials: {
+        // Passo das sombras: surge atrás do alvo e já golpeia pelas costas.
+        shadow: { damage: 8 },
+        // Veneno: a próxima adaga envenena (dano "dps" por segundo).
+        poison: { dps: 2.5, duration: 4 },
+      },
+    },
     monk: {
       color: "#ff8c3a",
       speed: 330,
@@ -144,22 +163,23 @@
     Vantagens em "torneio": com 7 classes, cada uma castiga 3 e apanha
     de 3 — ninguém fica neutro contra quase todo mundo, e cada par de
     classes tem exatamente um lado com vantagem.
-    A tabela não é sorteada: ela segue o jeito de lutar de cada uma. O
-    ciclo antigo continua (guerreiro > arqueiro > mago > sacerdote >
-    guerreiro) e o monge, que naturalmente sofre contra armas e vence
-    magos lentos, castiga os "físicos" e apanha da magia. Ou seja: a
-    vantagem compensa a fraqueza natural, em vez de somar a uma força.
+    A tabela não é sorteada: medimos quem vence quem SEM vantagem e
+    demos a vantagem a quem naturalmente sofre no confronto — ela
+    compensa uma fraqueza em vez de somar a uma força. O ciclo antigo
+    continua (guerreiro > arqueiro > mago > sacerdote > guerreiro), e
+    as novas seguem "físicos × mágicos": ladino e monge castigam
+    guerreiro e arqueiro e apanham de mago e sacerdote.
     BEATS[x] = lista das classes que x castiga; classes ainda não
     criadas ficam de fora.
   */
   const TOURNAMENT = {
     warrior: ["archer", "mage", "warlock"],
-    archer: ["mage", "priest", "rogue"],
-    mage: ["priest", "warlock", "monk"],
-    priest: ["warrior", "warlock", "monk"],
-    warlock: ["rogue", "monk", "archer"],
-    rogue: ["warrior", "mage", "priest"],
-    monk: ["warrior", "archer", "rogue"],
+    archer: ["mage", "priest", "warlock"],
+    mage: ["priest", "monk", "rogue"],
+    priest: ["warrior", "monk", "rogue"],
+    warlock: ["rogue", "mage", "priest"],
+    rogue: ["warrior", "archer", "monk"],
+    monk: ["warrior", "archer", "warlock"],
   };
   const BEATS = {};
   for (const cls of Object.keys(CLASSES))
@@ -219,6 +239,9 @@
         flurry: 0, // rajada de golpes (monge)
         wind: 0, // passo do vento (monge)
         ki: 0, // energia guardada nos quiques (monge)
+        poison: 0, // adaga envenenada pronta (ladino): 1 = sim
+        poisoned: 0, // segundos de veneno que ainda faltam (no alvo)
+        poisonTick: 0, // tempo até a próxima mordida do veneno
         angle: random() * Math.PI * 2, // da espada (guerreiro)
         spinDir: random() < 0.5 ? 1 : -1,
         lastHit: -Infinity, // quando a espada acertou pela última vez
@@ -336,7 +359,7 @@
   // ---------- Combate ----------
 
   // Dano já com a vantagem de classe; registra o evento para a tela.
-  function hurt(state, attacker, target, x, y, damage) {
+  function hurt(state, attacker, target, x, y, damage, sneak = false) {
     // Escudo do mago: o golpe bate e some, sem dano.
     if (target.shield > 0) {
       state.events.push({ x, y, blocked: true });
@@ -346,7 +369,8 @@
     const strong = BEATS[attacker.cls].includes(target.cls);
     if (strong) amount *= ADVANTAGE;
     target.hp = Math.max(0, target.hp - amount);
-    state.events.push({ x, y, amount, strong, side: target.side });
+    // sneak: golpe pelas costas (a tela mostra diferente).
+    state.events.push({ x, y, amount, strong, sneak, side: target.side });
   }
 
   // Ponta e base da lâmina: um segmento que gira em volta do dono.
@@ -420,6 +444,58 @@
       hurt(state, b, enemy, x + (i - (hits - 1) / 2) * 22, y - enemy.r, damage);
   }
 
+  /*
+    Pelas costas? Comparamos a direção do golpe com a direção em que o
+    alvo anda (produto escalar dos dois vetores, normalizado = cosseno
+    do ângulo entre eles). Perto de 1, os dois vão para o mesmo lado:
+    o golpe chegou por trás. Devolve o multiplicador de dano.
+  */
+  function backstab(hit, target) {
+    const v = Math.hypot(hit.vx, hit.vy) * Math.hypot(target.vx, target.vy);
+    const cos = v ? (hit.vx * target.vx + hit.vy * target.vy) / v : 0;
+    return cos > 0.5 ? CLASSES.rogue.backstab : 1;
+  }
+
+  /*
+    Passo das sombras: o ladino some e reaparece logo atrás do alvo
+    (no sentido contrário ao que ele anda), dentro das paredes, e já
+    golpeia pelas costas.
+  */
+  function shadowStep(state, b, enemy, spec) {
+    const v = Math.hypot(enemy.vx, enemy.vy) || 1;
+    const gap = b.r + enemy.r + 6;
+    const lo = state.inset + b.r;
+    const hi = SIZE - state.inset - b.r;
+    state.events.push({ x: b.x, y: b.y, smoke: true });
+    b.x = Math.max(lo, Math.min(hi, enemy.x - (enemy.vx / v) * gap));
+    b.y = Math.max(lo, Math.min(hi, enemy.y - (enemy.vy / v) * gap));
+    // Mantém a própria direção: se saísse andando atrás do alvo, toda
+    // adaga seguinte também seria pelas costas.
+    state.events.push({ x: b.x, y: b.y, smoke: true });
+    // O golpe vem de trás: mesma direção do alvo (sempre "pelas costas").
+    const mult = backstab({ vx: enemy.vx, vy: enemy.vy }, enemy);
+    hurt(
+      state,
+      b,
+      enemy,
+      enemy.x,
+      enemy.y - enemy.r,
+      spec.damage * mult,
+      mult > 1,
+    );
+  }
+
+  // Veneno: morde a cada meio segundo enquanto durar (o ladino é o autor).
+  function poisonBite(state, b, enemy) {
+    if (b.poisoned <= 0) return;
+    b.poisoned -= DT;
+    b.poisonTick -= DT;
+    if (b.poisonTick > 0) return;
+    b.poisonTick = 0.5;
+    const { dps } = CLASSES.rogue.specials.poison;
+    hurt(state, enemy, b, b.x, b.y - b.r, dps * 0.5);
+  }
+
   // Cria um projétil saindo da borda da bola, no ângulo dado.
   function fire(state, b, angle, spec, damage, big = false) {
     const shot = {
@@ -491,6 +567,10 @@
       const half = (spec.arrows - 1) / 2;
       for (let i = 0; i < spec.arrows; i++)
         fire(state, b, angle + (i - half) * spec.spread, cls.shot, spec.damage);
+    } else if (id === "shadow") {
+      shadowStep(state, b, enemy, spec);
+    } else if (id === "poison") {
+      b.poison = 1; // vale até a próxima adaga acertar
     } else if (id === "orb") {
       fire(state, b, angle, spec.shot, spec.damage, true);
     } else if (id === "beam") {
@@ -502,6 +582,7 @@
       const amount = spec.amount * (1 - state.inset / SHRINK_MAX);
       const before = b.hp;
       b.hp = Math.min(b.maxHp, b.hp + amount);
+      b.poisoned = 0; // a cura também tira o veneno
       state.events.push({ x: b.x, y: b.y, heal: b.hp - before });
     } else {
       /*
@@ -610,7 +691,22 @@
         !dodged &&
         Math.hypot(shot.x - target.x, shot.y - target.y) < target.r + shot.r
       ) {
-        hurt(state, owner, target, shot.x, shot.y, shot.damage);
+        const mult = shot.kind === "rogue" ? backstab(shot, target) : 1;
+        hurt(
+          state,
+          owner,
+          target,
+          shot.x,
+          shot.y,
+          shot.damage * mult,
+          mult > 1,
+        );
+        // Adaga envenenada: o veneno fica no alvo, a adaga volta ao normal.
+        if (shot.kind === "rogue" && owner.poison > 0) {
+          owner.poison = 0;
+          target.poisoned = CLASSES.rogue.specials.poison.duration;
+          target.poisonTick = 0;
+        }
         return false;
       }
       // Some ao tocar a parede ou quando o tempo de vida acaba…
@@ -637,6 +733,7 @@
     for (const timer of ["repel", "shield", "rapid", "flurry", "wind"])
       b[timer] = Math.max(0, b[timer] - DT);
     special(state, b, enemy);
+    poisonBite(state, b, enemy);
     if (b.cls === "warrior") sword(state, b, enemy);
     else if (b.cls === "monk") {
       homing(b, enemy, CLASSES.monk.turn);

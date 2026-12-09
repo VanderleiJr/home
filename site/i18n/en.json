@@ -510,7 +510,8 @@
       "mage": "Mage",
       "archer": "Archer",
       "priest": "Priest",
-      "monk": "Monk"
+      "monk": "Monk",
+      "rogue": "Rogue"
     },
     "advantage": "⚡ advantage",
     "hp": "{name}'s health",
@@ -550,7 +551,9 @@
       "beam": "Holy ray!",
       "heal": "Heal!",
       "flurry": "Flurry of blows!",
-      "wind": "Step of the wind!"
+      "wind": "Step of the wind!",
+      "shadow": "Shadow step!",
+      "poison": "Poisoned blade!"
     },
     "fast": "⏩ 2× speed",
     "cycle": "Advantages (each class punishes the ones on the right):"

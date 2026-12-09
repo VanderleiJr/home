@@ -829,7 +829,8 @@
       "mage": "Mago",
       "archer": "Arqueiro",
       "priest": "Sacerdote",
-      "monk": "Monge"
+      "monk": "Monge",
+      "rogue": "Ladino"
     },
     "advantage": "⚡ vantagem",
     "hp": "Vida de {name}",
@@ -869,7 +870,9 @@
       "beam": "Raio sagrado!",
       "heal": "Cura!",
       "flurry": "Rajada de golpes!",
-      "wind": "Passo do vento!"
+      "wind": "Passo do vento!",
+      "shadow": "Passo das sombras!",
+      "poison": "Lâmina envenenada!"
     },
     "fast": "⏩ Velocidade 2×",
     "cycle": "Vantagens (cada classe castiga as da direita):"
