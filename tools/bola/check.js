@@ -68,14 +68,14 @@ for (const r of table) {
     check(`espelho equilibrado: ${name}`, () =>
       assert.ok(r.rate > 0.4 && r.rate < 0.6, `${(r.rate * 100).toFixed(0)}%`),
     );
-  else if (Arena.BEATS[r.a] === r.b)
+  else if (Arena.BEATS[r.a].includes(r.b))
     check(`vantagem pesa, sem decidir: ${name}`, () =>
       assert.ok(
         r.rate > 0.58 && r.rate < 0.78,
         `${(r.rate * 100).toFixed(0)}%`,
       ),
     );
-  else if (Arena.BEATS[r.b] !== r.a)
+  else if (!Arena.BEATS[r.b].includes(r.a))
     check(`sem vantagem, equilibrado: ${name}`, () =>
       assert.ok(
         r.rate > 0.35 && r.rate < 0.65,
@@ -232,6 +232,14 @@ check("acertar paga +75%", () => {
   const r = Bets.settle(w, 40, "win");
   assert.equal(r.prize, 70);
   assert.deepEqual(r.wallet, { coins: 130, debt: 0 });
+});
+
+check("apostar em quem tem vantagem paga +60%", () => {
+  const r = Bets.settle({ coins: 60, debt: 0 }, 40, "win", true);
+  assert.equal(r.prize, 64);
+  assert.deepEqual(r.wallet, { coins: 124, debt: 0 });
+  // Empate continua devolvendo a aposta inteira.
+  assert.equal(Bets.settle({ coins: 0, debt: 0 }, 40, "tie", true).prize, 40);
 });
 
 check("errar perde tudo; empate devolve", () => {

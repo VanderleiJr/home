@@ -136,8 +136,27 @@
 
 /* ---------- Apostas ---------- */
 
-.win-bet {
+/* A mini janela de escolha ocupa o mesmo lugar da de apostas. */
+.win-bet,
+.win-pick {
   flex: 0 1 260px;
+}
+
+/* Cada lado: bolinha da cor da classe, rótulo e o <select> embaixo. */
+.pick-form {
+  display: grid;
+  gap: 8px;
+}
+
+.pick-side {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 6px;
+}
+
+.pick-side select {
+  grid-column: 1 / -1;
 }
 
 /* Carteira: lista de definições em duas colunas (rótulo | valor). */
@@ -195,33 +214,21 @@
 }
 
 /*
-  Lista ordenada em linha; o "›" entre os itens vem do CSS (::after),
-  e o último aponta de volta ao primeiro: é um ciclo.
+  Uma linha por classe: "classe › as que ela castiga". Como cada uma
+  castiga 3 e apanha de 3 (torneio), não dá mais para desenhar uma
+  roda só; a lista simples é a forma mais legível.
 */
 .cycle {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 4px;
   margin: 0 0 8px;
   padding: 0;
   list-style: none;
   font-size: 0.9em;
 }
 
-.cycle li {
-  display: flex;
+.cycle b {
+  display: inline-flex;
   align-items: center;
   gap: 3px;
-}
-
-.cycle li::after {
-  content: "›";
-  margin-left: 2px;
-  font-weight: bold;
-}
-
-.cycle li:last-child::after {
-  content: "↺";
 }
 
 .cycle .fighter-dot {

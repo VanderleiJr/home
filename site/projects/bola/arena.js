@@ -45,13 +45,22 @@
       rad/s; dano menor que o das outras armas;
     - arqueiro: a flecha vai reto até acertar ou bater na parede;
     - sacerdote: feixe de luz reto, mais lento que a flecha;
+    - monge: sem arma, soca quando as bolas se chocam (cooldown entre
+      socos); vira na direção do alvo até "turn" rad/s; cada quique na
+      parede guarda 1 de ki (até ki.max) e o próximo soco ganha
+      ki.bonus de dano por ki;
+    - ladino: adaga arremessada, rápida e de alcance curto (vida curta);
+      acertar pelas costas (adaga indo no mesmo sentido do alvo)
+      multiplica o dano por "backstab";
+    - bruxo: rajada mística reta que, ao acertar, empurra o alvo
+      "push" unidades para trás;
     - specials: os dois ataques especiais; a cada "every" segundos a
       bola sorteia um deles.
   */
   const CLASSES = {
     warrior: {
       color: "#ff5a7a",
-      speed: 260,
+      speed: 270,
       hp: 110,
       damage: 22,
       cooldown: 0.3,
@@ -69,7 +78,7 @@
       color: "#9b6bff",
       speed: 200,
       hp: 115,
-      damage: 5,
+      damage: 5.3,
       cooldown: 1.4,
       shot: { speed: 220, radius: 9, turn: 1.8, life: 4 },
       every: 8,
@@ -80,12 +89,12 @@
           shot: { speed: 170, radius: 18, turn: 1.3, life: 6 },
         },
         // Escudo: não leva dano nenhum por "duration" segundos.
-        shield: { duration: 2 },
+        shield: { duration: 2.5 },
       },
     },
     archer: {
       color: "#3fd98a",
-      speed: 220,
+      speed: 230,
       hp: 100,
       damage: 8,
       cooldown: 0.8,
@@ -118,21 +127,86 @@
         heal: { amount: 30 },
       },
     },
+    warlock: {
+      color: "#5c7cff",
+      speed: 230,
+      hp: 110,
+      damage: 7.5,
+      cooldown: 1,
+      shot: { speed: 480, radius: 7, life: 3 },
+      push: 20,
+      every: 8,
+      specials: {
+        // Maldição: o alvo leva "bonus" a mais de todo dano por um tempo.
+        hex: { bonus: 0.2, duration: 6 },
+        // Familiar: bichinho que persegue e morde "bites" vezes.
+        familiar: {
+          damage: 4,
+          bites: 3,
+          shot: { speed: 260, radius: 8, turn: 3, life: 8 },
+        },
+      },
+    },
+    rogue: {
+      color: "#a7b4c8",
+      speed: 250,
+      hp: 100,
+      damage: 4.5,
+      cooldown: 0.7,
+      shot: { speed: 480, radius: 4, life: 0.6 },
+      backstab: 1.7,
+      every: 7,
+      specials: {
+        // Passo das sombras: surge atrás do alvo e já golpeia pelas costas.
+        shadow: { damage: 8 },
+        // Veneno: a próxima adaga envenena (dano "dps" por segundo).
+        poison: { dps: 2.5, duration: 4 },
+      },
+    },
+    monk: {
+      color: "#ff8c3a",
+      speed: 330,
+      hp: 100,
+      damage: 4.3,
+      cooldown: 0.35,
+      turn: 0.6,
+      ki: { max: 4, bonus: 3 },
+      every: 7,
+      specials: {
+        // Rajada de golpes: por "duration" segundos cada soco vale "hits".
+        flurry: { hits: 3, duration: 3 },
+        // Passo do vento: velocidade × "boost" e os projéteis atravessam.
+        wind: { boost: 2, duration: 1.5 },
+      },
+    },
   };
 
   /*
-    Ciclo de vantagens: cada classe bate mais forte (× ADVANTAGE) na
-    seguinte — guerreiro > arqueiro > mago > sacerdote > guerreiro.
-    BEATS[x] = a classe que x castiga. Os pares opostos do ciclo
-    (guerreiro × mago, arqueiro × sacerdote) não têm vantagem.
+    Vantagens em "torneio": com 7 classes, cada uma castiga 3 e apanha
+    de 3 — ninguém fica neutro contra quase todo mundo, e cada par de
+    classes tem exatamente um lado com vantagem.
+    A tabela não é sorteada: medimos quem vence quem SEM vantagem e
+    demos a vantagem a quem naturalmente sofre no confronto — ela
+    compensa uma fraqueza em vez de somar a uma força. O ciclo antigo
+    continua (guerreiro > arqueiro > mago > sacerdote > guerreiro), e
+    as novas seguem "físicos × mágicos": ladino e monge castigam
+    guerreiro e arqueiro e apanham de mago e sacerdote.
+    BEATS[x] = lista das classes que x castiga; classes ainda não
+    criadas ficam de fora.
   */
-  const BEATS = {
-    warrior: "archer",
-    archer: "mage",
-    mage: "priest",
-    priest: "warrior",
+  const TOURNAMENT = {
+    warrior: ["archer", "mage", "rogue"],
+    archer: ["mage", "priest", "warlock"],
+    mage: ["priest", "monk", "rogue"],
+    priest: ["warrior", "monk", "rogue"],
+    warlock: ["warrior", "mage", "priest"],
+    rogue: ["archer", "warlock", "monk"],
+    monk: ["warrior", "archer", "warlock"],
   };
-  const ADVANTAGE = 1.45;
+  const BEATS = {};
+  for (const cls of Object.keys(CLASSES))
+    BEATS[cls] = TOURNAMENT[cls].filter((other) => CLASSES[other]);
+  const ADVANTAGE = 1.3;
 
   /*
     Morte súbita: a partir de SHRINK_START segundos as paredes andam
@@ -184,6 +258,13 @@
         repel: 0, // rebater (guerreiro)
         shield: 0, // escudo (mago)
         rapid: 0, // tiro rápido (arqueiro)
+        flurry: 0, // rajada de golpes (monge)
+        wind: 0, // passo do vento (monge)
+        ki: 0, // energia guardada nos quiques (monge)
+        poison: 0, // adaga envenenada pronta (ladino): 1 = sim
+        poisoned: 0, // segundos de veneno que ainda faltam (no alvo)
+        poisonTick: 0, // tempo até a próxima mordida do veneno
+        hexed: 0, // segundos de maldição que ainda faltam (no alvo)
         angle: random() * Math.PI * 2, // da espada (guerreiro)
         spinDir: random() < 0.5 ? 1 : -1,
         lastHit: -Infinity, // quando a espada acertou pela última vez
@@ -233,6 +314,8 @@
     // Velocidade constante: só a direção muda.
     b.vx = (Math.cos(theta) * nx + Math.sin(theta) * tx) * b.speed;
     b.vy = (Math.cos(theta) * ny + Math.sin(theta) * ty) * b.speed;
+    // O monge usa o impulso da parede: cada quique vira ki.
+    if (b.cls === "monk") b.ki = Math.min(CLASSES.monk.ki.max, b.ki + 1);
   }
 
   // Paredes em "lo" e "hi" (encolhem na morte súbita).
@@ -266,13 +349,14 @@
     elástico as bolas trocam entre si a parte da velocidade que aponta
     de um centro ao outro (a "normal" do choque); a parte de lado fica.
     Depois cada uma volta à sua velocidade fixa, só com a nova direção.
+    Devolve true quando houve choque de verdade (é aí que o monge soca).
   */
   function collide(a, b) {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const dist = Math.hypot(dx, dy) || 1e-6;
     const overlap = a.r + b.r - dist;
-    if (overlap <= 0) return;
+    if (overlap <= 0) return false;
     const nx = dx / dist;
     const ny = dy / dist;
     // Desgruda: cada uma recua metade da sobreposição.
@@ -282,7 +366,7 @@
     b.y += (ny * overlap) / 2;
     // Só troca se estão se aproximando (senão já estão se afastando).
     const approach = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
-    if (approach <= 0) return;
+    if (approach <= 0) return false;
     a.vx -= approach * nx;
     a.vy -= approach * ny;
     b.vx += approach * nx;
@@ -292,22 +376,27 @@
       ball.vx = (ball.vx / v) * ball.speed;
       ball.vy = (ball.vy / v) * ball.speed;
     }
+    return true;
   }
 
   // ---------- Combate ----------
 
   // Dano já com a vantagem de classe; registra o evento para a tela.
-  function hurt(state, attacker, target, x, y, damage) {
-    // Escudo do mago: o golpe bate e some, sem dano.
-    if (target.shield > 0) {
+  function hurt(state, attacker, target, x, y, damage, sneak = false) {
+    // Escudo do mago: o golpe bate e some, sem dano (amaldiçoado, o
+    // escudo não segura nada).
+    if (target.shield > 0 && !(target.hexed > 0)) {
       state.events.push({ x, y, blocked: true });
       return;
     }
     let amount = damage;
-    const strong = BEATS[attacker.cls] === target.cls;
+    const strong = BEATS[attacker.cls].includes(target.cls);
     if (strong) amount *= ADVANTAGE;
+    // Maldição do bruxo: qualquer dano (de quem for) pesa mais.
+    if (target.hexed > 0) amount *= 1 + CLASSES.warlock.specials.hex.bonus;
     target.hp = Math.max(0, target.hp - amount);
-    state.events.push({ x, y, amount, strong, side: target.side });
+    // sneak: golpe pelas costas (a tela mostra diferente).
+    state.events.push({ x, y, amount, strong, sneak, side: target.side });
   }
 
   // Ponta e base da lâmina: um segmento que gira em volta do dono.
@@ -362,6 +451,88 @@
     }
   }
 
+  /*
+    Soco do monge: o choque das bolas é o golpe. O ki guardado nos
+    quiques soma dano e se esvazia; na rajada, o mesmo choque vale
+    vários socos (cada um com o seu número na tela).
+  */
+  function punch(state, b, enemy) {
+    if (b.cls !== "monk") return;
+    const cls = CLASSES.monk;
+    if (state.time - b.lastHit < cls.cooldown) return;
+    b.lastHit = state.time;
+    const damage = cls.damage + b.ki * cls.ki.bonus;
+    b.ki = 0;
+    const hits = b.flurry > 0 ? cls.specials.flurry.hits : 1;
+    const x = (b.x + enemy.x) / 2;
+    const y = (b.y + enemy.y) / 2;
+    for (let i = 0; i < hits; i++)
+      hurt(state, b, enemy, x + (i - (hits - 1) / 2) * 22, y - enemy.r, damage);
+  }
+
+  /*
+    Pelas costas? Comparamos a direção do golpe com a direção em que o
+    alvo anda (produto escalar dos dois vetores, normalizado = cosseno
+    do ângulo entre eles). Perto de 1, os dois vão para o mesmo lado:
+    o golpe chegou por trás. Devolve o multiplicador de dano.
+  */
+  function backstab(hit, target) {
+    const v = Math.hypot(hit.vx, hit.vy) * Math.hypot(target.vx, target.vy);
+    const cos = v ? (hit.vx * target.vx + hit.vy * target.vy) / v : 0;
+    return cos > 0.5 ? CLASSES.rogue.backstab : 1;
+  }
+
+  /*
+    Passo das sombras: o ladino some e reaparece logo atrás do alvo
+    (no sentido contrário ao que ele anda), dentro das paredes, e já
+    golpeia pelas costas.
+  */
+  function shadowStep(state, b, enemy, spec) {
+    const v = Math.hypot(enemy.vx, enemy.vy) || 1;
+    const gap = b.r + enemy.r + 6;
+    const lo = state.inset + b.r;
+    const hi = SIZE - state.inset - b.r;
+    state.events.push({ x: b.x, y: b.y, smoke: true });
+    b.x = Math.max(lo, Math.min(hi, enemy.x - (enemy.vx / v) * gap));
+    b.y = Math.max(lo, Math.min(hi, enemy.y - (enemy.vy / v) * gap));
+    // Mantém a própria direção: se saísse andando atrás do alvo, toda
+    // adaga seguinte também seria pelas costas.
+    state.events.push({ x: b.x, y: b.y, smoke: true });
+    // O golpe vem de trás: mesma direção do alvo (sempre "pelas costas").
+    const mult = backstab({ vx: enemy.vx, vy: enemy.vy }, enemy);
+    hurt(
+      state,
+      b,
+      enemy,
+      enemy.x,
+      enemy.y - enemy.r,
+      spec.damage * mult,
+      mult > 1,
+    );
+  }
+
+  // Veneno: morde a cada meio segundo enquanto durar (o ladino é o autor).
+  function poisonBite(state, b, enemy) {
+    if (b.poisoned <= 0) return;
+    b.poisoned -= DT;
+    b.poisonTick -= DT;
+    if (b.poisonTick > 0) return;
+    b.poisonTick = 0.5;
+    const { dps } = CLASSES.rogue.specials.poison;
+    hurt(state, enemy, b, b.x, b.y - b.r, dps * 0.5);
+  }
+
+  /*
+    Empurrão da rajada mística: o alvo é deslocado "push" unidades na
+    direção do tiro (vetor do tiro normalizado × distância). O rumo e a
+    velocidade não mudam; se cair dentro da parede, walls() o devolve.
+  */
+  function push(target, shot) {
+    const v = Math.hypot(shot.vx, shot.vy) || 1;
+    target.x += (shot.vx / v) * CLASSES.warlock.push;
+    target.y += (shot.vy / v) * CLASSES.warlock.push;
+  }
+
   // Cria um projétil saindo da borda da bola, no ângulo dado.
   function fire(state, b, angle, spec, damage, big = false) {
     const shot = {
@@ -378,6 +549,7 @@
       life: spec.life,
       damage,
       bounces: 0, // quantas vezes ainda pode quicar na parede
+      rest: 0, // familiar: segundos até poder morder de novo
     };
     state.shots.push(shot);
     return shot;
@@ -414,14 +586,41 @@
 
     // Os especiais "com prazo" só ligam um relógio; o efeito fica
     // espalhado onde ele importa (hurt, shoot, moveShots).
-    if (id === "shield" || id === "rapid" || id === "repel") {
+    if (["shield", "rapid", "repel", "flurry"].includes(id)) {
       b[id] = spec.duration;
+    } else if (id === "wind") {
+      /*
+        Passo do vento: usa o mesmo relógio do dash (endDash devolve a
+        velocidade normal), mas sem mudar a direção; "wind" é o que faz
+        os projéteis atravessarem (moveShots).
+      */
+      b.wind = b.dash = spec.duration;
+      b.speed = cls.speed * spec.boost;
+      const v = Math.hypot(b.vx, b.vy) || 1;
+      b.vx = (b.vx / v) * b.speed;
+      b.vy = (b.vy / v) * b.speed;
     } else if (id === "volley") {
       // Leque: as flechas saem de -2 a +2 "spread" em volta da mira,
       // então quanto mais perto, mais flechas acertam.
       const half = (spec.arrows - 1) / 2;
       for (let i = 0; i < spec.arrows; i++)
         fire(state, b, angle + (i - half) * spec.spread, cls.shot, spec.damage);
+    } else if (id === "hex") {
+      enemy.hexed = spec.duration;
+    } else if (id === "familiar") {
+      /*
+        O familiar é um projétil diferente: persegue como a magia, quica
+        nas paredes sem sumir e, em vez de acabar no primeiro acerto,
+        morde "bites" vezes (com um respiro entre mordidas).
+      */
+      const pet = fire(state, b, angle, spec.shot, spec.damage, true);
+      pet.kind = "familiar";
+      pet.bites = spec.bites;
+      pet.bounces = Infinity;
+    } else if (id === "shadow") {
+      shadowStep(state, b, enemy, spec);
+    } else if (id === "poison") {
+      b.poison = 1; // vale até a próxima adaga acertar
     } else if (id === "orb") {
       fire(state, b, angle, spec.shot, spec.damage, true);
     } else if (id === "beam") {
@@ -433,6 +632,7 @@
       const amount = spec.amount * (1 - state.inset / SHRINK_MAX);
       const before = b.hp;
       b.hp = Math.min(b.maxHp, b.hp + amount);
+      b.poisoned = 0; // a cura também tira o veneno
       state.events.push({ x: b.x, y: b.y, heal: b.hp - before });
     } else {
       /*
@@ -462,9 +662,10 @@
     Teleguiado: a cada passo a magia gira um pouco em direção ao alvo,
     mas no máximo turn × DT radianos. Por isso ela faz curvas e uma
     bola rápida, mudando de rumo no quique, às vezes escapa.
+    Serve também para o monge, que persegue o alvo do mesmo jeito.
   */
-  function homing(shot, target) {
-    const { turn, speed } = shot;
+  function homing(shot, target, turn = shot.turn) {
+    const { speed } = shot;
     const current = Math.atan2(shot.vy, shot.vx);
     const wanted = Math.atan2(target.y - shot.y, target.x - shot.x);
     // Diferença entre ângulos levada para -π..π (o caminho mais curto).
@@ -534,11 +735,40 @@
         state.events.push({ x: shot.x, y: shot.y, blocked: true });
         return false;
       }
+      // Passo do vento: o monge está rápido demais, o tiro passa reto.
+      const dodged = target.wind > 0;
+      // O familiar descansa um pouco entre uma mordida e outra.
+      if (shot.rest > 0) shot.rest -= DT;
       if (
-        Math.hypot(shot.x - target.x, shot.y - target.y) <
-        target.r + shot.r
+        !(shot.rest > 0) &&
+        !dodged &&
+        Math.hypot(shot.x - target.x, shot.y - target.y) < target.r + shot.r
       ) {
-        hurt(state, owner, target, shot.x, shot.y, shot.damage);
+        const mult = shot.kind === "rogue" ? backstab(shot, target) : 1;
+        hurt(
+          state,
+          owner,
+          target,
+          shot.x,
+          shot.y,
+          shot.damage * mult,
+          mult > 1,
+        );
+        if (shot.kind === "familiar") {
+          // Mordeu: recua (inverte o voo) e volta a perseguir.
+          shot.bites--;
+          shot.rest = 0.6;
+          shot.vx = -shot.vx;
+          shot.vy = -shot.vy;
+          return shot.bites > 0;
+        }
+        if (shot.kind === "warlock") push(target, shot);
+        // Adaga envenenada: o veneno fica no alvo, a adaga volta ao normal.
+        if (shot.kind === "rogue" && owner.poison > 0) {
+          owner.poison = 0;
+          target.poisoned = CLASSES.rogue.specials.poison.duration;
+          target.poisonTick = 0;
+        }
         return false;
       }
       // Some ao tocar a parede ou quando o tempo de vida acaba…
@@ -562,11 +792,14 @@
   function attack(state, b, enemy) {
     if (b.hp <= 0) return;
     endDash(b);
-    for (const timer of ["repel", "shield", "rapid"])
+    for (const timer of ["repel", "shield", "rapid", "flurry", "wind", "hexed"])
       b[timer] = Math.max(0, b[timer] - DT);
     special(state, b, enemy);
+    poisonBite(state, b, enemy);
     if (b.cls === "warrior") sword(state, b, enemy);
-    else shoot(state, b, enemy);
+    else if (b.cls === "monk") {
+      homing(b, enemy, CLASSES.monk.turn);
+    } else shoot(state, b, enemy);
   }
 
   /*
@@ -606,7 +839,16 @@
       ball.y += ball.vy * DT;
       walls(state, ball);
     }
-    collide(a, b);
+    /*
+      Num choque de dois monges os socos são simultâneos: quem está vivo
+      é decidido antes, senão o lado A (que soca primeiro no código)
+      sempre ganharia a troca final.
+    */
+    if (collide(a, b)) {
+      const [aliveA, aliveB] = [a.hp > 0, b.hp > 0];
+      if (aliveA) punch(state, a, b);
+      if (aliveB) punch(state, b, a);
+    }
     // O choque pode empurrar uma bola para dentro da parede: confere de novo.
     walls(state, a);
     walls(state, b);

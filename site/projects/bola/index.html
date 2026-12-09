@@ -80,6 +80,15 @@
             >
               <span data-i18n="bola.fast">⏩ Velocidade 2×</span>
             </button>
+            <!-- Alterna entre apostar e escolher a luta (bola.js, setMode). -->
+            <button
+              type="button"
+              class="btn"
+              data-action="mode"
+              aria-pressed="false"
+            >
+              <span data-i18n="bola.modePick">🎯 Escolher lutadores</span>
+            </button>
           </div>
           <p class="statusbar">
             <output class="status" aria-live="polite">&nbsp;</output>
@@ -137,12 +146,12 @@
             </button>
           </form>
           <p class="hint" data-i18n="bola.rules">
-            Acertou: recebe a aposta + 75%. Errou: perde tudo. Empate: a aposta
-            volta.
+            Acertou: recebe a aposta + 75% (+ 60% se apostou em quem tem
+            vantagem). Errou: perde tudo. Empate: a aposta volta.
           </p>
-          <!-- Ciclo de vantagens: cada classe castiga a seguinte (bola.js). -->
+          <!-- Vantagens: cada classe castiga 3 outras (bola.js, BEATS). -->
           <p class="hint cycle-title" data-i18n="bola.cycle">
-            Vantagens (cada uma castiga a seguinte):
+            Vantagens (cada classe castiga as da direita):
           </p>
           <ol class="cycle"></ol>
           <p class="result" aria-live="polite"></p>
@@ -154,6 +163,39 @@
           </button>
           <p class="hint loan-hint" data-i18n="bola.loanHint" hidden>
             10% de cada prêmio paga a dívida até quitar.
+          </p>
+        </div>
+      </section>
+
+      <!--
+        Modo escolha: mini janela no lugar da de apostas. Dois <select>
+        (as opções vêm do arena.js) e um submit. Sem aposta: a luta
+        escolhida é só para assistir.
+      -->
+      <section class="window win-pick" aria-labelledby="pick-title" hidden>
+        <div class="titlebar">
+          <h2 class="titlebar-text" id="pick-title" data-i18n="bola.pickTitle">
+            🎯 escolher luta
+          </h2>
+        </div>
+        <div class="window-body">
+          <form class="pick-form">
+            <label class="pick-side">
+              <span class="fighter-dot"></span>
+              <span data-i18n="bola.pickA">Lutador A</span>
+              <select name="a"></select>
+            </label>
+            <label class="pick-side">
+              <span class="fighter-dot"></span>
+              <span data-i18n="bola.pickB">Lutador B</span>
+              <select name="b"></select>
+            </label>
+            <button type="submit" class="btn">
+              <span data-i18n="bola.pick">⚔ Lutar!</span>
+            </button>
+          </form>
+          <p class="hint" data-i18n="bola.pickHint">
+            Escolhendo a luta não há aposta: ela é só para assistir.
           </p>
         </div>
       </section>

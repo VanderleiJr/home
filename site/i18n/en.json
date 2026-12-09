@@ -509,7 +509,10 @@
       "warrior": "Warrior",
       "mage": "Mage",
       "archer": "Archer",
-      "priest": "Priest"
+      "priest": "Priest",
+      "monk": "Monk",
+      "rogue": "Rogue",
+      "warlock": "Warlock"
     },
     "advantage": "⚡ advantage",
     "hp": "{name}'s health",
@@ -521,13 +524,21 @@
     "stake": "Bet amount",
     "allIn": "All",
     "watch": "👀 Just watch",
-    "rules": "Right: you get your bet + 75%. Wrong: you lose it all. Draw: your bet comes back.",
+    "rules": "Right: you get your bet + 75% (+ 60% if you bet on the one with the advantage). Wrong: you lose it all. Draw: your bet comes back.",
     "next": "🎲 Next fight",
     "borrow": "🏦 Borrow 100",
     "loanHint": "10% of every prize pays the debt until it is cleared.",
     "saved": "Coins saved in this browser",
     "coinsValue": "🪙 {n}",
-    "betOn": "Bet on {name}",
+    "betOn": "Bet on {name} (+{pct}%)",
+    "pick": "⚔ Fight!",
+    "pickHint": "Picking the fight means no betting: it is just to watch.",
+    "pickA": "Fighter A",
+    "pickB": "Fighter B",
+    "pickTitle": "🎯 pick a fight",
+    "pickReady": "Pick the fighters and click Fight!",
+    "modePick": "🎯 Pick fighters",
+    "modeBet": "💰 Back to betting",
     "placeBet": "Place your bet (or just watch).",
     "brokeBet": "Out of coins: borrow some or just watch.",
     "betPlaced": "🪙 {n} on {name}. Fight!",
@@ -547,9 +558,15 @@
       "volley": "Arrow volley!",
       "rapid": "Rapid fire!",
       "beam": "Holy ray!",
-      "heal": "Heal!"
+      "heal": "Heal!",
+      "flurry": "Flurry of blows!",
+      "wind": "Step of the wind!",
+      "shadow": "Shadow step!",
+      "poison": "Poisoned blade!",
+      "hex": "Hex!",
+      "familiar": "Familiar!"
     },
     "fast": "⏩ 2× speed",
-    "cycle": "Advantages (each one punishes the next):"
+    "cycle": "Advantages (each class punishes the ones on the right):"
   }
 }

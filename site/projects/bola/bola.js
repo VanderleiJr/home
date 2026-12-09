@@ -19,6 +19,15 @@ const result = document.querySelector(".result");
 const nextButton = document.querySelector("[data-action=next]");
 const borrowButton = document.querySelector("[data-action=borrow]");
 const loanHint = document.querySelector(".loan-hint");
+const pickForm = document.querySelector(".pick-form");
+const betWin = document.querySelector(".win-bet");
+const pickWin = document.querySelector(".win-pick");
+const modeButton = document.querySelector("[data-action=mode]");
+/*
+  Dois modos: "bet" (luta sorteada, com aposta) e "pick" (o usuário
+  escolhe os lutadores e só assiste). Cada modo tem a sua janela.
+*/
+let mode = "bet";
 
 let fight = null; // estado da luta (arena.js)
 let popups = []; // números de dano subindo na tela
@@ -64,9 +73,11 @@ function renderWallet() {
   stakeInput.max = Math.max(1, wallet.coins);
 }
 
-// Liga/desliga o formulário inteiro (durante a luta, nada de apostar).
+// Liga/desliga o formulário inteiro (durante a luta, nada de apostar
+// nem de escolher outra luta).
 function lockForm(locked) {
-  for (const el of form.elements) el.disabled = locked;
+  for (const el of [...form.elements, ...pickForm.elements, modeButton])
+    el.disabled = locked;
   if (!locked && wallet.coins === 0)
     for (const el of form.querySelectorAll(".bet-on, [data-stake], .stake"))
       el.disabled = true;
@@ -74,20 +85,27 @@ function lockForm(locked) {
 
 // ---------- Sorteio ----------
 
-// Sorteia as duas classes (pode sair espelho: guerreiro × guerreiro).
-function drawFight() {
-  const pick = () =>
-    Arena.CLASS_IDS[Math.floor(Math.random() * Arena.CLASS_IDS.length)];
-  fight = Arena.create(pick(), pick(), Math.floor(Math.random() * 2 ** 31));
+// A bola do lado dado tem vantagem de classe sobre a outra?
+function favored(side) {
+  const [a, b] = fight.balls;
+  const [ball, enemy] = side === "a" ? [a, b] : [b, a];
+  return Arena.BEATS[ball.cls].includes(enemy.cls);
+}
+
+// Prepara uma luta parada entre as duas classes (semente sorteada).
+function setupFight(classA, classB) {
+  fight = Arena.create(classA, classB, Math.floor(Math.random() * 2 ** 31));
   popups = [];
   phase = "betting";
   bet = null;
   for (const ball of fight.balls) renderFighter(ball);
   // Os botões de aposta dizem em quem: "Apostar no A · Mago".
+  // E quanto pagam: quem tem vantagem paga menos (bets.js).
   for (const button of form.querySelectorAll(".bet-on")) {
     const ball = fight.balls.find((b) => b.side === button.value);
     button.querySelector(".bet-label").textContent = t("betOn", {
       name: fighterName(ball),
+      pct: Math.round(Bets.bonus(favored(ball.side)) * 100),
     });
   }
   stakeInput.value = Math.min(Number(stakeInput.value) || 10, wallet.coins);
@@ -95,8 +113,72 @@ function drawFight() {
   nextButton.hidden = true;
   lockForm(false);
   renderWallet();
-  status.textContent = t(wallet.coins ? "placeBet" : "brokeBet");
+  status.textContent =
+    mode === "pick"
+      ? t("pickReady")
+      : t(wallet.coins ? "placeBet" : "brokeBet");
 }
+
+// Sorteia as duas classes (pode sair espelho: guerreiro × guerreiro).
+function drawFight() {
+  const pick = () =>
+    Arena.CLASS_IDS[Math.floor(Math.random() * Arena.CLASS_IDS.length)];
+  setupFight(pick(), pick());
+}
+
+/*
+  Luta escolhida: o usuário monta o confronto, então não vale apostar
+  (seria fácil escolher uma luta "certa"). Os <select> vêm do
+  CLASS_IDS; trocar um deles já mostra a luta parada na arena.
+*/
+function renderPicker() {
+  for (const select of pickForm.querySelectorAll("select")) {
+    const chosen = select.value;
+    select.replaceChildren(
+      ...Arena.CLASS_IDS.map((cls) => new Option(t(`class.${cls}`), cls)),
+    );
+    if (chosen) select.value = chosen;
+  }
+}
+
+function showPicked() {
+  const { a, b } = pickForm.elements;
+  // A bolinha ao lado de cada <select> mostra a cor da classe.
+  for (const select of [a, b])
+    select
+      .closest(".pick-side")
+      .querySelector(".fighter-dot")
+      .style.setProperty("--color", Arena.CLASSES[select.value].color);
+  setupFight(a.value, b.value);
+}
+
+pickForm.addEventListener("change", showPicked);
+pickForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  showPicked(); // luta nova (semente nova), mesmo repetindo o confronto
+  start(null);
+});
+
+/*
+  Troca de modo: esconde uma janela e mostra a outra (atributo hidden)
+  e prepara a luta do novo modo. aria-pressed diz ao leitor de tela se
+  o modo escolha está ligado.
+*/
+function setMode(next) {
+  mode = next;
+  betWin.hidden = mode === "pick";
+  pickWin.hidden = mode !== "pick";
+  modeButton.setAttribute("aria-pressed", String(mode === "pick"));
+  modeButton.querySelector("span").textContent = t(
+    mode === "pick" ? "modeBet" : "modePick",
+  );
+  if (mode === "pick") showPicked();
+  else drawFight();
+}
+
+modeButton.addEventListener("click", () =>
+  setMode(mode === "pick" ? "bet" : "pick"),
+);
 
 const fighterName = (ball) =>
   `${ball.side.toUpperCase()} · ${t(`class.${ball.cls}`)}`;
@@ -124,16 +206,14 @@ function start(newBet) {
 */
 function renderFighter(ball) {
   const enemy = fight.balls.find((other) => other !== ball);
-  const dot = document.createElement("span");
-  dot.className = "fighter-dot";
-  dot.style.setProperty("--color", Arena.CLASSES[ball.cls].color);
+  const dot = dotFor(ball.cls);
   // Duas linhas fixas (nome | barra): as barras de A e B ficam alinhadas.
   const head = document.createElement("span");
   head.className = "fighter-head";
   const name = document.createElement("b");
   name.textContent = fighterName(ball);
   head.append(name);
-  if (Arena.BEATS[ball.cls] === enemy.cls) {
+  if (Arena.BEATS[ball.cls].includes(enemy.cls)) {
     const edge = document.createElement("small");
     edge.className = "edge";
     edge.textContent = t("advantage");
@@ -164,22 +244,30 @@ function updateBars() {
 }
 
 /*
-  Legenda do ciclo de vantagens, montada a partir do BEATS: começa no
-  guerreiro e segue "quem castiga quem" até voltar ao começo.
+  Legenda das vantagens, montada a partir do BEATS: uma linha por
+  classe, "classe › as que ela castiga". Os nomes vêm do i18n e são
+  juntados com Intl.ListFormat, que põe vírgulas e o "e" do idioma.
 */
+function dotFor(cls) {
+  const dot = document.createElement("span");
+  dot.className = "fighter-dot";
+  dot.style.setProperty("--color", Arena.CLASSES[cls].color);
+  return dot;
+}
+
 function renderCycle() {
   const list = document.querySelector(".cycle");
-  const items = [];
-  let cls = Arena.CLASS_IDS[0];
-  do {
+  const join = new Intl.ListFormat(i18n.lang, {
+    type: "conjunction",
+  });
+  const items = Arena.CLASS_IDS.map((cls) => {
     const item = document.createElement("li");
-    const dot = document.createElement("span");
-    dot.className = "fighter-dot";
-    dot.style.setProperty("--color", Arena.CLASSES[cls].color);
-    item.append(dot, t(`class.${cls}`));
-    items.push(item);
-    cls = Arena.BEATS[cls];
-  } while (cls !== Arena.CLASS_IDS[0]);
+    const who = document.createElement("b");
+    who.append(dotFor(cls), t(`class.${cls}`));
+    const beaten = Arena.BEATS[cls].map((other) => t(`class.${other}`));
+    item.append(who, " › ", join.format(beaten));
+    return item;
+  });
   list.replaceChildren(...items);
 }
 
@@ -191,16 +279,22 @@ function announce() {
     : t("tie");
   if (bet) {
     const outcome = !winner ? "tie" : winner.side === bet.side ? "win" : "lose";
-    const settled = Bets.settle(wallet, bet.stake, outcome);
+    const settled = Bets.settle(wallet, bet.stake, outcome, bet.favored);
     wallet = settled.wallet;
     saveWallet();
     let text = t(`result.${outcome}`, { n: settled.prize, stake: bet.stake });
     if (settled.toDebt) text += " " + t("paidDebt", { n: settled.toDebt });
     result.textContent = text;
   }
-  nextButton.hidden = false;
   renderWallet();
-  nextButton.focus();
+  // No modo escolha o botão "Lutar!" (de novo) já está na mini janela.
+  if (mode === "pick") {
+    lockForm(false);
+    pickForm.querySelector("button").focus();
+  } else {
+    nextButton.hidden = false;
+    nextButton.focus();
+  }
 }
 
 // ---------- Relógio ----------
@@ -352,7 +446,8 @@ function paintBall(ball) {
     const v = Math.hypot(ball.vx, ball.vy) || 1;
     for (let i = 1; i <= 3; i++) {
       ctx.globalAlpha = 0.35 - i * 0.1;
-      ctx.fillStyle = Arena.CLASSES[ball.cls].color;
+      // No passo do vento os rastros são brancos, como ar cortado.
+      ctx.fillStyle = ball.wind > 0 ? "#e8f4ff" : Arena.CLASSES[ball.cls].color;
       ctx.beginPath();
       ctx.arc(
         ball.x - (ball.vx / v) * i * 18,
@@ -413,6 +508,59 @@ function paintBall(ball) {
       -Math.PI / 2 + charge * Math.PI * 2,
     );
     ctx.stroke();
+  }
+  /*
+    Ki do monge: uma bolinha por quique guardado, em volta da bola (o
+    ângulo de cada uma divide a volta em partes iguais).
+  */
+  if (ball.cls === "monk" && ball.hp > 0) {
+    ctx.fillStyle = "#fff4b0";
+    for (let i = 0; i < ball.ki; i++) {
+      const angle = (i / Arena.CLASSES.monk.ki.max) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(
+        ball.x + Math.cos(angle) * (ball.r - 9),
+        ball.y + Math.sin(angle) * (ball.r - 9),
+        3.5,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+  }
+  /*
+    Envenenado: bolhas verdes subindo. Cada bolha usa o tempo da luta
+    com uma defasagem diferente, e o "% 1" faz o ciclo recomeçar.
+  */
+  if (ball.poisoned > 0 && ball.hp > 0) {
+    ctx.fillStyle = "rgb(125 255 90 / 0.8)";
+    for (let i = 0; i < 3; i++) {
+      const k = (fight.time * 0.8 + i / 3) % 1;
+      ctx.beginPath();
+      ctx.arc(
+        ball.x + (i - 1) * 14,
+        ball.y - ball.r * 0.3 - k * ball.r * 1.4,
+        3 + k * 2,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+  }
+  /*
+    Maldição: um anel tracejado roxo girando em volta da bola.
+    lineDashOffset anda com o tempo, o que faz o tracejado "correr".
+  */
+  if (ball.hexed > 0 && ball.hp > 0) {
+    ctx.save();
+    ctx.strokeStyle = "#b46bff";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([6, 8]);
+    ctx.lineDashOffset = -fight.time * 40;
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.r + 10, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   }
   // Escudo do mago: uma bolha translúcida que pisca no último segundo.
   if (ball.shield > 0 && (ball.shield > 1 || Math.floor(ball.shield * 8) % 2)) {
@@ -485,6 +633,65 @@ function paintWeapon(ball, enemy) {
     ctx.beginPath();
     ctx.arc(ball.r + 26, 0, 6, 0, Math.PI * 2);
     ctx.fill();
+  } else if (ball.cls === "warlock") {
+    /*
+      Grimório: um retângulo (livro) com uma runa que pulsa. O pulso é
+      o seno do tempo da luta levado para 0..1 e usado como opacidade.
+    */
+    ctx.fillStyle = "#2b2f5e";
+    ctx.strokeStyle = "#9fb0ff";
+    ctx.lineWidth = 2;
+    ctx.fillRect(ball.r + 2, -11, 18, 22);
+    ctx.strokeRect(ball.r + 2, -11, 18, 22);
+    ctx.globalAlpha *= 0.5 + 0.5 * Math.sin(fight.time * 6);
+    ctx.fillStyle = "#b8c6ff";
+    ctx.beginPath();
+    ctx.arc(ball.r + 11, 0, 4, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (ball.cls === "rogue") {
+    /*
+      Adaga: lâmina triangular curta. Com o veneno pronto ela fica
+      verde e pinga (o brilho verde é o shadowBlur).
+    */
+    if (ball.poison > 0) {
+      ctx.shadowColor = "#7dff5a";
+      ctx.shadowBlur = 14;
+    }
+    ctx.fillStyle = ball.poison > 0 ? "#b8ff9e" : "#dfe6f0";
+    ctx.beginPath();
+    ctx.moveTo(ball.r + 4, -4);
+    ctx.lineTo(ball.r + 26, 0);
+    ctx.lineTo(ball.r + 4, 4);
+    ctx.fill();
+    ctx.strokeStyle = "#5b4a3a";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(ball.r - 4, 0);
+    ctx.lineTo(ball.r + 4, 0);
+    ctx.stroke();
+  } else if (ball.cls === "monk") {
+    /*
+      Punhos enfaixados: dois círculos à frente, um de cada lado. Na
+      rajada de golpes eles brilham e "vibram" (o seno do tempo da luta
+      empurra cada punho para frente e para trás, em fases opostas).
+    */
+    const shake = ball.flurry > 0 ? Math.sin(fight.time * 40) * 5 : 0;
+    if (ball.flurry > 0) {
+      ctx.shadowColor = "#ff8c3a";
+      ctx.shadowBlur = 16;
+    }
+    ctx.fillStyle = ball.flurry > 0 ? "#ffe2c4" : "#f3e6d3";
+    ctx.strokeStyle = "#a0703a";
+    ctx.lineWidth = 2;
+    for (const [side, push] of [
+      [-1, shake],
+      [1, -shake],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(ball.r + 6 + push, side * 13, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
   } else {
     // Arco: meia-lua com a corda.
     // Tiro rápido: o arco brilha em amarelo.
@@ -542,6 +749,66 @@ function paintShot(shot) {
     ctx.restore();
     return;
   }
+  if (shot.kind === "warlock") {
+    // Rajada mística: bola azul com um anel em volta que brilha.
+    ctx.save();
+    ctx.shadowColor = "#5c7cff";
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = "#dfe5ff";
+    ctx.beginPath();
+    ctx.arc(shot.x, shot.y, shot.r * 0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#7d95ff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(shot.x, shot.y, shot.r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  if (shot.kind === "familiar") {
+    /*
+      Familiar: um bichinho escuro com olhos e asas que batem (o seno
+      do tempo abre e fecha as asas). Desenhado virado para onde voa.
+    */
+    const flap = Math.sin(fight.time * 30) * 5;
+    ctx.save();
+    ctx.translate(shot.x, shot.y);
+    ctx.rotate(Math.atan2(shot.vy, shot.vx));
+    ctx.fillStyle = "#8f6fe0";
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(-2, 0);
+      ctx.lineTo(-10, side * (12 + flap));
+      ctx.lineTo(2, side * 4);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, shot.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffe14d";
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.arc(3, side * 3, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
+  if (shot.kind === "rogue") {
+    // Adaga girando no ar: o ângulo cresce com o tempo de voo.
+    ctx.save();
+    ctx.translate(shot.x, shot.y);
+    ctx.rotate(fight.time * 25);
+    ctx.fillStyle = "#dfe6f0";
+    ctx.beginPath();
+    ctx.moveTo(-6, -3);
+    ctx.lineTo(9, 0);
+    ctx.lineTo(-6, 3);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
   // Flecha: uma linha na direção do voo, com ponta.
   const angle = Math.atan2(shot.vy, shot.vx);
   ctx.save();
@@ -583,6 +850,21 @@ function paintPopup(popup) {
     ctx.font = "bold 22px sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(`+${Math.round(popup.heal)}`, popup.x, popup.y - 40 - k * 30);
+  } else if (popup.smoke) {
+    // Passo das sombras: nuvem cinza que se espalha e some.
+    ctx.fillStyle = "rgb(140 150 170 / 0.6)";
+    for (let i = 0; i < 5; i++) {
+      const angle = (i / 5) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(
+        popup.x + Math.cos(angle) * k * 30,
+        popup.y + Math.sin(angle) * k * 30,
+        10 + k * 8,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
   } else if (popup.blocked) {
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 2;
@@ -590,11 +872,12 @@ function paintPopup(popup) {
     ctx.arc(popup.x, popup.y, 4 + k * 14, 0, Math.PI * 2);
     ctx.stroke();
   } else {
-    ctx.fillStyle = popup.strong ? "#ffd34d" : "#fff";
-    ctx.font = `bold ${popup.strong ? 24 : 18}px sans-serif`;
+    // Pelas costas: número lilás com uma adaga na frente.
+    ctx.fillStyle = popup.sneak ? "#d6b8ff" : popup.strong ? "#ffd34d" : "#fff";
+    ctx.font = `bold ${popup.strong || popup.sneak ? 24 : 18}px sans-serif`;
     ctx.textAlign = "center";
     ctx.fillText(
-      `-${Math.round(popup.amount)}${popup.strong ? "!" : ""}`,
+      `${popup.sneak ? "🗡" : ""}-${Math.round(popup.amount)}${popup.strong ? "!" : ""}`,
       popup.x,
       popup.y - 10 - k * 30,
     );
@@ -649,7 +932,8 @@ form.addEventListener("submit", (event) => {
   }
   wallet = Bets.place(wallet, stake);
   saveWallet(); // salvo já: recarregar no meio da luta não devolve a aposta
-  start({ side: event.submitter?.value || "a", stake });
+  const side = event.submitter?.value || "a";
+  start({ side, stake, favored: favored(side) });
 });
 
 document
@@ -688,6 +972,7 @@ borrowButton.addEventListener("click", () => {
 
 i18n.ready.then(() => {
   renderCycle();
+  renderPicker();
   drawFight();
   requestAnimationFrame(frame);
 });

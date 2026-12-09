@@ -828,7 +828,10 @@
       "warrior": "Guerreiro",
       "mage": "Mago",
       "archer": "Arqueiro",
-      "priest": "Sacerdote"
+      "priest": "Sacerdote",
+      "monk": "Monge",
+      "rogue": "Ladino",
+      "warlock": "Bruxo"
     },
     "advantage": "⚡ vantagem",
     "hp": "Vida de {name}",
@@ -840,13 +843,21 @@
     "stake": "Valor da aposta",
     "allIn": "Tudo",
     "watch": "👀 Só assistir",
-    "rules": "Acertou: recebe a aposta + 75%. Errou: perde tudo. Empate: a aposta volta.",
+    "rules": "Acertou: recebe a aposta + 75% (+ 60% se apostou em quem tem vantagem). Errou: perde tudo. Empate: a aposta volta.",
     "next": "🎲 Próxima luta",
     "borrow": "🏦 Pedir empréstimo de 100",
     "loanHint": "10% de cada prêmio paga a dívida até quitar.",
     "saved": "Moedas salvas neste navegador",
     "coinsValue": "🪙 {n}",
-    "betOn": "Apostar no {name}",
+    "betOn": "Apostar no {name} (+{pct}%)",
+    "pick": "⚔ Lutar!",
+    "pickHint": "Escolhendo a luta não há aposta: ela é só para assistir.",
+    "pickA": "Lutador A",
+    "pickB": "Lutador B",
+    "pickTitle": "🎯 escolher luta",
+    "pickReady": "Escolha os lutadores e clique em Lutar!",
+    "modePick": "🎯 Escolher lutadores",
+    "modeBet": "💰 Voltar às apostas",
     "placeBet": "Faça sua aposta (ou só assista).",
     "brokeBet": "Sem moedas: peça um empréstimo ou só assista.",
     "betPlaced": "🪙 {n} no {name}. Valendo!",
@@ -866,9 +877,15 @@
       "volley": "Chuva de flechas!",
       "rapid": "Tiro rápido!",
       "beam": "Raio sagrado!",
-      "heal": "Cura!"
+      "heal": "Cura!",
+      "flurry": "Rajada de golpes!",
+      "wind": "Passo do vento!",
+      "shadow": "Passo das sombras!",
+      "poison": "Lâmina envenenada!",
+      "hex": "Maldição!",
+      "familiar": "Familiar!"
     },
     "fast": "⏩ Velocidade 2×",
-    "cycle": "Vantagens (cada uma castiga a seguinte):"
+    "cycle": "Vantagens (cada classe castiga as da direita):"
   }
 }
