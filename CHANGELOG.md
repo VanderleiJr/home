@@ -4,6 +4,27 @@ O que muda no site a cada versão. A numeração segue o [SemVer](https://semver
 patch (0.2.1) = correções; minor (0.3.0) = projeto novo ou funcionalidade grande; major = mudança que quebra algo
 (URLs, dados salvos no navegador). A série 0.x é o site em desenvolvimento, ainda não divulgado; a 1.0.0 será o lançamento.
 
+## 0.8.0 — 2026-12-08
+
+### Novo
+
+- **bola.exe**: três classes novas, cada uma com dois ataques especiais.
+  - Monge: soca quando as bolas se chocam, persegue o alvo e guarda ki a cada quique na parede (o próximo soco fica
+    mais forte). Especiais: rajada de golpes ou passo do vento (mais rápido e os projéteis atravessam).
+  - Ladino: adagas de alcance curto que causam mais dano pelas costas. Especiais: passo das sombras (surge atrás do
+    alvo e golpeia) ou lâmina envenenada. A cura do sacerdote tira o veneno.
+  - Bruxo: rajada mística que empurra o alvo. Especiais: maldição (o alvo leva mais dano e o escudo do mago não segura)
+    ou familiar, um bichinho que persegue e morde.
+- **bola.exe**: modo escolha. Um botão troca a janela de apostas por uma mini janela onde você escolhe os dois
+  lutadores; essa luta é só para assistir, sem aposta.
+
+### Mudou
+
+- **bola.exe**: as vantagens viraram um torneio: cada classe castiga 3 e apanha de 3 (a legenda mostra a lista). O dano
+  extra da vantagem caiu e alguns números das classes antigas foram ajustados.
+- **bola.exe**: apostar em quem tem vantagem e acertar paga a aposta + 60% (os outros continuam + 75%). Cada botão de
+  aposta mostra quanto paga.
+
 ## 0.7.0 — 2026-12-06
 
 ### Novo
