@@ -136,8 +136,27 @@
 
 /* ---------- Apostas ---------- */
 
-.win-bet {
+/* A mini janela de escolha ocupa o mesmo lugar da de apostas. */
+.win-bet,
+.win-pick {
   flex: 0 1 260px;
+}
+
+/* Cada lado: bolinha da cor da classe, rótulo e o <select> embaixo. */
+.pick-form {
+  display: grid;
+  gap: 8px;
+}
+
+.pick-side {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 6px;
+}
+
+.pick-side select {
+  grid-column: 1 / -1;
 }
 
 /* Carteira: lista de definições em duas colunas (rótulo | valor). */

@@ -234,6 +234,14 @@ check("acertar paga +75%", () => {
   assert.deepEqual(r.wallet, { coins: 130, debt: 0 });
 });
 
+check("apostar em quem tem vantagem paga +60%", () => {
+  const r = Bets.settle({ coins: 60, debt: 0 }, 40, "win", true);
+  assert.equal(r.prize, 64);
+  assert.deepEqual(r.wallet, { coins: 124, debt: 0 });
+  // Empate continua devolvendo a aposta inteira.
+  assert.equal(Bets.settle({ coins: 0, debt: 0 }, 40, "tie", true).prize, 40);
+});
+
 check("errar perde tudo; empate devolve", () => {
   assert.deepEqual(Bets.settle({ coins: 60, debt: 0 }, 40, "lose").wallet, {
     coins: 60,

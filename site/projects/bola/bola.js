@@ -19,6 +19,15 @@ const result = document.querySelector(".result");
 const nextButton = document.querySelector("[data-action=next]");
 const borrowButton = document.querySelector("[data-action=borrow]");
 const loanHint = document.querySelector(".loan-hint");
+const pickForm = document.querySelector(".pick-form");
+const betWin = document.querySelector(".win-bet");
+const pickWin = document.querySelector(".win-pick");
+const modeButton = document.querySelector("[data-action=mode]");
+/*
+  Dois modos: "bet" (luta sorteada, com aposta) e "pick" (o usuário
+  escolhe os lutadores e só assiste). Cada modo tem a sua janela.
+*/
+let mode = "bet";
 
 let fight = null; // estado da luta (arena.js)
 let popups = []; // números de dano subindo na tela
@@ -64,9 +73,11 @@ function renderWallet() {
   stakeInput.max = Math.max(1, wallet.coins);
 }
 
-// Liga/desliga o formulário inteiro (durante a luta, nada de apostar).
+// Liga/desliga o formulário inteiro (durante a luta, nada de apostar
+// nem de escolher outra luta).
 function lockForm(locked) {
-  for (const el of form.elements) el.disabled = locked;
+  for (const el of [...form.elements, ...pickForm.elements, modeButton])
+    el.disabled = locked;
   if (!locked && wallet.coins === 0)
     for (const el of form.querySelectorAll(".bet-on, [data-stake], .stake"))
       el.disabled = true;
@@ -74,20 +85,27 @@ function lockForm(locked) {
 
 // ---------- Sorteio ----------
 
-// Sorteia as duas classes (pode sair espelho: guerreiro × guerreiro).
-function drawFight() {
-  const pick = () =>
-    Arena.CLASS_IDS[Math.floor(Math.random() * Arena.CLASS_IDS.length)];
-  fight = Arena.create(pick(), pick(), Math.floor(Math.random() * 2 ** 31));
+// A bola do lado dado tem vantagem de classe sobre a outra?
+function favored(side) {
+  const [a, b] = fight.balls;
+  const [ball, enemy] = side === "a" ? [a, b] : [b, a];
+  return Arena.BEATS[ball.cls].includes(enemy.cls);
+}
+
+// Prepara uma luta parada entre as duas classes (semente sorteada).
+function setupFight(classA, classB) {
+  fight = Arena.create(classA, classB, Math.floor(Math.random() * 2 ** 31));
   popups = [];
   phase = "betting";
   bet = null;
   for (const ball of fight.balls) renderFighter(ball);
   // Os botões de aposta dizem em quem: "Apostar no A · Mago".
+  // E quanto pagam: quem tem vantagem paga menos (bets.js).
   for (const button of form.querySelectorAll(".bet-on")) {
     const ball = fight.balls.find((b) => b.side === button.value);
     button.querySelector(".bet-label").textContent = t("betOn", {
       name: fighterName(ball),
+      pct: Math.round(Bets.bonus(favored(ball.side)) * 100),
     });
   }
   stakeInput.value = Math.min(Number(stakeInput.value) || 10, wallet.coins);
@@ -95,8 +113,72 @@ function drawFight() {
   nextButton.hidden = true;
   lockForm(false);
   renderWallet();
-  status.textContent = t(wallet.coins ? "placeBet" : "brokeBet");
+  status.textContent =
+    mode === "pick"
+      ? t("pickReady")
+      : t(wallet.coins ? "placeBet" : "brokeBet");
 }
+
+// Sorteia as duas classes (pode sair espelho: guerreiro × guerreiro).
+function drawFight() {
+  const pick = () =>
+    Arena.CLASS_IDS[Math.floor(Math.random() * Arena.CLASS_IDS.length)];
+  setupFight(pick(), pick());
+}
+
+/*
+  Luta escolhida: o usuário monta o confronto, então não vale apostar
+  (seria fácil escolher uma luta "certa"). Os <select> vêm do
+  CLASS_IDS; trocar um deles já mostra a luta parada na arena.
+*/
+function renderPicker() {
+  for (const select of pickForm.querySelectorAll("select")) {
+    const chosen = select.value;
+    select.replaceChildren(
+      ...Arena.CLASS_IDS.map((cls) => new Option(t(`class.${cls}`), cls)),
+    );
+    if (chosen) select.value = chosen;
+  }
+}
+
+function showPicked() {
+  const { a, b } = pickForm.elements;
+  // A bolinha ao lado de cada <select> mostra a cor da classe.
+  for (const select of [a, b])
+    select
+      .closest(".pick-side")
+      .querySelector(".fighter-dot")
+      .style.setProperty("--color", Arena.CLASSES[select.value].color);
+  setupFight(a.value, b.value);
+}
+
+pickForm.addEventListener("change", showPicked);
+pickForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  showPicked(); // luta nova (semente nova), mesmo repetindo o confronto
+  start(null);
+});
+
+/*
+  Troca de modo: esconde uma janela e mostra a outra (atributo hidden)
+  e prepara a luta do novo modo. aria-pressed diz ao leitor de tela se
+  o modo escolha está ligado.
+*/
+function setMode(next) {
+  mode = next;
+  betWin.hidden = mode === "pick";
+  pickWin.hidden = mode !== "pick";
+  modeButton.setAttribute("aria-pressed", String(mode === "pick"));
+  modeButton.querySelector("span").textContent = t(
+    mode === "pick" ? "modeBet" : "modePick",
+  );
+  if (mode === "pick") showPicked();
+  else drawFight();
+}
+
+modeButton.addEventListener("click", () =>
+  setMode(mode === "pick" ? "bet" : "pick"),
+);
 
 const fighterName = (ball) =>
   `${ball.side.toUpperCase()} · ${t(`class.${ball.cls}`)}`;
@@ -197,16 +279,22 @@ function announce() {
     : t("tie");
   if (bet) {
     const outcome = !winner ? "tie" : winner.side === bet.side ? "win" : "lose";
-    const settled = Bets.settle(wallet, bet.stake, outcome);
+    const settled = Bets.settle(wallet, bet.stake, outcome, bet.favored);
     wallet = settled.wallet;
     saveWallet();
     let text = t(`result.${outcome}`, { n: settled.prize, stake: bet.stake });
     if (settled.toDebt) text += " " + t("paidDebt", { n: settled.toDebt });
     result.textContent = text;
   }
-  nextButton.hidden = false;
   renderWallet();
-  nextButton.focus();
+  // No modo escolha o botão "Lutar!" (de novo) já está na mini janela.
+  if (mode === "pick") {
+    lockForm(false);
+    pickForm.querySelector("button").focus();
+  } else {
+    nextButton.hidden = false;
+    nextButton.focus();
+  }
 }
 
 // ---------- Relógio ----------
@@ -844,7 +932,8 @@ form.addEventListener("submit", (event) => {
   }
   wallet = Bets.place(wallet, stake);
   saveWallet(); // salvo já: recarregar no meio da luta não devolve a aposta
-  start({ side: event.submitter?.value || "a", stake });
+  const side = event.submitter?.value || "a";
+  start({ side, stake, favored: favored(side) });
 });
 
 document
@@ -883,6 +972,7 @@ borrowButton.addEventListener("click", () => {
 
 i18n.ready.then(() => {
   renderCycle();
+  renderPicker();
   drawFight();
   requestAnimationFrame(frame);
 });

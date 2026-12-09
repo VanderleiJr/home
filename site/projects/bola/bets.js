@@ -13,6 +13,12 @@
   const START = 100; // moedas de quem chega pela primeira vez
   const LOAN = 100; // valor do empréstimo
   const BONUS = 0.75; // acertou: recebe a aposta + 75% dela
+  /*
+    Apostar em quem tem vantagem de classe é mais seguro (ganha mais
+    vezes), então paga menos: + 60%. É o mesmo raciocínio das casas de
+    aposta: quanto mais provável o resultado, menor o prêmio.
+  */
+  const FAVORED_BONUS = 0.6;
   const DEBT_SHARE = 0.1; // parte de cada prêmio que paga a dívida
 
   const fresh = () => ({ coins: START, debt: 0 });
@@ -37,16 +43,19 @@
 
   /*
     Fim da luta. outcome: "win" (acertou), "lose" (errou) ou "tie"
-    (empate: a aposta volta inteira). Devolve a nova carteira e o
+    (empate: a aposta volta inteira); favored: a aposta foi em quem
+    tinha vantagem (paga FAVORED_BONUS). Devolve a nova carteira e o
     detalhe para a tela: prize = o que voltou da aposta, toDebt = a
     parte do prêmio que foi para a dívida (10%, até quitar).
   */
-  function settle(wallet, stake, outcome) {
+  const bonus = (favored) => (favored ? FAVORED_BONUS : BONUS);
+
+  function settle(wallet, stake, outcome, favored = false) {
     let prize = 0;
     let toDebt = 0;
     if (outcome === "tie") prize = stake;
     if (outcome === "win") {
-      prize = stake + Math.floor(stake * BONUS);
+      prize = stake + Math.floor(stake * bonus(favored));
       // Arredonda para cima: até um prêmio pequeno abate 1 moeda.
       toDebt = Math.min(wallet.debt, Math.ceil(prize * DEBT_SHARE));
     }
@@ -71,6 +80,8 @@
     START,
     LOAN,
     BONUS,
+    FAVORED_BONUS,
+    bonus,
     DEBT_SHARE,
     fresh,
     normalize,
