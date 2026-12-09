@@ -459,6 +459,21 @@ function paintBall(ball) {
       ctx.fill();
     }
   }
+  /*
+    Maldição: um anel tracejado roxo girando em volta da bola.
+    lineDashOffset anda com o tempo, o que faz o tracejado "correr".
+  */
+  if (ball.hexed > 0 && ball.hp > 0) {
+    ctx.save();
+    ctx.strokeStyle = "#b46bff";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([6, 8]);
+    ctx.lineDashOffset = -fight.time * 40;
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.r + 10, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
   // Escudo do mago: uma bolha translúcida que pisca no último segundo.
   if (ball.shield > 0 && (ball.shield > 1 || Math.floor(ball.shield * 8) % 2)) {
     ctx.fillStyle = "rgb(1 205 254 / 0.18)";
@@ -529,6 +544,21 @@ function paintWeapon(ball, enemy) {
     ctx.fillStyle = "#e0c8ff";
     ctx.beginPath();
     ctx.arc(ball.r + 26, 0, 6, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (ball.cls === "warlock") {
+    /*
+      Grimório: um retângulo (livro) com uma runa que pulsa. O pulso é
+      o seno do tempo da luta levado para 0..1 e usado como opacidade.
+    */
+    ctx.fillStyle = "#2b2f5e";
+    ctx.strokeStyle = "#9fb0ff";
+    ctx.lineWidth = 2;
+    ctx.fillRect(ball.r + 2, -11, 18, 22);
+    ctx.strokeRect(ball.r + 2, -11, 18, 22);
+    ctx.globalAlpha *= 0.5 + 0.5 * Math.sin(fight.time * 6);
+    ctx.fillStyle = "#b8c6ff";
+    ctx.beginPath();
+    ctx.arc(ball.r + 11, 0, 4, 0, Math.PI * 2);
     ctx.fill();
   } else if (ball.cls === "rogue") {
     /*
@@ -628,6 +658,52 @@ function paintShot(shot) {
     ctx.moveTo(shot.big ? -110 : -60, 0);
     ctx.lineTo(0, 0);
     ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  if (shot.kind === "warlock") {
+    // Rajada mística: bola azul com um anel em volta que brilha.
+    ctx.save();
+    ctx.shadowColor = "#5c7cff";
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = "#dfe5ff";
+    ctx.beginPath();
+    ctx.arc(shot.x, shot.y, shot.r * 0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#7d95ff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(shot.x, shot.y, shot.r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  if (shot.kind === "familiar") {
+    /*
+      Familiar: um bichinho escuro com olhos e asas que batem (o seno
+      do tempo abre e fecha as asas). Desenhado virado para onde voa.
+    */
+    const flap = Math.sin(fight.time * 30) * 5;
+    ctx.save();
+    ctx.translate(shot.x, shot.y);
+    ctx.rotate(Math.atan2(shot.vy, shot.vx));
+    ctx.fillStyle = "#8f6fe0";
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(-2, 0);
+      ctx.lineTo(-10, side * (12 + flap));
+      ctx.lineTo(2, side * 4);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, shot.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ffe14d";
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.arc(3, side * 3, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
     return;
   }

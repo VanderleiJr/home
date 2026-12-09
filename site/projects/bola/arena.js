@@ -52,6 +52,8 @@
     - ladino: adaga arremessada, rápida e de alcance curto (vida curta);
       acertar pelas costas (adaga indo no mesmo sentido do alvo)
       multiplica o dano por "backstab";
+    - bruxo: rajada mística reta que, ao acertar, empurra o alvo
+      "push" unidades para trás;
     - specials: os dois ataques especiais; a cada "every" segundos a
       bola sorteia um deles.
   */
@@ -125,6 +127,26 @@
         heal: { amount: 30 },
       },
     },
+    warlock: {
+      color: "#5c7cff",
+      speed: 230,
+      hp: 110,
+      damage: 7.5,
+      cooldown: 1,
+      shot: { speed: 480, radius: 7, life: 3 },
+      push: 20,
+      every: 8,
+      specials: {
+        // Maldição: o alvo leva "bonus" a mais de todo dano por um tempo.
+        hex: { bonus: 0.2, duration: 6 },
+        // Familiar: bichinho que persegue e morde "bites" vezes.
+        familiar: {
+          damage: 4,
+          bites: 3,
+          shot: { speed: 260, radius: 8, turn: 3, life: 8 },
+        },
+      },
+    },
     rogue: {
       color: "#a7b4c8",
       speed: 250,
@@ -154,7 +176,7 @@
         // Rajada de golpes: por "duration" segundos cada soco vale "hits".
         flurry: { hits: 3, duration: 3 },
         // Passo do vento: velocidade × "boost" e os projéteis atravessam.
-        wind: { boost: 2, duration: 2 },
+        wind: { boost: 2, duration: 1.5 },
       },
     },
   };
@@ -173,12 +195,12 @@
     criadas ficam de fora.
   */
   const TOURNAMENT = {
-    warrior: ["archer", "mage", "warlock"],
+    warrior: ["archer", "mage", "rogue"],
     archer: ["mage", "priest", "warlock"],
     mage: ["priest", "monk", "rogue"],
     priest: ["warrior", "monk", "rogue"],
-    warlock: ["rogue", "mage", "priest"],
-    rogue: ["warrior", "archer", "monk"],
+    warlock: ["warrior", "mage", "priest"],
+    rogue: ["archer", "warlock", "monk"],
     monk: ["warrior", "archer", "warlock"],
   };
   const BEATS = {};
@@ -242,6 +264,7 @@
         poison: 0, // adaga envenenada pronta (ladino): 1 = sim
         poisoned: 0, // segundos de veneno que ainda faltam (no alvo)
         poisonTick: 0, // tempo até a próxima mordida do veneno
+        hexed: 0, // segundos de maldição que ainda faltam (no alvo)
         angle: random() * Math.PI * 2, // da espada (guerreiro)
         spinDir: random() < 0.5 ? 1 : -1,
         lastHit: -Infinity, // quando a espada acertou pela última vez
@@ -360,14 +383,17 @@
 
   // Dano já com a vantagem de classe; registra o evento para a tela.
   function hurt(state, attacker, target, x, y, damage, sneak = false) {
-    // Escudo do mago: o golpe bate e some, sem dano.
-    if (target.shield > 0) {
+    // Escudo do mago: o golpe bate e some, sem dano (amaldiçoado, o
+    // escudo não segura nada).
+    if (target.shield > 0 && !(target.hexed > 0)) {
       state.events.push({ x, y, blocked: true });
       return;
     }
     let amount = damage;
     const strong = BEATS[attacker.cls].includes(target.cls);
     if (strong) amount *= ADVANTAGE;
+    // Maldição do bruxo: qualquer dano (de quem for) pesa mais.
+    if (target.hexed > 0) amount *= 1 + CLASSES.warlock.specials.hex.bonus;
     target.hp = Math.max(0, target.hp - amount);
     // sneak: golpe pelas costas (a tela mostra diferente).
     state.events.push({ x, y, amount, strong, sneak, side: target.side });
@@ -496,6 +522,17 @@
     hurt(state, enemy, b, b.x, b.y - b.r, dps * 0.5);
   }
 
+  /*
+    Empurrão da rajada mística: o alvo é deslocado "push" unidades na
+    direção do tiro (vetor do tiro normalizado × distância). O rumo e a
+    velocidade não mudam; se cair dentro da parede, walls() o devolve.
+  */
+  function push(target, shot) {
+    const v = Math.hypot(shot.vx, shot.vy) || 1;
+    target.x += (shot.vx / v) * CLASSES.warlock.push;
+    target.y += (shot.vy / v) * CLASSES.warlock.push;
+  }
+
   // Cria um projétil saindo da borda da bola, no ângulo dado.
   function fire(state, b, angle, spec, damage, big = false) {
     const shot = {
@@ -512,6 +549,7 @@
       life: spec.life,
       damage,
       bounces: 0, // quantas vezes ainda pode quicar na parede
+      rest: 0, // familiar: segundos até poder morder de novo
     };
     state.shots.push(shot);
     return shot;
@@ -567,6 +605,18 @@
       const half = (spec.arrows - 1) / 2;
       for (let i = 0; i < spec.arrows; i++)
         fire(state, b, angle + (i - half) * spec.spread, cls.shot, spec.damage);
+    } else if (id === "hex") {
+      enemy.hexed = spec.duration;
+    } else if (id === "familiar") {
+      /*
+        O familiar é um projétil diferente: persegue como a magia, quica
+        nas paredes sem sumir e, em vez de acabar no primeiro acerto,
+        morde "bites" vezes (com um respiro entre mordidas).
+      */
+      const pet = fire(state, b, angle, spec.shot, spec.damage, true);
+      pet.kind = "familiar";
+      pet.bites = spec.bites;
+      pet.bounces = Infinity;
     } else if (id === "shadow") {
       shadowStep(state, b, enemy, spec);
     } else if (id === "poison") {
@@ -687,7 +737,10 @@
       }
       // Passo do vento: o monge está rápido demais, o tiro passa reto.
       const dodged = target.wind > 0;
+      // O familiar descansa um pouco entre uma mordida e outra.
+      if (shot.rest > 0) shot.rest -= DT;
       if (
+        !(shot.rest > 0) &&
         !dodged &&
         Math.hypot(shot.x - target.x, shot.y - target.y) < target.r + shot.r
       ) {
@@ -701,6 +754,15 @@
           shot.damage * mult,
           mult > 1,
         );
+        if (shot.kind === "familiar") {
+          // Mordeu: recua (inverte o voo) e volta a perseguir.
+          shot.bites--;
+          shot.rest = 0.6;
+          shot.vx = -shot.vx;
+          shot.vy = -shot.vy;
+          return shot.bites > 0;
+        }
+        if (shot.kind === "warlock") push(target, shot);
         // Adaga envenenada: o veneno fica no alvo, a adaga volta ao normal.
         if (shot.kind === "rogue" && owner.poison > 0) {
           owner.poison = 0;
@@ -730,7 +792,7 @@
   function attack(state, b, enemy) {
     if (b.hp <= 0) return;
     endDash(b);
-    for (const timer of ["repel", "shield", "rapid", "flurry", "wind"])
+    for (const timer of ["repel", "shield", "rapid", "flurry", "wind", "hexed"])
       b[timer] = Math.max(0, b[timer] - DT);
     special(state, b, enemy);
     poisonBite(state, b, enemy);

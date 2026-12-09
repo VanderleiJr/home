@@ -511,7 +511,8 @@
       "archer": "Archer",
       "priest": "Priest",
       "monk": "Monk",
-      "rogue": "Rogue"
+      "rogue": "Rogue",
+      "warlock": "Warlock"
     },
     "advantage": "⚡ advantage",
     "hp": "{name}'s health",
@@ -553,7 +554,9 @@
       "flurry": "Flurry of blows!",
       "wind": "Step of the wind!",
       "shadow": "Shadow step!",
-      "poison": "Poisoned blade!"
+      "poison": "Poisoned blade!",
+      "hex": "Hex!",
+      "familiar": "Familiar!"
     },
     "fast": "⏩ 2× speed",
     "cycle": "Advantages (each class punishes the ones on the right):"

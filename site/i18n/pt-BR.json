@@ -830,7 +830,8 @@
       "archer": "Arqueiro",
       "priest": "Sacerdote",
       "monk": "Monge",
-      "rogue": "Ladino"
+      "rogue": "Ladino",
+      "warlock": "Bruxo"
     },
     "advantage": "⚡ vantagem",
     "hp": "Vida de {name}",
@@ -872,7 +873,9 @@
       "flurry": "Rajada de golpes!",
       "wind": "Passo do vento!",
       "shadow": "Passo das sombras!",
-      "poison": "Lâmina envenenada!"
+      "poison": "Lâmina envenenada!",
+      "hex": "Maldição!",
+      "familiar": "Familiar!"
     },
     "fast": "⏩ Velocidade 2×",
     "cycle": "Vantagens (cada classe castiga as da direita):"
