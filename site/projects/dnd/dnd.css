@@ -15,6 +15,18 @@
   min-width: 0;
 }
 
+/* A ficha de jogo fica sozinha na mesa: pode ser larga. */
+.win-sheet {
+  flex: 0 1 960px;
+  min-width: 0;
+}
+
+.sheet-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 8px;
+}
+
 /*
   Esconde só dos olhos: o input continua no documento, focável pelo
   teclado e lido pelos leitores de tela. display:none tiraria tudo isso.

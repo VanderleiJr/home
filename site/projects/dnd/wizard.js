@@ -51,7 +51,7 @@ const Wizard = (() => {
   */
   let roster = { current: null, list: {} };
   let notice = ""; // aviso da última importação/exportação
-  let panel, summaryBox, stepButtons;
+  let panel, summaryBox, stepButtons, sheetBox;
 
   function blank() {
     return {
@@ -2969,21 +2969,52 @@ const Wizard = (() => {
     sheet: stepSheet,
   };
 
+  // flat + filter: as etapas devolvem listas aninhadas e null; o
+  // replaceChildren transformaria isso em texto ("null[object …]").
+  const nodes = (...parts) =>
+    parts.flat(Infinity).filter((n) => n != null && n !== false);
+
+  /*
+    A ficha de jogo mora numa janela só dela (.win-sheet): na mesa, o
+    livro e o criador só atrapalham. Ao chegar nela, os dois são
+    minimizados (continuam na barra de tarefas) e a ficha ganha a tela.
+  */
+  const win = (name) => document.querySelector(`.win-${name}`);
+  function showSheet() {
+    desktop.minimize(win("book"));
+    desktop.minimize(win("wizard"));
+    desktop.open(win("sheet"));
+    win("sheet").scrollIntoView({ block: "start" });
+  }
+
+  // "Editar": volta ao criador (nos Detalhes) e a ficha se fecha sozinha.
+  function editCharacter() {
+    go("details");
+    desktop.open(win("book"));
+    desktop.open(win("wizard"));
+    win("wizard").scrollIntoView({ block: "start" });
+  }
+
+  // Etapa anterior ao último desenho: só abre a ficha quando ela muda.
+  let drawnStep = null;
+
   function draw() {
     if (!data) return;
     const d = derive();
     // Redesenhar troca os elementos: guarda o foco pelo id e devolve.
     const focus = document.activeElement?.id;
     const scroll = panel.scrollTop;
+    const onSheet = step === "sheet";
     panel.replaceChildren(
       el("h3", { className: "w-step-title" }, i18n.t(`dnd.step.${step}`)),
-      // flat + filter: as etapas devolvem listas aninhadas e null; o
-      // replaceChildren transformaria isso em texto ("null[object …]").
-      ...[RENDER[step](d), nav()]
-        .flat(Infinity)
-        .filter((n) => n != null && n !== false),
+      ...nodes(onSheet ? sheetPointer() : RENDER[step](d), nav()),
     );
     panel.scrollTop = scroll;
+    if (onSheet) {
+      sheetBox.replaceChildren(...nodes(sheetTools(), stepSheet(d)));
+      if (drawnStep !== "sheet") showSheet();
+    } else if (!win("sheet").hidden) desktop.close(win("sheet"));
+    drawnStep = step;
     showSummary(d);
     for (const b of stepButtons) {
       const s = b.dataset.step;
@@ -2994,6 +3025,38 @@ const Wizard = (() => {
       );
     }
     if (focus) document.getElementById(focus)?.focus();
+  }
+
+  // No criador, a etapa Ficha só aponta para a janela da ficha.
+  function sheetPointer() {
+    return el(
+      "p",
+      { className: "w-hint" },
+      t("sheetElsewhere") + " ",
+      el(
+        "button",
+        { type: "button", className: "btn", onclick: showSheet },
+        t("openSheet"),
+      ),
+    );
+  }
+
+  // Topo da janela da ficha: voltar ao criador para mudar escolhas.
+  function sheetTools() {
+    return el(
+      "p",
+      { className: "sheet-tools" },
+      el(
+        "button",
+        {
+          type: "button",
+          className: "btn",
+          id: "sheet-edit",
+          onclick: editCharacter,
+        },
+        t("editCharacter"),
+      ),
+    );
   }
 
   // Anterior / Próxima no fim de cada etapa.
@@ -3034,6 +3097,8 @@ const Wizard = (() => {
     step = s;
     saveDraft();
     draw();
+    // Já na ficha (ex.: botão "Ficha" com ela minimizada): reabre.
+    if (s === "sheet") showSheet();
     panel.scrollTop = 0;
     panel.querySelector(".w-step-title")?.focus?.();
   }
@@ -3055,10 +3120,16 @@ const Wizard = (() => {
     const wizard = document.querySelector("[data-wizard]");
     panel = document.querySelector("[data-panel]");
     summaryBox = document.querySelector("[data-summary]");
+    sheetBox = document.querySelector("[data-sheet]");
     stepButtons = [...wizard.querySelectorAll("[data-step]")];
     wizard.disabled = !data;
     panel.hidden = summaryBox.hidden = !data;
-    if (!data) return;
+    if (!data) {
+      // Sem livro não há ficha para mostrar.
+      if (!win("sheet").hidden) desktop.close(win("sheet"));
+      drawnStep = null;
+      return;
+    }
     for (const b of stepButtons) b.onclick = () => go(b.dataset.step);
     draw();
   }
