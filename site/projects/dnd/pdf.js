@@ -1209,8 +1209,86 @@
     return doc;
   }
 
+  /*
+    SHA-256 à mão, para quando crypto.subtle não existe: o navegador só
+    a oferece em "contexto seguro" (HTTPS ou localhost). Abrindo a página
+    pelo IP da rede (http://192.168…, ex.: testar no tablet) ela some.
+    Segue a especificação (FIPS 180-4): blocos de 64 bytes, 64 rodadas
+    de somas, rotações e misturas de bits sobre 8 palavras de 32 bits.
+    ">>> 0" e "| 0" mantêm os números como inteiros de 32 bits.
+  */
+  const K = new Uint32Array(64);
+  const H0 = new Uint32Array(8);
+  {
+    // As constantes são as frações das raízes dos primeiros primos.
+    const primes = [];
+    for (let n = 2; primes.length < 64; n++)
+      if (primes.every((p) => n % p)) primes.push(n);
+    const frac = (x) => ((x - Math.floor(x)) * 2 ** 32) >>> 0;
+    primes.forEach((p, i) => {
+      K[i] = frac(Math.cbrt(p));
+      if (i < 8) H0[i] = frac(Math.sqrt(p));
+    });
+  }
+  function sha256Js(buffer) {
+    const data = new Uint8Array(buffer);
+    // Fim da mensagem: um bit 1, zeros e o tamanho em bits (64 bits).
+    const total = Math.ceil((data.length + 9) / 64) * 64;
+    const tail = new Uint8Array(total - (data.length & ~63));
+    tail.set(data.subarray(data.length & ~63));
+    tail[data.length & 63] = 0x80;
+    const tv = new DataView(tail.buffer);
+    tv.setUint32(tail.length - 8, Math.floor(data.length / 2 ** 29));
+    tv.setUint32(tail.length - 4, (data.length * 8) >>> 0);
+
+    const h = H0.slice();
+    const w = new Uint32Array(64);
+    const rot = (x, n) => (x >>> n) | (x << (32 - n));
+    const block = (view, at) => {
+      for (let i = 0; i < 16; i++) w[i] = view.getUint32(at + i * 4);
+      for (let i = 16; i < 64; i++) {
+        const a = w[i - 15];
+        const b = w[i - 2];
+        const s0 = rot(a, 7) ^ rot(a, 18) ^ (a >>> 3);
+        const s1 = rot(b, 17) ^ rot(b, 19) ^ (b >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      let [a, b, c, d, e, f, g, k] = h;
+      for (let i = 0; i < 64; i++) {
+        const t1 =
+          (k +
+            (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) +
+            ((e & f) ^ (~e & g)) +
+            K[i] +
+            w[i]) |
+          0;
+        const t2 =
+          ((rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) +
+            ((a & b) ^ (a & c) ^ (b & c))) |
+          0;
+        k = g;
+        g = f;
+        f = e;
+        e = (d + t1) | 0;
+        d = c;
+        c = b;
+        b = a;
+        a = (t1 + t2) | 0;
+      }
+      [a, b, c, d, e, f, g, k].forEach((x, i) => (h[i] = (h[i] + x) | 0));
+    };
+    const view = new DataView(data.buffer, data.byteOffset, data.length);
+    for (let at = 0; at + 64 <= data.length; at += 64) block(view, at);
+    for (let at = 0; at < tail.length; at += 64) block(tv, at);
+    const out = new DataView(new ArrayBuffer(32));
+    h.forEach((x, i) => out.setUint32(i * 4, x));
+    return out.buffer;
+  }
+
   async function sha256(buffer) {
-    const hash = await crypto.subtle.digest("SHA-256", buffer);
+    const hash = globalThis.crypto?.subtle
+      ? await crypto.subtle.digest("SHA-256", buffer)
+      : sha256Js(buffer);
     return [...new Uint8Array(hash)]
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
