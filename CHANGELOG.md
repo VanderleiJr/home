@@ -4,6 +4,27 @@ O que muda no site a cada versão. A numeração segue o [SemVer](https://semver
 patch (0.2.1) = correções; minor (0.3.0) = projeto novo ou funcionalidade grande; major = mudança que quebra algo
 (URLs, dados salvos no navegador). A série 0.x é o site em desenvolvimento, ainda não divulgado; a 1.0.0 será o lançamento.
 
+## 0.9.0 — 2026-12-09
+
+### Novo
+
+- **d&d.exe**: a ficha de jogo ganhou uma janela só dela. Ao chegar na Ficha, o livro e o criador são minimizados na
+  barra de tarefas; o botão "✎ Editar personagem" volta ao criador.
+- **d&d.exe**: 6 estilos medievais para a ficha, escolhidos no seletor "Estilo": Pergaminho iluminado, Tomo de couro,
+  Brasão e estandarte, Quadro da taverna, Grimório arcano (escuro) e Vitral da catedral. A escolha fica salva no
+  navegador.
+
+### Mudou
+
+- **d&d.exe**: a janela de informações (ⓘ) abre colada no botão clicado, sempre por cima das outras janelas, também no
+  celular e no tablet. Aberta pela ficha, ela usa o mesmo estilo da ficha.
+
+### Corrigido
+
+- **d&d.exe**: o livro não carregava quando a página era aberta pelo endereço de rede (sem HTTPS), como num tablet na
+  mesma rede.
+- No celular, um botão que abre outra janela não a deixa mais por baixo da janela onde ele está.
+
 ## 0.8.0 — 2026-12-08
 
 ### Novo
