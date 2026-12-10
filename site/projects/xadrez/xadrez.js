@@ -1,14 +1,16 @@
 /*
   xadrez.exe: aprender xadrez.
 
-  Nesta etapa: o tabuleiro livre para dois jogadores no mesmo aparelho.
-  As regras ficam todas no chess.js (que não sabe nada de tela); aqui
-  só desenhamos a posição e transformamos cliques, arrastos e teclas em
-  lances. A mesma peça de tabuleiro vai servir às lições depois.
+  As regras ficam todas no chess.js e as lições no lessons.js (os dois
+  não sabem nada de tela); aqui só desenhamos e transformamos cliques,
+  arrastos e teclas em lances. Um tabuleiro só serve a tudo: no menu
+  ele é a partida livre (dois jogadores no mesmo aparelho); numa lição,
+  mostra a pergunta da vez.
 */
 
 // Atalho para os textos: t("check") lê "xadrez.check" do site/i18n/<idioma>.json.
 const t = (key, vars) => i18n.t(`xadrez.${key}`, vars);
+const $ = (selector) => document.querySelector(selector);
 
 // ---------- Progresso e preferências (localStorage) ----------
 
@@ -21,6 +23,8 @@ const t = (key, vars) => i18n.t(`xadrez.${key}`, vars);
 */
 const STORE_KEY = "xadrez:progress";
 let store = {
+  journey: {}, // id do nível → estrelas (0 a 3)
+  best: {}, // assuntos do modo livre ("board+pieces") → { timed, streak }
   game: [], // lances da partida livre, em "de-para"
   settings: { flipped: false },
 };
@@ -46,32 +50,35 @@ function save() {
 }
 
 const { squareName, colorOf, typeOf } = Chess;
+const { LEVELS, uciOf } = Lessons;
 
-// "e2e4" / "e7e8q" ↔ lance legal da posição.
-const uciOf = (m) =>
-  squareName(m.from) +
-  squareName(m.to) +
-  (m.promotion ? m.promotion.toLowerCase() : "");
 const fromUci = (pos, text) => Chess.moves(pos).find((m) => uciOf(m) === text);
 
 // Nome falado de uma peça ("cavalo branco"): chaves pieces.wN etc.
 const pieceName = (p) => t(`pieces.${colorOf(p)}${typeOf(p)}`);
+// Só o tipo, sem a cor ("cavalo"): chaves names.N etc.
+const typeName = (p) => t(`names.${typeOf(p)}`);
+
+// Fora das perguntas (lição, resultado), as peças do exemplo ficam paradas.
+const inGame = () => screen === "game";
 
 // ---------- O tabuleiro (componente reutilizável) ----------
 
 /*
   createBoard monta as 64 casas dentro de `el` e devolve funções para
-  mostrar uma posição. Quem usa decide o que fazer com o lance:
-    onMove(move)        → chamado com um lance legal escolhido
-    canMove(pos, from)  → a peça desta casa pode ser pega agora?
+  mostrar uma posição. Quem usa decide o que fazer com a resposta:
+    onMove(move)  → um lance legal foi escolhido (clique, arrasto, teclado)
+    onPick(sq)    → no modo "pick", uma casa foi clicada
+  Cada set() diz o que vale naquela hora: canMove(pos, from) decide
+  se a peça de uma casa pode ser pega; stars, hint e coords são marcas.
 */
-function createBoard(el, promoEl, { onMove, canMove }) {
+function createBoard(el, promoEl, { onMove, onPick }) {
   const squares = [];
   let pos = null;
   let flipped = false;
   let selected = -1;
   let targets = [];
-  let marks = { last: null, check: -1 };
+  let view = {};
   let focusSq = 12; // e2: onde o foco do teclado começa
 
   for (let i = 0; i < 64; i++) {
@@ -107,15 +114,21 @@ function createBoard(el, promoEl, { onMove, canMove }) {
     draw();
   }
 
+  const isMark = (move, sq) => !!move && (move.from === sq || move.to === sq);
+
   function draw() {
     if (!pos) return;
     const targetSet = new Set(targets.map((m) => m.to));
+    const stars = new Set(view.stars);
+    el.classList.toggle("no-coords", view.coords === false);
     squares.forEach((button, sq) => {
       const p = pos.board[sq];
       const col = Number(button.dataset.col);
       const row = Number(button.dataset.row);
       // Coordenadas só na borda: números à esquerda, letras embaixo.
       let html = p ? Pieces.svg(p) : "";
+      if (stars.has(sq))
+        html += `<span class="star" aria-hidden="true">★</span>`;
       if (col === 0)
         html += `<span class="coord coord-rank">${Chess.rankOf(sq) + 1}</span>`;
       if (row === 7)
@@ -124,14 +137,14 @@ function createBoard(el, promoEl, { onMove, canMove }) {
       button.classList.toggle("has-piece", !!p);
       button.classList.toggle("is-selected", sq === selected);
       button.classList.toggle("is-target", targetSet.has(sq));
-      button.classList.toggle(
-        "is-last",
-        !!marks.last && (marks.last.from === sq || marks.last.to === sq),
-      );
-      button.classList.toggle("is-check", sq === marks.check);
+      button.classList.toggle("is-last", isMark(view.last, sq));
+      button.classList.toggle("is-hint", isMark(view.hint, sq));
+      button.classList.toggle("is-check", sq === view.check);
       button.setAttribute(
         "aria-label",
-        squareName(sq) + (p ? `, ${pieceName(p)}` : ""),
+        squareName(sq) +
+          (p ? `, ${pieceName(p)}` : "") +
+          (stars.has(sq) ? `, ${t("starLabel")}` : ""),
       );
       // "Tabindex móvel": só uma casa entra no Tab; as setas andam entre elas.
       button.tabIndex = sq === focusSq ? 0 : -1;
@@ -145,7 +158,10 @@ function createBoard(el, promoEl, { onMove, canMove }) {
   }
 
   const pickable = (sq) =>
-    pos.board[sq] && colorOf(pos.board[sq]) === pos.turn && canMove(pos, sq);
+    !view.pick &&
+    !!pos.board[sq] &&
+    colorOf(pos.board[sq]) === pos.turn &&
+    view.canMove(pos, sq);
 
   /*
     Tenta ir da casa escolhida para `to`. Promoção: há quatro lances
@@ -183,6 +199,7 @@ function createBoard(el, promoEl, { onMove, canMove }) {
 
   promoEl.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
+    event.stopPropagation();
     promoEl.hidden = true;
     select(-1);
     squares[focusSq].focus();
@@ -190,6 +207,7 @@ function createBoard(el, promoEl, { onMove, canMove }) {
 
   // Clique (ou Enter/Espaço, que viram clique num <button>).
   function activate(sq) {
+    if (view.pick) return onPick(sq);
     if (selected >= 0 && tryMove(sq)) return;
     select(sq !== selected && pickable(sq) ? sq : -1);
   }
@@ -281,16 +299,19 @@ function createBoard(el, promoEl, { onMove, canMove }) {
 
   // Setas: andam entre as casas na direção em que o tabuleiro aparece.
   el.addEventListener("keydown", (event) => {
-    const moves = {
+    const arrows = {
       ArrowUp: [0, 1],
       ArrowDown: [0, -1],
       ArrowLeft: [-1, 0],
       ArrowRight: [1, 0],
     };
-    if (event.key === "Escape") return select(-1);
-    if (!moves[event.key]) return;
+    if (event.key === "Escape" && selected >= 0) {
+      event.stopPropagation(); // o Esc só solta a peça, não sai da lição
+      return select(-1);
+    }
+    if (!arrows[event.key]) return;
     event.preventDefault();
-    let [df, dr] = moves[event.key];
+    let [df, dr] = arrows[event.key];
     if (flipped) [df, dr] = [-df, -dr];
     const f = Chess.fileOf(focusSq) + df;
     const r = Chess.rankOf(focusSq) + dr;
@@ -301,18 +322,34 @@ function createBoard(el, promoEl, { onMove, canMove }) {
   });
 
   return {
-    // Mostra uma posição; `last` = último lance (destacado).
-    set(newPos, { last = null } = {}) {
+    /*
+      Mostra uma posição. Opções: last (último lance, destacado), hint
+      (lance-resposta, em verde), stars (casas com ★), coords (false
+      esconde as coordenadas), pick (cliques escolhem casas, não peças)
+      e canMove (quem pode ser pego).
+    */
+    set(newPos, options = {}) {
       pos = newPos;
-      const inCheck = Chess.inCheck(pos);
-      marks = {
-        last,
-        check: inCheck ? pos.board.indexOf(pos.turn === "w" ? "K" : "k") : -1,
+      // Sem canMove, nenhuma peça pode ser pega (exemplos, respostas).
+      view = {
+        canMove: () => false,
+        ...options,
+        check: Chess.inCheck(pos)
+          ? pos.board.indexOf(pos.turn === "w" ? "K" : "k")
+          : -1,
       };
       promoEl.hidden = true;
       selected = -1;
       targets = [];
       draw();
+    },
+    // Pisca uma casa: "is-hit" (acerto) ou "is-miss" (erro).
+    flash(sq, cls) {
+      const button = squares[sq];
+      button.classList.remove("is-hit", "is-miss");
+      void button.offsetWidth; // reinicia a animação se a classe já estava lá
+      button.classList.add(cls);
+      setTimeout(() => button.classList.remove(cls), 700);
     },
     flip(value = !flipped) {
       flipped = value;
@@ -321,19 +358,22 @@ function createBoard(el, promoEl, { onMove, canMove }) {
     get flipped() {
       return flipped;
     },
-    layout,
   };
 }
 
+const board = createBoard($(".board"), $(".promo"), {
+  // Na lição e no resultado, o tabuleiro é da pergunta; no menu, da partida.
+  onMove: (move) => {
+    if (screen === "game") onLessonMove(move);
+    else if (screen === "menu") onFreeMove(move);
+  },
+  onPick: (sq) => screen === "game" && onLessonPick(sq),
+});
+
 // ---------- A partida livre ----------
 
-const boardEl = document.querySelector(".board");
-const statusEl = document.querySelector(".board-status");
-const moveListEl = document.querySelector(".move-list");
-const capturedEl = {
-  w: document.querySelector(".captured-w"),
-  b: document.querySelector(".captured-b"),
-};
+const statusEl = $(".board-status");
+const moveListEl = $(".move-list");
 
 /*
   O estado da partida é só a lista de lances; as posições saem de
@@ -342,33 +382,32 @@ const capturedEl = {
 let history = []; // [{ pos (antes do lance), move, san }]
 let current = Chess.parseFEN(Chess.START);
 
-const board = createBoard(boardEl, document.querySelector(".promo"), {
-  onMove: (move) => {
-    history.push({
-      pos: current,
-      move,
-      san: Chess.san(current, move, t("letters")),
-    });
-    current = Chess.play(current, move);
-    store.game = history.map((h) => uciOf(h.move));
-    save();
-    render();
-  },
-  canMove: (pos) =>
-    !["checkmate", "stalemate", "fifty", "insufficient", "repetition"].includes(
-      gameStatus(pos),
-    ),
-});
-
 const gameStatus = (pos) =>
   Chess.status(
     pos,
     history.map((h) => Chess.keyOf(h.pos)),
   );
 
-function render() {
+const OVER = ["checkmate", "stalemate", "fifty", "insufficient", "repetition"];
+
+function onFreeMove(move) {
+  history.push({
+    pos: current,
+    move,
+    san: Chess.san(current, move, t("letters")),
+  });
+  current = Chess.play(current, move);
+  store.game = history.map((h) => uciOf(h.move));
+  save();
+  renderFree();
+}
+
+function renderFree() {
   const last = history.at(-1);
-  board.set(current, { last: last?.move });
+  board.set(current, {
+    last: last?.move,
+    canMove: (pos) => !OVER.includes(gameStatus(pos)),
+  });
 
   // Status: de quem é a vez, xeque, ou como a partida terminou.
   const side = t(current.turn === "w" ? "white" : "black");
@@ -387,15 +426,31 @@ function render() {
     if (h.pos.turn === "w" || i === 0) items.push([]);
     const pair = items.at(-1);
     // Partida começando nas pretas: a casa das brancas fica com "…".
-    if (h.pos.turn === "b" && !pair.length) pair.push("…");
-    pair.push(h.san);
+    if (h.pos.turn === "b" && !pair.length) pair.push(null);
+    pair.push(h);
   });
   moveListEl.replaceChildren(
     ...items.map((pair, i) => {
       const li = document.createElement("li");
-      pair.forEach((text, j) => {
+      pair.forEach((h, j) => {
         const span = document.createElement("span");
-        span.textContent = text;
+        span.className = "move";
+        /*
+          Cada lance: o desenho da peça que andou, a notação e o nome
+          da peça por extenso (o peão não tem letra na notação, então
+          "e4" sozinho não diz quem andou).
+        */
+        if (h) {
+          span.innerHTML = Pieces.svg(h.move.piece);
+          const san = document.createElement("b");
+          san.textContent = h.san;
+          const name = document.createElement("small");
+          // No roque andam rei e torre: o nome do lance diz mais que o da peça.
+          name.textContent = "kq".includes(h.move.flag || "-")
+            ? t("kinds.castle")
+            : typeName(h.move.piece);
+          span.append(san, name);
+        } else span.textContent = "…";
         span.classList.toggle(
           "is-current",
           i === items.length - 1 && j === pair.length - 1,
@@ -407,37 +462,634 @@ function render() {
   );
   moveListEl.scrollTop = moveListEl.scrollHeight;
 
-  // Capturadas: as peças que faltam, comparando com a contagem inicial.
+  // Capturadas: as peças tiradas do tabuleiro, de cada cor.
   const all = { w: [], b: [] };
   for (const h of history)
     if (h.move.captured) all[colorOf(h.move.captured)].push(h.move.captured);
   for (const color of ["w", "b"])
-    capturedEl[color].innerHTML = all[color].map((p) => Pieces.svg(p)).join("");
+    $(`.captured-${color}`).innerHTML = all[color]
+      .map((p) => Pieces.svg(p))
+      .join("");
 }
 
-function newGame() {
+/*
+  Jogar digitando: primeiro a leitura exata do parseSAN (chess.js), com
+  as letras do idioma. Se não bater, uma leitura tolerante: sem "x",
+  "+", "#" e "=" dos dois lados, "Ce4" e "xCe4" viram o mesmo que
+  "Cxe4". Só vale se sobrar UM lance com esse sentido — na dúvida, nada
+  é jogado. A lista mostra sempre a forma certa, e quem errou aprende.
+*/
+const loose = (text) => text.replace(/[x+#=!?\s]/g, "").replace(/0/g, "O");
+
+function readTyped(pos, text) {
+  const letters = t("letters");
+  const exact = Chess.parseSAN(pos, text, letters);
+  if (exact) return exact;
+  // Primeira letra maiúscula também vale ("cf3" → "Cf3"), para quem digita sem Shift.
+  const wanted = [loose(text), loose(text[0].toUpperCase() + text.slice(1))];
+  const found = Chess.moves(pos).filter((m) =>
+    wanted.includes(loose(Chess.san(pos, m, letters))),
+  );
+  // Peão e peça com a mesma leitura ("bc3": peão b ou bispo?): prefere a forma exata digitada.
+  const exactCase = found.filter(
+    (m) => loose(Chess.san(pos, m, letters)) === wanted[0],
+  );
+  if (exactCase.length === 1) return exactCase[0];
+  return found.length === 1 ? found[0] : null;
+}
+
+$(".san-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = $(".san-input");
+  const text = input.value.trim();
+  if (!text) return;
+  const move = !OVER.includes(gameStatus(current)) && readTyped(current, text);
+  const message = $(".san-message");
+  if (!move) {
+    message.textContent = t("sanInvalid", { text });
+    input.select();
+    return;
+  }
+  message.textContent = "";
+  input.value = "";
+  onFreeMove(move);
+});
+
+$("[data-action=new]").addEventListener("click", () => {
   history = [];
   current = Chess.parseFEN(Chess.START);
   store.game = [];
   save();
-  render();
-}
+  renderFree();
+});
 
-function undo() {
+$("[data-action=undo]").addEventListener("click", () => {
   const last = history.pop();
   if (!last) return;
   current = last.pos;
   store.game = history.map((h) => uciOf(h.move));
   save();
-  render();
-}
+  renderFree();
+});
 
-document.querySelector("[data-action=new]").addEventListener("click", newGame);
-document.querySelector("[data-action=undo]").addEventListener("click", undo);
-document.querySelector("[data-action=flip]").addEventListener("click", () => {
+$("[data-action=flip]").addEventListener("click", () => {
   board.flip();
   store.settings.flipped = board.flipped;
   save();
+});
+
+// ---------- Telas do jogo ----------
+
+const screens = {
+  menu: $(".screen-menu"),
+  intro: $(".screen-intro"),
+  game: $(".screen-game"),
+  end: $(".screen-end"),
+};
+let screen = "menu";
+
+/*
+  Troca de tela. No menu o tabuleiro volta a ser a partida livre (com
+  os botões e a lista de lances); nas lições, ele é da pergunta.
+*/
+function show(name) {
+  screen = name;
+  for (const [key, el] of Object.entries(screens)) el.hidden = key !== name;
+  const lesson = name !== "menu";
+  document.documentElement.classList.toggle("is-lesson", lesson);
+  document.documentElement.classList.toggle("is-playing", name === "game");
+  $(".win-moves").hidden = lesson;
+  demoId++; // qualquer troca de tela interrompe a demonstração
+  if (!lesson) {
+    board.flip(store.settings.flipped);
+    renderFree();
+  }
+}
+
+const starsOf = (index) => store.journey[LEVELS[index].id] ?? 0;
+// Um nível abre quando o anterior tem pelo menos 1 estrela.
+const isUnlocked = (index) => index === 0 || starsOf(index - 1) > 0;
+const starText = (stars) => "★".repeat(stars) + "☆".repeat(3 - stars);
+const levelName = (level) =>
+  level.review ? t("review") : t(`levels.${level.id}`);
+const levelTitle = (index) =>
+  `${t("level")} ${index + 1} · ${levelName(LEVELS[index])}`;
+
+// O primeiro nível ainda sem estrela (ou o último, se todos têm).
+function currentLevel() {
+  const index = LEVELS.findIndex((_, i) => !starsOf(i));
+  return index === -1 ? LEVELS.length - 1 : index;
+}
+
+let session = null;
+
+// Abre a lição do nível: dica e um exemplo no tabuleiro, antes das perguntas.
+function openLevel(index) {
+  const level = LEVELS[index];
+  session = { index, level };
+  $(".intro-title").textContent = levelTitle(index);
+  $(".tip").innerHTML = t(`tips.${level.id}`);
+  show("intro");
+  session.example = Lessons.makeQuestion(level);
+  showQuestion(session.example);
+  $(".win-game").scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+/*
+  Demonstração: a solução do exemplo é jogada sozinha, um lance a cada
+  0,8 s. setTimeout em sequência; "demoId" cancela uma demonstração
+  antiga (botão apertado de novo, ou troca de tela).
+*/
+let demoId = 0;
+function demo() {
+  const id = ++demoId;
+  const q = session.example;
+  showQuestion(q);
+  if (q.kind === "square") {
+    const flashIt = (n) => {
+      if (id !== demoId || !n) return;
+      board.flash(q.target, "is-hit");
+      setTimeout(() => flashIt(n - 1), 800);
+    };
+    return flashIt(3);
+  }
+  let state = q.kind === "reach" ? Lessons.reachStart(q) : null;
+  let pos = Chess.parseFEN(q.fen);
+  q.solution.forEach((uci, i) =>
+    setTimeout(
+      () => {
+        if (id !== demoId) return;
+        if (state) {
+          const move = Lessons.reachMoves(state.pos, state.from).find(
+            (m) => uciOf(m) === uci,
+          );
+          state = Lessons.reachStep(state, move);
+          board.set(state.pos, {
+            last: move,
+            stars: state.stars,
+          });
+        } else {
+          const move = fromUci(pos, uci);
+          pos = Chess.play(pos, move);
+          board.set(pos, { last: move });
+        }
+      },
+      800 * (i + 1),
+    ),
+  );
+}
+
+// ---------- As perguntas ----------
+
+const TIMED_MS = 60_000;
+const PENALTY_MS = 3_000;
+
+function begin(mode = "journey", groups = []) {
+  const { index, level } = session ?? {};
+  session = {
+    mode,
+    groups,
+    index,
+    level,
+    asked: 0,
+    hits: 0,
+    total: 0,
+    score: 0,
+    streak: 0,
+    maxStreak: 0,
+    missed: new Set(),
+    question: null,
+    locked: false,
+    misses: 0, // erros já cobrados (Contra o tempo: cada um custa 3 s)
+    endsAt: performance.now() + TIMED_MS,
+  };
+  $(".game-level").textContent =
+    mode === "journey"
+      ? levelTitle(index)
+      : `${t(mode)} · ${groups.map((g) => t(`groups.${g}`)).join(", ")}`;
+  $(".hud-mode-label").textContent = t(
+    { journey: "question", timed: "time", endless: "streak" }[mode],
+  );
+  $(".timebar").hidden = mode !== "timed";
+  show("game");
+  ask();
+  if (mode === "timed") requestAnimationFrame(tick);
+}
+
+/*
+  O relógio usa requestAnimationFrame (roda a cada quadro de tela) e
+  compara com performance.now(): a conta é pela hora real, então o
+  tempo não "atrasa" se o navegador pular quadros.
+*/
+function tick(now) {
+  if (screen !== "game" || session.mode !== "timed") return;
+  const left = Math.max(0, session.endsAt - now);
+  $(".progress").value = Math.ceil(left / 1000);
+  $(".timebar-fill").style.transform = `scaleX(${left / TIMED_MS})`;
+  if (left === 0) finish();
+  else requestAnimationFrame(tick);
+}
+
+// Um nível liberado ao acaso, entre os dos assuntos marcados.
+function freeLevel() {
+  const options = LEVELS.filter(
+    (level, i) => session.groups.includes(level.group) && isUnlocked(i),
+  );
+  return options[Math.floor(Math.random() * options.length)];
+}
+
+// Lances escritos sempre com as letras do idioma da página.
+const sanOf = (pos, uci) => Chess.san(pos, fromUci(pos, uci), t("letters"));
+
+/*
+  Mostra uma pergunta no tabuleiro e no quadro do pedido. Só a peça
+  certa pode ser pega: nas estrelas, a peça da pergunta; nos outros,
+  qualquer peça branca (o chess.js só deixa lances legais).
+*/
+function showQuestion(q) {
+  const pos = Chess.parseFEN(q.fen);
+  board.flip(!!q.flip);
+  let text = t(`prompt.${q.kind}`);
+  let note = t(`note.${q.kind}`);
+  let big = false;
+  if (q.kind === "square") {
+    board.set(pos, { pick: true, coords: q.coords });
+    text = squareName(q.target);
+    big = true;
+  } else if (q.kind === "reach") {
+    session.reach = Lessons.reachStart(q);
+    board.set(pos, {
+      stars: q.stars,
+      canMove: (_, from) => inGame() && from === session.reach.from,
+    });
+    note = t("note.reach", { n: q.limit });
+  } else {
+    board.set(pos, { last: q.last, canMove: inGame });
+    if (q.kind === "escape") text = t(`prompt.escape.${q.way}`);
+    if (q.kind === "castle") text = t(`prompt.castle.${q.side}`);
+    if (q.kind === "promote")
+      text = t("prompt.promote", { piece: typeName(q.promo) });
+    if (q.kind === "read") {
+      text = sanOf(pos, q.answers[0]);
+      big = true;
+    }
+  }
+  $(".prompt-text").textContent = text;
+  $(".prompt-text").classList.toggle("is-big", big);
+  $(".prompt-note").textContent = note;
+}
+
+function ask() {
+  const level = session.mode === "journey" ? session.level : freeLevel();
+  const q = Lessons.makeQuestion(level);
+  session.question = q;
+  session.locked = false;
+  $(".feedback").textContent = "";
+  $(".feedback").className = "feedback";
+  showQuestion(q);
+  updateHud();
+}
+
+// Combo: a cada 5 acertos seguidos, os pontos valem mais (até ×5).
+const combo = () => 1 + Math.min(4, Math.floor(session.streak / 5));
+
+function updateHud() {
+  $(".score").value = session.score;
+  $(".combo").value = `×${combo()}`;
+  if (session.mode === "journey") {
+    $(".progress").value = `${session.asked + 1}/${session.level.size}`;
+  } else if (session.mode === "endless") {
+    $(".progress").value = session.streak;
+  }
+}
+
+// O que entra em "Para revisar" quando uma pergunta é errada.
+function missLabel(q) {
+  if (q.kind === "square") return squareName(q.target);
+  if (q.kind === "read") return sanOf(Chess.parseFEN(q.fen), q.answers[0]);
+  if (q.kind === "reach") return typeName(q.piece);
+  return t(`kinds.${q.kind}`);
+}
+
+/*
+  Fim de uma pergunta: conta os pontos, mostra o resultado e passa à
+  próxima. No erro, a espera é maior, para dar tempo de ver a resposta
+  certa (destacada em verde no tabuleiro).
+*/
+function answer(ok) {
+  const q = session.question;
+  session.locked = true;
+  session.total++;
+  if (ok) {
+    session.hits++;
+    session.streak++;
+    session.maxStreak = Math.max(session.maxStreak, session.streak);
+    session.score += 10 * combo();
+  } else {
+    session.streak = 0;
+    session.missed.add(missLabel(q));
+  }
+  const feedback = $(".feedback");
+  feedback.textContent = ok ? t("hit") : t("miss");
+  feedback.className = `feedback ${ok ? "is-hit" : "is-miss"}`;
+  updateHud();
+  // Só avança se ainda for a mesma sessão (o jogador pode ter saído e voltado).
+  const mine = session;
+  setTimeout(() => session === mine && next(), ok ? 700 : 1800);
+}
+
+// Resposta de um lance (ou um passo das estrelas).
+function onLessonMove(move) {
+  const q = session.question;
+  if (session.locked) return;
+  if (q.kind === "reach") {
+    const state = Lessons.reachStep(session.reach, move);
+    session.reach = state;
+    board.set(state.pos, {
+      last: move,
+      stars: state.stars,
+      canMove: (_, from) => inGame() && from === state.from,
+    });
+    if (!state.stars.length) {
+      board.flash(move.to, "is-hit");
+      return answer(true);
+    }
+    $(".prompt-note").textContent = t("note.reachLeft", {
+      n: q.limit - state.moves,
+    });
+    if (state.moves >= q.limit) {
+      // Acabaram os lances: mostra o caminho mais curto do começo.
+      board.set(Chess.parseFEN(q.fen), { stars: q.stars });
+      demoPath(q);
+      answer(false);
+    }
+    return;
+  }
+  const ok = Lessons.judge(q, uciOf(move));
+  const pos = Chess.parseFEN(q.fen);
+  if (ok) {
+    board.set(Chess.play(pos, move), { last: move });
+    board.flash(move.to, "is-hit");
+  } else {
+    // Errou: volta a posição e mostra o lance certo em verde.
+    const right = fromUci(pos, q.answers[0]);
+    board.set(pos, { last: q.last, hint: right });
+    board.flash(move.to, "is-miss");
+  }
+  answer(ok);
+}
+
+// Mostra a solução das estrelas, um lance por vez, depois de um erro.
+function demoPath(q) {
+  let state = Lessons.reachStart(q);
+  q.solution.forEach((uci, i) =>
+    setTimeout(
+      () => {
+        if (screen !== "game" || session.question !== q) return;
+        const move = Lessons.reachMoves(state.pos, state.from).find(
+          (m) => uciOf(m) === uci,
+        );
+        state = Lessons.reachStep(state, move);
+        board.set(state.pos, { hint: move, stars: state.stars });
+      },
+      (1600 / (q.solution.length + 1)) * (i + 1),
+    ),
+  );
+}
+
+// Resposta das perguntas de casa: o clique numa casa.
+function onLessonPick(sq) {
+  const q = session.question;
+  if (session.locked || q.kind !== "square") return;
+  const ok = sq === q.target;
+  board.flash(sq, ok ? "is-hit" : "is-miss");
+  if (!ok) board.flash(q.target, "is-hit");
+  answer(ok);
+}
+
+function next() {
+  if (screen !== "game") return;
+  session.asked++;
+  const misses = session.total - session.hits;
+  if (session.mode === "timed" && misses > session.misses) {
+    session.endsAt -= PENALTY_MS * (misses - session.misses);
+  }
+  session.misses = misses;
+  if (session.mode === "endless" && misses) finish();
+  else if (session.mode === "journey" && session.asked >= session.level.size)
+    finish();
+  else ask();
+}
+
+function showResults() {
+  $("[data-result='score']").textContent = session.score;
+  $("[data-result='hits']").textContent = `${session.hits} / ${session.total}`;
+  $("[data-result='streak']").textContent = session.maxStreak;
+  $(".missed").textContent = session.missed.size
+    ? [...session.missed].join(" · ")
+    : t("noneMissed");
+  show("end");
+}
+
+function finish() {
+  if (session.mode !== "journey") return finishFree();
+  const { index, hits, total, level } = session;
+  const stars = Lessons.rate(hits, total);
+  const wasLocked = index + 1 < LEVELS.length && !isUnlocked(index + 1);
+  // Guarda só a melhor nota: jogar de novo nunca piora o progresso.
+  store.journey[level.id] = Math.max(starsOf(index), stars);
+  save();
+
+  let note = "";
+  if (stars && index + 1 === LEVELS.length) note = t("journeyDone");
+  else if (stars && wasLocked) note = t("unlocked");
+  $(".end-title").textContent = stars ? t("levelDone") : t("levelFail");
+  $(".end-stars").hidden = false;
+  $(".end-stars").textContent = starText(stars);
+  $(".end-stars").ariaLabel = `${stars} ${t("starsOf")}`;
+  $(".end-note").textContent = note;
+  $(".end-note").hidden = !note;
+  $("[data-action='next-level']").hidden = !(
+    stars && index + 1 < LEVELS.length
+  );
+  showResults();
+  renderJourney();
+}
+
+/*
+  Fim de um modo livre: sem estrelas — vale o recorde. Contra o tempo
+  guarda os pontos; Sem fim, a maior sequência.
+*/
+function finishFree() {
+  const { mode, groups } = session;
+  const key = recordKey(groups);
+  const best = store.best[key] ?? {};
+  const value = mode === "timed" ? session.score : session.maxStreak;
+  const field = mode === "timed" ? "timed" : "streak";
+  const record = value > 0 && value > (best[field] ?? 0);
+  if (record) {
+    store.best[key] = { ...best, [field]: value };
+    save();
+  }
+  $(".end-title").textContent = t(mode === "timed" ? "timeUp" : "streakOver");
+  $(".end-stars").hidden = true;
+  $(".end-note").textContent = t("newRecord");
+  $(".end-note").hidden = !record;
+  $("[data-action='next-level']").hidden = true;
+  showResults();
+  showRecords();
+}
+
+// ---------- Modos livres ----------
+
+/*
+  Os assuntos do modo livre são os grupos da jornada; cada um só entra
+  depois que o primeiro nível dele é liberado.
+*/
+const groupUnlocked = (group) =>
+  isUnlocked(LEVELS.findIndex((level) => level.group === group));
+
+// Cada combinação de assuntos tem seus próprios recordes.
+const recordKey = (groups) => [...groups].sort().join("+");
+
+function renderFreeGroups() {
+  const box = $(".free-groups");
+  const checked = new Set(
+    [...box.querySelectorAll("input:checked")].map((input) => input.value),
+  );
+  const first = !box.children.length;
+  box.replaceChildren(
+    ...Lessons.GROUPS.map((group) => {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.name = "groups";
+      input.value = group;
+      input.disabled = !groupUnlocked(group);
+      // Na primeira vez, já vem marcado o primeiro assunto.
+      input.checked =
+        !input.disabled &&
+        (first ? group === Lessons.GROUPS[0] : checked.has(group));
+      label.append(
+        input,
+        ` ${t(`groups.${group}`)}${input.disabled ? " 🔒" : ""}`,
+      );
+      return label;
+    }),
+  );
+  showRecords();
+}
+
+const freeGroups = () =>
+  [...$(".free-groups").querySelectorAll("input:checked")].map(
+    (input) => input.value,
+  );
+
+// Sem recorde ainda: um "—" apagado em vez de um 0.
+function showRecords() {
+  const best = store.best[recordKey(freeGroups())] ?? {};
+  for (const name of ["timed", "streak"]) {
+    const cell = $(`[data-best='${name}']`);
+    cell.textContent = best[name] ?? "—";
+    cell.classList.toggle("is-empty", best[name] === undefined);
+  }
+  const none = !freeGroups().length;
+  for (const button of $(".free").querySelectorAll(".mode")) {
+    button.disabled = none;
+  }
+}
+
+$(".free").addEventListener("change", showRecords);
+$(".free").addEventListener("submit", (event) => {
+  // preventDefault: o formulário não recarrega a página.
+  event.preventDefault();
+  const groups = freeGroups();
+  if (groups.length) begin(event.submitter.value, groups);
+});
+
+// ---------- Mapa da jornada ----------
+
+function span(className, text) {
+  const el = document.createElement("span");
+  el.className = className;
+  el.textContent = text;
+  return el;
+}
+
+function renderJourney() {
+  const sections = [];
+  let list;
+  LEVELS.forEach((level, i) => {
+    // Um título e uma lista numerada a cada grupo.
+    if (level.group !== LEVELS[i - 1]?.group) {
+      const section = document.createElement("section");
+      const title = document.createElement("h3");
+      title.textContent = t(`groups.${level.group}`);
+      list = document.createElement("ol");
+      list.className = "levels";
+      section.append(title, list);
+      sections.push(section);
+    }
+    const stars = starsOf(i);
+    const unlocked = isUnlocked(i);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn level";
+    button.disabled = !unlocked;
+    button.dataset.level = i;
+    button.classList.toggle("is-review", !!level.review);
+    button.classList.toggle("is-current", i === currentLevel());
+    button.ariaLabel = `${t("level")} ${i + 1}: ${levelName(level)}, ${
+      unlocked ? `${stars} ${t("starsOf")}` : t("locked")
+    }`;
+    button.append(
+      span("level-number", i + 1),
+      span("level-name", (level.review ? "📖 " : "") + levelName(level)),
+      span("level-stars", unlocked ? starText(stars) : "🔒"),
+    );
+    const item = document.createElement("li");
+    item.append(button);
+    list.append(item);
+  });
+  $(".level-map").replaceChildren(...sections);
+
+  const passed = LEVELS.filter((_, i) => starsOf(i) > 0).length;
+  const total = LEVELS.reduce((sum, _, i) => sum + starsOf(i), 0);
+  $(".journey-summary").textContent =
+    `${t("levelsPassed")}: ${passed} ${t("of")} ${LEVELS.length} · ` +
+    `${t("stars")}: ${total} ${t("of")} ${LEVELS.length * 3}`;
+  $(".journey-next").textContent = levelTitle(currentLevel());
+  // Um nível novo pode ter liberado um assunto do modo livre.
+  renderFreeGroups();
+}
+
+$(".level-map").addEventListener("click", (event) => {
+  const button = event.target.closest(".level");
+  if (button) openLevel(Number(button.dataset.level));
+});
+
+// Um listener só para todos os botões com data-action da janela do jogo.
+$(".win-game").addEventListener("click", (event) => {
+  const action = event.target.closest("[data-action]")?.dataset.action;
+  if (!action) return;
+  if (action === "journey") openLevel(currentLevel());
+  else if (action === "demo") demo();
+  else if (action === "start") begin();
+  else if (action === "quit" || action === "menu") show("menu");
+  else if (action === "again" && session.mode !== "journey")
+    begin(session.mode, session.groups);
+  else if (action === "again") openLevel(session.index);
+  else if (action === "next-level") openLevel(session.index + 1);
+});
+
+// Enter começa a lição; Esc volta (sem salvar, se for no meio do nível).
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && screen === "intro") {
+    event.preventDefault();
+    begin();
+  } else if (event.key === "Escape" && screen !== "menu") {
+    show("menu");
+  }
 });
 
 // Os nomes das peças e as letras da notação vêm do idioma: só depois do i18n.
@@ -446,13 +1098,8 @@ i18n.ready.then(() => {
   for (const text of store.game) {
     const move = fromUci(current, text);
     if (!move) break;
-    history.push({
-      pos: current,
-      move,
-      san: Chess.san(current, move, t("letters")),
-    });
-    current = Chess.play(current, move);
+    onFreeMove(move);
   }
-  board.flip(store.settings.flipped);
-  render();
+  renderJourney();
+  show("menu");
 });

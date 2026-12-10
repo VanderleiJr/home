@@ -7,10 +7,13 @@
   - perft: o número de sequências de lances legais em posições famosas
     (valores publicados no Chess Programming Wiki). Bater esses números
     prova roque, en passant, promoção, cravadas e xeques descobertos;
-  - FEN e SAN de ida e volta, e os finais de jogo (mate, afogado, empates).
+  - FEN e SAN de ida e volta, e os finais de jogo (mate, afogado, empates);
+  - lições: centenas de perguntas sorteadas por nível — a solução
+    precisa ser legal e aceita, e um lance errado, recusado.
 */
 const assert = require("node:assert/strict");
 const Chess = require("../../site/projects/xadrez/chess.js");
+const Lessons = require("../../site/projects/xadrez/lessons.js");
 
 let checks = 0;
 function check(name, fn) {
@@ -151,6 +154,74 @@ check("repetição", () => {
     pos = Chess.play(pos, Chess.parseSAN(pos, text));
   }
   assert.equal(Chess.status(pos, keys), "repetition");
+});
+
+// ---------- Lições ----------
+
+// Aleatório com semente: o teste dá sempre o mesmo resultado.
+let seed = 42;
+const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+
+check("ids dos níveis únicos", () => {
+  const ids = Lessons.LEVELS.map((level) => level.id);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+for (const level of Lessons.LEVELS)
+  check(`nível ${level.id}`, () => {
+    for (let i = 0; i < 120; i++) {
+      const q = Lessons.makeQuestion(level, random);
+      const where = `${q.kind} ${q.fen}`;
+      if (q.kind === "square") {
+        assert.ok(q.target >= 0 && q.target < 64, where);
+        continue;
+      }
+      const pos = Chess.parseFEN(q.fen);
+      if (q.kind === "reach") {
+        // A solução recolhe todas as estrelas dentro do limite de lances.
+        let state = Lessons.reachStart(q);
+        for (const uci of q.solution) {
+          const m = Lessons.reachMoves(state.pos, state.from).find(
+            (x) => Lessons.uciOf(x) === uci,
+          );
+          assert.ok(m, `${where}: lance ${uci} da solução não existe`);
+          state = Lessons.reachStep(state, m);
+        }
+        assert.equal(state.stars.length, 0, where);
+        assert.ok(state.moves <= q.limit, where);
+        assert.ok(!q.stars.includes(q.from), where);
+        continue;
+      }
+      const legal = Chess.moves(pos).map(Lessons.uciOf);
+      assert.equal(pos.turn, "w", where);
+      assert.ok(q.answers.length, where);
+      for (const uci of q.answers) {
+        assert.ok(legal.includes(uci), `${where}: ${uci} ilegal`);
+        assert.ok(Lessons.judge(q, uci), where);
+      }
+      // Sempre há um lance errado possível (senão a pergunta não pergunta nada).
+      const wrong = legal.find((uci) => !q.answers.includes(uci));
+      assert.ok(wrong, `${where}: todo lance é certo`);
+      assert.ok(!Lessons.judge(q, wrong), where);
+      // Conferências de cada tipo.
+      const after = (uci) =>
+        Chess.play(
+          pos,
+          Chess.moves(pos).find((m) => Lessons.uciOf(m) === uci),
+        );
+      if (q.kind === "check")
+        for (const uci of q.answers)
+          assert.ok(Chess.inCheck(after(uci)), where);
+      if (q.kind === "escape") assert.ok(Chess.inCheck(pos), where);
+      if (q.kind === "enpassant") assert.equal(pos.ep >= 0, true, where);
+    }
+  });
+
+check("estrelas", () => {
+  assert.equal(Lessons.rate(10, 10), 3);
+  assert.equal(Lessons.rate(9, 10), 2);
+  assert.equal(Lessons.rate(7, 10), 1);
+  assert.equal(Lessons.rate(6, 10), 0);
 });
 
 console.log(process.exitCode ? "falhou" : `✓ ${checks} verificações`);

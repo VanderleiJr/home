@@ -25,6 +25,7 @@
     <script src="../../assets/desktop.js" defer></script>
     <script src="chess.js" defer></script>
     <script src="pieces.js" defer></script>
+    <script src="lessons.js" defer></script>
     <script src="xadrez.js" defer></script>
   </head>
   <body>
@@ -36,9 +37,9 @@
 
     <!-- Textos em português com chaves data-i18n*: o i18n.js traduz (site/i18n/*.json). -->
     <main class="desktop desktop-flow">
-      <section class="window win-board" aria-labelledby="board-title">
+      <section class="window win-game" aria-labelledby="game-title">
         <div class="titlebar">
-          <h1 class="titlebar-text" id="board-title">♞ xadrez.exe</h1>
+          <h1 class="titlebar-text" id="game-title">♞ xadrez.exe</h1>
           <div class="titlebar-controls">
             <!-- O "fechar" é um link: sai do jogo e volta para a página inicial. -->
             <a
@@ -49,6 +50,196 @@
               data-i18n-attr="aria-label:xadrez.close, title:xadrez.back"
             ></a>
           </div>
+        </div>
+        <div class="window-body">
+          <!-- Tela 1: menu. Enquanto ele está aberto, o tabuleiro é livre. -->
+          <div class="screen screen-menu">
+            <p class="intro" data-i18n="xadrez.intro">
+              Aprenda xadrez: o tabuleiro, como cada peça anda, as regras, a
+              notação e, depois, mates e táticas.
+            </p>
+            <button
+              type="button"
+              class="btn mode mode-journey"
+              data-action="journey"
+            >
+              <span data-i18n="xadrez.journey">🗺 Jornada</span>
+              <small class="journey-next"></small>
+            </button>
+            <!--
+              Modos livres: perguntas sorteadas dos assuntos marcados (só
+              os já liberados na jornada). Um <form> com dois botões
+              submit: o "value" do botão clicado diz o modo.
+            -->
+            <form class="free">
+              <fieldset>
+                <legend data-i18n="xadrez.freeTitle">Modo livre</legend>
+                <div class="free-groups"></div>
+                <div class="modes">
+                  <button type="submit" class="btn mode" value="timed">
+                    <span data-i18n="xadrez.timed">⏱ Contra o tempo</span>
+                    <small data-i18n="xadrez.timedHint"
+                      >60 s · errar custa 3 s</small
+                    >
+                  </button>
+                  <button type="submit" class="btn mode" value="endless">
+                    <span data-i18n="xadrez.endless">∞ Sem fim</span>
+                    <small data-i18n="xadrez.endlessHint"
+                      >até o primeiro erro</small
+                    >
+                  </button>
+                </div>
+                <!-- Dado em linhas e colunas: uma <table> de verdade. -->
+                <section class="field records" aria-labelledby="records-title">
+                  <h3 id="records-title" data-i18n="xadrez.recordsTitle">
+                    🏆 Recordes destes assuntos
+                  </h3>
+                  <table>
+                    <tbody>
+                      <tr>
+                        <th scope="row" data-i18n="xadrez.recordTimed">
+                          ⏱ Contra o tempo · pontos
+                        </th>
+                        <td data-best="timed">—</td>
+                      </tr>
+                      <tr>
+                        <th scope="row" data-i18n="xadrez.recordStreak">
+                          ∞ Maior sequência
+                        </th>
+                        <td data-best="streak">—</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </section>
+              </fieldset>
+            </form>
+            <p class="free-hint" data-i18n="xadrez.freeHint">
+              Fora das lições, o tabuleiro é livre: jogue com alguém do seu
+              lado.
+            </p>
+          </div>
+
+          <!-- Tela 2: a lição do nível — uma dica e uma demonstração. -->
+          <section
+            class="screen screen-intro"
+            aria-labelledby="intro-title"
+            hidden
+          >
+            <h2 class="intro-title" id="intro-title" data-i18n="xadrez.lesson">
+              Lição
+            </h2>
+            <p class="field tip"></p>
+            <p class="game-actions">
+              <button type="button" class="btn" data-action="demo">
+                <span data-i18n="xadrez.demo">▶ Mostrar</span>
+              </button>
+              <button type="button" class="btn btn-primary" data-action="start">
+                <span data-i18n="xadrez.start">Começar</span> <kbd>Enter</kbd>
+              </button>
+              <button type="button" class="btn" data-action="menu">
+                <span data-i18n="xadrez.back2">Voltar</span> <kbd>Esc</kbd>
+              </button>
+            </p>
+          </section>
+
+          <!-- Tela 3: as perguntas. A resposta é dada no tabuleiro. -->
+          <section
+            class="screen screen-game"
+            aria-label="Jogo"
+            data-i18n-attr="aria-label:xadrez.game"
+            hidden
+          >
+            <p class="game-level"></p>
+            <div class="hud">
+              <p class="field">
+                <span data-i18n="xadrez.score">Pontos</span>
+                <output class="score">0</output>
+              </p>
+              <p class="field">Combo <output class="combo">×1</output></p>
+              <p class="field">
+                <span class="hud-mode-label" data-i18n="xadrez.question"
+                  >Pergunta</span
+                >
+                <output class="progress">1/8</output>
+              </p>
+            </div>
+            <!-- Contra o tempo: a barra encolhe até o fim do minuto. -->
+            <div class="timebar" aria-hidden="true" hidden>
+              <div class="timebar-fill"></div>
+            </div>
+            <!-- O pedido: o texto grande e a instrução embaixo. -->
+            <div class="field prompt">
+              <p class="prompt-text"></p>
+              <p class="prompt-note"></p>
+            </div>
+            <!-- role="status": leitores de tela anunciam o acerto ou o erro. -->
+            <p class="feedback" role="status"></p>
+            <p class="game-actions">
+              <button type="button" class="btn" data-action="quit">
+                <span data-i18n="xadrez.quit">Encerrar</span> <kbd>Esc</kbd>
+              </button>
+            </p>
+          </section>
+
+          <!-- Tela 4: resultado. -->
+          <section class="screen screen-end" aria-labelledby="end-title" hidden>
+            <h2 class="end-title" id="end-title" data-i18n="xadrez.levelDone">
+              Nível concluído!
+            </h2>
+            <p class="end-stars" role="img"></p>
+            <p class="end-note" hidden></p>
+            <dl class="field results">
+              <dt data-i18n="xadrez.score">Pontos</dt>
+              <dd data-result="score">0</dd>
+              <dt data-i18n="xadrez.hits">Acertos</dt>
+              <dd data-result="hits">0</dd>
+              <dt data-i18n="xadrez.bestStreak">Maior sequência</dt>
+              <dd data-result="streak">0</dd>
+            </dl>
+            <p>
+              <span data-i18n="xadrez.toReview">Para revisar:</span>
+              <span class="missed"></span>
+            </p>
+            <p class="end-actions">
+              <button
+                type="button"
+                class="btn"
+                data-action="next-level"
+                data-i18n="xadrez.nextLevel"
+                hidden
+              >
+                Próximo nível ▶
+              </button>
+              <button
+                type="button"
+                class="btn"
+                data-action="again"
+                data-i18n="xadrez.again"
+              >
+                ↻ Jogar de novo
+              </button>
+              <button
+                type="button"
+                class="btn"
+                data-action="menu"
+                data-i18n="xadrez.menu"
+              >
+                ☰ Menu
+              </button>
+            </p>
+          </section>
+        </div>
+      </section>
+
+      <section class="window win-board" aria-labelledby="board-title">
+        <div class="titlebar">
+          <h2
+            class="titlebar-text"
+            id="board-title"
+            data-i18n="xadrez.boardTitle"
+          >
+            ♟ tabuleiro
+          </h2>
         </div>
         <div class="window-body">
           <p class="board-toolbar">
@@ -102,11 +293,62 @@
         <div class="window-body">
           <!-- Os lances em pares (brancas e pretas), em notação algébrica. -->
           <ol class="field move-list"></ol>
+          <!--
+            Jogar pela notação: um <form> de verdade — Enter no campo
+            envia, sem precisar de código para a tecla. autocomplete e
+            spellcheck desligados: "Cf3" não é palavra para corrigir.
+          -->
+          <form class="san-form">
+            <label class="san-label" for="san-input" data-i18n="xadrez.sanLabel"
+              >Jogar digitando o lance:</label
+            >
+            <span class="san-row">
+              <input
+                class="san-input"
+                id="san-input"
+                type="text"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                placeholder="e4, Cf3, O-O"
+                aria-describedby="san-help"
+                data-i18n-attr="placeholder:xadrez.sanPlaceholder"
+              />
+              <button type="submit" class="btn" data-i18n="xadrez.sanPlay">
+                Jogar
+              </button>
+            </span>
+            <small class="san-help" id="san-help" data-i18n="xadrez.sanHelp"
+              >R rei · D dama · T torre · B bispo · C cavalo · peão sem letra ·
+              Cxe4 cavalo captura em e4 · O-O roque</small
+            >
+            <output class="san-message"></output>
+          </form>
           <p class="captured">
             <span data-i18n="xadrez.captured">Capturadas:</span>
             <span class="captured-w"></span>
             <span class="captured-b"></span>
           </p>
+        </div>
+      </section>
+      <section class="window win-journey" aria-labelledby="journey-title">
+        <div class="titlebar">
+          <h2
+            class="titlebar-text"
+            id="journey-title"
+            data-i18n="xadrez.journeyTitle"
+          >
+            🗺 jornada.txt
+          </h2>
+        </div>
+        <div class="window-body">
+          <p data-i18n-html="xadrez.journeyHelp">
+            Cada nível pede <b>70%</b> de acertos (★) para liberar o próximo. ★★
+            = 90% · ★★★ = sem erros. Este progresso fica salvo e não se perde.
+          </p>
+          <!-- Preenchido pelo JS a partir dos mesmos dados das lições. -->
+          <div class="field level-map"></div>
+          <p class="statusbar journey-summary"></p>
         </div>
       </section>
     </main>
@@ -117,6 +359,9 @@
       >
       <!-- Um botão por janela minimizável, criado pelo assets/desktop.js. -->
       <div class="tasks"></div>
+      <span class="taskbar-hint" data-i18n="xadrez.saved"
+        >Progresso salvo neste navegador</span
+      >
       <div class="tray">
         <select
           class="lang-select"
