@@ -319,19 +319,22 @@
 
 /*
   Fixa na tela, fora do fluxo das outras janelas: abrir e fechar não
-  mexe no layout. O translate do win98.css (arrastar) continua valendo
-  por cima desta posição.
+  mexe no layout. left/top vêm do wizard.js (colada no ⓘ clicado); o
+  translate do win98.css (arrastar) continua valendo por cima.
 */
 .win-info {
   position: fixed;
   top: 64px;
-  right: 24px;
-  width: min(420px, calc(100vw - 32px));
+  left: 8px;
+  width: min(420px, calc(100vw - 16px));
 }
 
-/* O texto rola dentro da janela; ela nunca passa da altura da tela. */
+/*
+  O texto rola dentro da janela. --info-max (do JS) é o espaço livre
+  entre o botão e a borda da tela, para a janela nunca sair dela.
+*/
 .info-body {
-  max-height: min(60vh, 520px);
+  max-height: min(var(--info-max, 60vh), 520px);
   padding: 6px 8px;
   overflow: auto;
   scrollbar-gutter: stable;
@@ -720,13 +723,5 @@
   .w-summary {
     position: static;
     order: -1;
-  }
-
-  /* No celular a janela de informações ocupa a largura, perto do topo. */
-  .win-info {
-    top: 16px;
-    right: 16px;
-    left: 16px;
-    width: auto;
   }
 }

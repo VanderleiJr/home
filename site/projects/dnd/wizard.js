@@ -613,9 +613,58 @@ const Wizard = (() => {
     body.scrollTop = 0;
     infoOpener = opener;
     desktop.open(win);
+    placeInfo();
     // Foco no ✕: quem usa teclado já está "dentro" da janela.
     win.querySelector("[data-info-close]").focus();
   }
+
+  /*
+    A janela aparece colada no ⓘ clicado: logo abaixo dele, ou acima
+    se embaixo não couber. getBoundingClientRect dá a posição do botão
+    na tela (já descontada a rolagem), a mesma referência do
+    position: fixed, então funciona igual no PC, tablet e celular.
+    Math.min/max prendem a janela dentro da tela, longe da taskbar.
+  */
+  const GAP = 6;
+  const body = (win) => win.querySelector("[data-info-body]");
+  const MARGIN = 8;
+  function placeInfo() {
+    const win = document.querySelector("[data-info]");
+    if (win.hidden || !infoOpener?.isConnected) return;
+    // Arrastar deixa um deslocamento: cada abertura começa do zero.
+    win.style.removeProperty("--drag-x");
+    win.style.removeProperty("--drag-y");
+    const taskbar = document.querySelector(".taskbar")?.offsetHeight ?? 0;
+    const bottom = innerHeight - taskbar - MARGIN;
+    const btn = infoOpener.getBoundingClientRect();
+    const below = bottom - (btn.bottom + GAP);
+    const above = btn.top - GAP - MARGIN;
+    const downward = below >= 220 || below >= above;
+    /*
+      Limita o texto ao espaço do lado escolhido. Duas medidas: a
+      primeira dá a altura da moldura (barra de título, bordas), que é
+      descontada na segunda.
+    */
+    const room = downward ? below : above;
+    win.style.setProperty("--info-max", `${room}px`);
+    const frame = win.offsetHeight - body(win).offsetHeight;
+    win.style.setProperty("--info-max", `${Math.max(120, room - frame)}px`);
+    const width = win.offsetWidth;
+    const height = win.offsetHeight;
+    win.style.left = `${Math.max(MARGIN, Math.min(btn.left, innerWidth - width - MARGIN))}px`;
+    win.style.top = `${
+      downward
+        ? Math.min(btn.bottom + GAP, bottom - height)
+        : Math.max(MARGIN, btn.top - GAP - height)
+    }px`;
+  }
+  addEventListener("resize", placeInfo);
+  // A página (ou a área das janelas) rolou: a janela acompanha o botão.
+  addEventListener(
+    "scroll",
+    (e) => e.target.closest?.("[data-info]") || placeInfo(),
+    true,
+  );
 
   // Ao fechar (✕ ou Esc), o foco volta ao ⓘ que abriu a janela.
   function closeInfo() {
