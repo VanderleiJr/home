@@ -623,7 +623,9 @@
       "board": "♟ The board",
       "pieces": "♞ The pieces",
       "rules": "⚖ The rules",
-      "notation": "✎ Notation"
+      "notation": "✎ Notation",
+      "mates": "♚ Checkmates",
+      "tactics": "⚔ Tactics"
     },
     "levels": {
       "board-1": "Square names",
@@ -645,7 +647,13 @@
       "enpassant-1": "En passant",
       "promote-1": "Promotion",
       "read-1": "Reading moves",
-      "read-2": "Reading moves: middlegame"
+      "read-2": "Reading moves: middlegame",
+      "mate-1": "Mate in 1",
+      "mate-2": "Mate in 2",
+      "fork-1": "Fork",
+      "pin-1": "Pin",
+      "skewer-1": "Skewer",
+      "discovered-1": "Discovered attack"
     },
     "tips": {
       "board-1": "Every square has a name: the <b>file</b> (letters a to h, left to right) and the <b>rank</b> (numbers 1 to 8, bottom to top). The bottom-left square is <b>a1</b>. Click the square asked for.",
@@ -669,9 +677,17 @@
       "promote-1": "When a pawn reaches the last rank it becomes (<b>promotes</b> to) a queen, rook, bishop or knight of your choice. Almost always the queen… but promote to the piece asked for.",
       "rules:review": "All the rules, mixed: captures, checks, castling, en passant and promotion.",
       "read-1": "In <b>algebraic notation</b>, each move is the piece letter (K king, Q queen, R rook, B bishop, N knight; pawns have no letter) and the destination square: <b>Nf3</b> = knight to f3. <b>x</b> = capture, <b>+</b> = check, <b>O-O</b> = kingside castling. Play the written move.",
-      "read-2": "Now in the middle of a game. If two identical pieces can reach the same square, the starting file (or rank) is added: <b>Rad1</b> is the rook from the a-file."
+      "read-2": "Now in the middle of a game. If two identical pieces can reach the same square, the starting file (or rank) is added: <b>Rad1</b> is the rook from the a-file.",
+      "mate-1": "<b>Checkmate</b>: the king is in check and there is no way out — no running, no blocking, no capturing. Game over! Look for the king's escape squares and a move that attacks the king and covers them all.",
+      "mate-2": "Mate in <b>two</b> of your moves. Sometimes the first is a <b>sacrifice</b> (giving up a piece to open the way) or a quiet move that takes away escape squares. The computer replies with the best defence.",
+      "fork-1": "<b>Fork</b>: one piece attacks two at once. Your opponent can only save one! The knight is the king of forks, but pawns and queens fork too. If one of the targets is the king (check), even better.",
+      "pin-1": "<b>Pin</b>: a piece cannot step aside because that would expose the king (or a more valuable piece). A pinned piece is an easy target: attack it again!",
+      "skewer-1": "<b>Skewer</b>: the opposite of a pin. You attack the more valuable piece (often the king, with check); it steps aside and you capture the one behind it.",
+      "discovered-1": "<b>Discovered attack</b>: one piece moves out of the way of another and “uncovers” an attack — if it is check, your opponent must deal with the king while the piece that moved attacks something else freely.",
+      "tactics:review": "Every tactic mixed, with mates in 1 and 2. First work out which theme it is!"
     },
     "prompt": {
+      "tactic": "Find the shot!",
       "reach": "Collect the ★",
       "capture": "Capture safely",
       "check": "Give check",
@@ -686,7 +702,13 @@
       },
       "enpassant": "Capture en passant",
       "promote": "Promote the pawn to a {piece}",
-      "read": ""
+      "read": "",
+      "mate1": "Mate in 1",
+      "mate2": "Mate in 2",
+      "fork": "Fork!",
+      "pin": "Pin!",
+      "skewer": "Skewer!",
+      "discovered": "Discovered attack!"
     },
     "note": {
       "square": "Click this square.",
@@ -698,7 +720,12 @@
       "castle": "Move the king two squares towards the rook.",
       "enpassant": "The black pawn has just moved two squares.",
       "promote": "Take the pawn to the last rank and choose the piece.",
-      "read": "Play this move on the board."
+      "read": "Play this move on the board.",
+      "mate1": "Checkmate the black king.",
+      "mate2": "Your first move; the computer replies and you deliver mate.",
+      "mateNow": "Now, checkmate!",
+      "tactic": "Win material: the computer replies to your move.",
+      "tacticNow": "Now collect: capture!"
     },
     "names": {
       "K": "king",
@@ -714,7 +741,13 @@
       "escape": "getting out of check",
       "castle": "castling",
       "enpassant": "en passant",
-      "promote": "promotion"
+      "promote": "promotion",
+      "mate1": "mate in 1",
+      "mate2": "mate in 2",
+      "fork": "fork",
+      "pin": "pin",
+      "skewer": "skewer",
+      "discovered": "discovered attack"
     },
     "journey": "🗺 Journey",
     "freeTitle": "Free mode",

@@ -19,6 +19,11 @@
     enpassant capture en passant
     promote   promova o peão a q.promo (Q R B N)
     read      jogue o lance escrito em notação (q.answers[0])
+    mate      dê mate em q.n lances (1 ou 2); no mate em 2, o computador
+              responde ao primeiro lance com a melhor defesa
+    tactic    ganhe material com o tema q.motif (fork garfo, pin cravada,
+              skewer espeto, discovered ataque descoberto): o lance certo,
+              a resposta do computador e a captura que ganha
   Nos de um lance só, q.answers lista os lances certos em "de-para"
   (e2e4, e7e8q): judge(q, uci) confere.
 
@@ -26,10 +31,9 @@
   mude um id, só acrescente níveis novos.
 */
 (() => {
-  const Chess =
-    typeof module === "object" && module.exports
-      ? require("./chess.js")
-      : window.Chess;
+  const node = typeof module === "object" && module.exports;
+  const Chess = node ? require("./chess.js") : window.Chess;
+  const Engine = node ? require("./engine.js") : window.Engine;
   const { squareName, fileOf, rankOf, typeOf, colorOf } = Chess;
 
   // ---------- Os níveis ----------
@@ -74,7 +78,30 @@
     // A notação: ler um lance escrito e jogá-lo.
     { id: "read-1", group: "notation", kind: "read", plies: [2, 12] },
     { id: "read-2", group: "notation", kind: "read", plies: [12, 40] },
-  ].map((level) => ({ size: level.kind === "reach" ? 6 : 8, ...level }));
+    // Mates: as posições compostas do banco abaixo.
+    { id: "mate-1", group: "mates", kind: "mate", n: 1 },
+    { id: "mate-2", group: "mates", kind: "mate", n: 2, size: 6 },
+    // Táticas: os golpes que ganham material.
+    { id: "fork-1", group: "tactics", kind: "tactic", motif: "fork" },
+    { id: "pin-1", group: "tactics", kind: "tactic", motif: "pin" },
+    { id: "skewer-1", group: "tactics", kind: "tactic", motif: "skewer" },
+    {
+      id: "discovered-1",
+      group: "tactics",
+      kind: "tactic",
+      motif: "discovered",
+    },
+    {
+      id: "tactics:review",
+      group: "tactics",
+      kind: "tactic",
+      motif: ["fork", "pin", "skewer", "discovered", "mate1", "mate2"],
+      review: true,
+    },
+  ].map((level) => ({
+    size: level.kind === "reach" ? 6 : level.kind === "tactic" ? 6 : 8,
+    ...level,
+  }));
 
   const GROUPS = [...new Set(LEVELS.map((level) => level.group))];
 
@@ -492,8 +519,186 @@
         return makePromote(rng);
       case "read":
         return makeRead(level, rng);
+      case "mate":
+      case "tactic":
+        return makePuzzle(level, rng);
     }
     throw new Error(`tipo desconhecido: ${kind}`);
+  }
+
+  // ---------- Mates e táticas: o banco de posições ----------
+
+  /*
+    Posições compostas à mão (FEN), sempre com as brancas jogando.
+    Nas táticas, o(s) lance(s) certo(s) vão em notação inglesa. O teste
+    (tools/xadrez/check.js) confere tudo com o motor: que o mate existe
+    (e não há mate mais curto), e que só os lances listados ganham
+    material — se um dia uma posição estiver errada, o teste avisa.
+  */
+  const PUZZLES = {
+    mate1: [
+      "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", // mate do corredor
+      "6k1/5ppp/8/8/8/2Q5/5PPP/6K1 w - - 0 1", // corredor, com a dama
+      "6rk/6pp/8/6N1/8/8/8/6K1 w - - 0 1", // mate sufocado
+      "kr6/pp6/8/3N4/8/8/8/1Q4K1 w - - 0 1", // sufocado no outro canto
+      "5r2/4Nppk/8/8/8/8/PP6/1K1R4 w - - 0 1", // mate de Anastácia
+      "r1b2rk1/pppp1ppp/8/8/8/3B3Q/PPPP1PPP/R1B1K2R w KQ - 0 1", // dama e bispo em h7
+      "6k1/5p1p/6pQ/8/8/2B5/8/6K1 w - - 0 1", // dama apoiada pelo bispo
+      "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 0 1", // mate do pastor
+      "6k1/R7/8/8/8/8/8/1R4K1 w - - 0 1", // escada de torres
+      "k7/8/1K6/8/8/8/8/7R w - - 0 1", // rei e torre
+      "5k2/8/5K2/8/8/8/8/7R w - - 0 1", // rei e torre, no meio da borda
+      "6k1/5ppp/4N3/8/8/8/8/3Q2K1 w - - 0 1", // dama e cavalo
+      "3rkr2/8/5Q2/8/8/8/8/4K3 w - - 0 1", // mate da dragona
+      "7k/R7/5N2/8/8/8/8/6K1 w - - 0 1", // mate árabe: torre e cavalo
+      "6k1/5p1p/5PpQ/8/8/8/8/6K1 w - - 0 1", // dama apoiada pelo peão
+      "5rk1/5p1p/5BpQ/8/8/8/8/6K1 w - - 0 1", // dama e bispo em g7
+      "k7/8/K7/8/8/8/8/7R w - - 0 1", // rei e torre, de frente
+      "k7/2P5/1K6/8/8/8/8/8 w - - 0 1", // promoção com mate
+      "6k1/5ppp/8/6N1/8/8/8/3Q2K1 w - - 0 1", // corredor: o cavalo cobre h7
+    ],
+    mate2: [
+      "r6k/6pp/7N/8/8/1Q6/8/6K1 w - - 0 1", // sufocado de Philidor
+      "7k/8/8/8/8/8/R7/1R4K1 w - - 0 1", // escada de torres
+      "5r1k/4Nppp/8/8/7Q/4R3/8/6K1 w - - 0 1", // Anastácia com sacrifício
+      "6k1/8/5K2/8/8/8/8/R7 w - - 0 1", // rei e torre: um lance de espera
+      "7k/8/5K2/8/8/8/8/1Q6 w - - 0 1", // rei e dama
+      "6k1/5p2/6p1/8/8/8/1B6/2Q3K1 w - - 0 1", // dama e bispo na diagonal
+      "2k5/8/3K4/8/8/8/8/7R w - - 0 1", // rei e torre: espera de novo
+      "7k/8/8/8/8/8/1R6/R5K1 w - - 0 1", // escada, com a torre de baixo
+      "3r2k1/5ppp/8/1Q6/8/8/5PPP/4R1K1 w - - 0 1", // corredor: desvia a torre
+      "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16", // Morphy, Partida da Ópera (1858)
+      "6rk/6pp/8/8/8/2B4Q/5PPP/6K1 w - - 0 1", // Qh6!!: se gxh6, Bf6#
+      "6rk/4N1pp/8/8/R7/4B3/5PPP/6K1 w - - 0 1", // Ng6+!: hxg6 abre a coluna h
+      "6k1/5ppp/7B/7Q/8/8/5PPP/6K1 w - - 0 1", // lance quieto: ameaça em g7
+      "6k1/6pp/8/8/4R3/6Q1/5PPP/6K1 w - - 0 1", // lance quieto: a torre na 7ª
+      "6rk/6pp/8/8/8/2Q3NR/5PPP/6K1 w - - 0 1", // lance quieto: duas ameaças
+    ],
+    fork: [
+      ["r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1", "Nc7+"],
+      ["4k3/8/8/1q3N2/8/8/8/4K3 w - - 0 1", "Nd6+"],
+      ["4k3/8/2r1n3/8/3P4/8/8/4K3 w - - 0 1", "d5"],
+      ["4k3/8/8/1r6/8/8/8/2Q1K3 w - - 0 1", "Qc6+"],
+      ["r3k3/8/8/8/8/8/8/2Q1K3 w - - 0 1", "Qc6+"],
+      ["3k4/8/8/4q3/1N6/8/8/7K w - - 0 1", "Nc6+"],
+    ],
+    pin: [
+      ["4k3/3q4/8/8/8/8/8/R2BK3 w - - 0 1", "Ba4"],
+      ["4k3/1p6/2n5/1B6/3P4/8/8/4K3 w - - 0 1", "d5"],
+      ["4k3/5p2/4n3/8/5P2/8/8/4RK2 w - - 0 1", "f5"],
+      ["4k3/8/8/8/4q3/8/5PPP/R4K2 w - - 0 1", "Re1"],
+      ["4k3/3r4/8/8/8/8/8/R2BK3 w - - 0 1", "Ba4"],
+    ],
+    skewer: [
+      ["q3k3/8/8/8/8/8/8/4K2R w - - 0 1", "Rh8+"],
+      ["7q/8/8/4k3/8/8/8/4B1K1 w - - 0 1", "Bc3+"],
+      ["4q3/8/8/8/4k3/8/8/R5K1 w - - 0 1", "Re1+"],
+      ["8/8/8/8/8/q3k3/8/4K2R w - - 0 1", "Rh3+"],
+      ["7q/8/8/8/3k4/8/8/2Q1K3 w - - 0 1", "Qa1+ Qb2+"],
+    ],
+    discovered: [
+      ["4k3/8/q7/8/4N3/8/8/4R1K1 w - - 0 1", "Nc5+"],
+      ["4k3/8/8/8/q7/8/4B3/4R1K1 w - - 0 1", "Bb5+ Bd1+"],
+      ["4k3/8/8/1q6/8/8/4N3/4R1K1 w - - 0 1", "Nc3+ Nd4+"],
+      ["4k3/8/2R5/8/B6q/8/8/3K4 w - - 0 1", "Rc4+"],
+      ["6k1/8/8/8/2q5/8/6B1/6RK w - - 0 1", "Bd5+ Bf1+"],
+    ],
+  };
+
+  /*
+    Espelho a↔h: a mesma ideia do outro lado do tabuleiro dobra o banco
+    sem perder a correção (as regras são simétricas assim, menos o
+    roque — por isso o espelho perde os direitos de roque).
+  */
+  const mirrorSquare = (name) =>
+    Chess.FILES[7 - Chess.FILES.indexOf(name[0])] + name[1];
+  function mirrorFEN(fen) {
+    const [rows, turn] = fen.split(" ");
+    const flipped = rows
+      .split("/")
+      .map((row) => [...row].reverse().join(""))
+      .join("/");
+    return `${flipped} ${turn} - - 0 1`;
+  }
+  const mirrorUci = (uci) =>
+    mirrorSquare(uci.slice(0, 2)) +
+    mirrorSquare(uci.slice(2, 4)) +
+    uci.slice(4);
+
+  // Todas as variações (original e espelhada) de um tema, com lances em "de-para".
+  function puzzlesOf(motif) {
+    const list = [];
+    for (const item of PUZZLES[motif]) {
+      const [fen, sans = ""] = Array.isArray(item) ? item : [item];
+      const pos = Chess.parseFEN(fen);
+      const answers = sans
+        .split(" ")
+        .filter(Boolean)
+        .map((text) => {
+          const m = Chess.parseSAN(pos, text);
+          if (!m) throw new Error(`${motif}: ${text} não é lance em ${fen}`);
+          return uciOf(m);
+        });
+      list.push({ fen, answers });
+      list.push({ fen: mirrorFEN(fen), answers: answers.map(mirrorUci) });
+    }
+    return list;
+  }
+
+  function makePuzzle(level, rng) {
+    const motif = Array.isArray(level.motif)
+      ? pick(rng, level.motif)
+      : (level.motif ?? `mate${level.n}`);
+    const { fen, answers } = pick(rng, puzzlesOf(motif));
+    if (motif.startsWith("mate"))
+      return { kind: "mate", n: Number(motif.slice(4)), fen, answers: [] };
+    return { kind: "tactic", motif, fen, answers };
+  }
+
+  /*
+    Os lances bons numa posição do exercício, no passo `step` (0 = o
+    primeiro lance do jogador, 1 = depois da resposta do computador):
+    - mate: no passo 0, os que forçam mate em n; no 1, os que dão mate;
+    - tática: no passo 0, os lances do banco; no 1, os que o motor acha
+      tão bons quanto o melhor (em geral, a captura que ganha).
+  */
+  const TOLERANCE = 60; // centésimos de peão
+
+  function goodMoves(q, pos, step) {
+    const all = Chess.moves(pos);
+    if (q.kind === "mate")
+      return step === 0 ? Engine.matesIn(pos, q.n) : Engine.matesIn(pos, 1);
+    if (step === 0) return all.filter((m) => q.answers.includes(uciOf(m)));
+    const scored = Engine.scoreMoves(pos, 2);
+    return scored
+      .filter((s) => s.score >= scored[0].score - TOLERANCE)
+      .map((s) => s.move);
+  }
+
+  // Quantos lances do jogador o exercício tem.
+  const stepsOf = (q) => (q.kind === "mate" ? q.n : 2);
+
+  // A resposta do computador depois de um lance certo do jogador.
+  function replyTo(q, after) {
+    if (q.kind === "mate") return Engine.bestDefense(after, q.n - 1);
+    return Engine.bestMove(after, { depth: 3 }).move;
+  }
+
+  // A linha completa (para a demonstração e o teste): jogador, computador, jogador.
+  function puzzleLine(q) {
+    let pos = Chess.parseFEN(q.fen);
+    const line = [];
+    for (let step = 0; step < stepsOf(q); step++) {
+      const move = goodMoves(q, pos, step)[0];
+      line.push(uciOf(move));
+      pos = Chess.play(pos, move);
+      if (step + 1 < stepsOf(q)) {
+        const reply = replyTo(q, pos);
+        line.push(uciOf(reply));
+        pos = Chess.play(pos, reply);
+      }
+    }
+    return line;
   }
 
   const judge = (q, uci) => q.answers.includes(uci);
@@ -523,6 +728,12 @@
     shortestPath,
     uciOf,
     rate,
+    PUZZLES,
+    puzzlesOf,
+    goodMoves,
+    stepsOf,
+    replyTo,
+    puzzleLine,
   };
 
   if (typeof module === "object" && module.exports) module.exports = Lessons;

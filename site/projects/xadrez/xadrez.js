@@ -613,6 +613,8 @@ function demo() {
     };
     return flashIt(3);
   }
+  // Mates e táticas: a linha inteira (com as respostas do computador).
+  q.solution ??= Lessons.puzzleLine(q);
   let state = q.kind === "reach" ? Lessons.reachStart(q) : null;
   let pos = Chess.parseFEN(q.fen);
   q.solution.forEach((uci, i) =>
@@ -658,6 +660,7 @@ function begin(mode = "journey", groups = []) {
     streak: 0,
     maxStreak: 0,
     missed: new Set(),
+    seen: new Set(), // posições já perguntadas nesta sessão
     question: null,
     locked: false,
     misses: 0, // erros já cobrados (Contra o tempo: cada um custa 3 s)
@@ -723,6 +726,16 @@ function showQuestion(q) {
       canMove: (_, from) => inGame() && from === session.reach.from,
     });
     note = t("note.reach", { n: q.limit });
+  } else if (q.kind === "mate" || q.kind === "tactic") {
+    // Exercício em passos: guardamos a posição da vez e o passo.
+    session.puzzle = { pos, step: 0 };
+    board.set(pos, { canMove: inGame });
+    // Na revisão o tema não aparece: descobrir qual é faz parte do exercício.
+    const hide = session.level?.review && session.mode === "journey";
+    text = hide
+      ? t("prompt.tactic")
+      : t(q.kind === "mate" ? `prompt.mate${q.n}` : `prompt.${q.motif}`);
+    note = t(q.kind === "mate" ? `note.mate${q.n}` : "note.tactic");
   } else {
     board.set(pos, { last: q.last, canMove: inGame });
     if (q.kind === "escape") text = t(`prompt.escape.${q.way}`);
@@ -741,7 +754,11 @@ function showQuestion(q) {
 
 function ask() {
   const level = session.mode === "journey" ? session.level : freeLevel();
-  const q = Lessons.makeQuestion(level);
+  // Sorteia de novo (até 10 vezes) se a posição já apareceu nesta sessão.
+  let q = Lessons.makeQuestion(level);
+  for (let i = 0; i < 10 && session.seen.has(q.fen + q.target); i++)
+    q = Lessons.makeQuestion(level);
+  session.seen.add(q.fen + q.target);
   session.question = q;
   session.locked = false;
   $(".feedback").textContent = "";
@@ -768,6 +785,8 @@ function missLabel(q) {
   if (q.kind === "square") return squareName(q.target);
   if (q.kind === "read") return sanOf(Chess.parseFEN(q.fen), q.answers[0]);
   if (q.kind === "reach") return typeName(q.piece);
+  if (q.kind === "mate") return t(`kinds.mate${q.n}`);
+  if (q.kind === "tactic") return t(`kinds.${q.motif}`);
   return t(`kinds.${q.kind}`);
 }
 
@@ -798,10 +817,43 @@ function answer(ok) {
   setTimeout(() => session === mine && next(), ok ? 700 : 1800);
 }
 
+/*
+  Mates e táticas: cada lance do jogador é conferido pelo lessons.js
+  (que pergunta ao motor). Certo e ainda não acabou: o computador
+  responde depois de uma pausa, para dar tempo de ver o lance.
+*/
+function onPuzzleMove(q, move) {
+  const { pos, step } = session.puzzle;
+  const good = Lessons.goodMoves(q, pos, step);
+  const ok = good.some((m) => uciOf(m) === uciOf(move));
+  if (!ok) {
+    board.set(pos, { hint: good[0] });
+    board.flash(move.to, "is-miss");
+    return answer(false);
+  }
+  const after = Chess.play(pos, move);
+  board.set(after, { last: move });
+  board.flash(move.to, "is-hit");
+  if (step + 1 >= Lessons.stepsOf(q)) return answer(true);
+  session.locked = true;
+  setTimeout(() => {
+    if (screen !== "game" || session.question !== q) return;
+    const reply = Lessons.replyTo(q, after);
+    const next = Chess.play(after, reply);
+    session.puzzle = { pos: next, step: step + 1 };
+    session.locked = false;
+    board.set(next, { last: reply, canMove: inGame });
+    $(".prompt-note").textContent = t(
+      q.kind === "mate" ? "note.mateNow" : "note.tacticNow",
+    );
+  }, 700);
+}
+
 // Resposta de um lance (ou um passo das estrelas).
 function onLessonMove(move) {
   const q = session.question;
   if (session.locked) return;
+  if (q.kind === "mate" || q.kind === "tactic") return onPuzzleMove(q, move);
   if (q.kind === "reach") {
     const state = Lessons.reachStep(session.reach, move);
     session.reach = state;

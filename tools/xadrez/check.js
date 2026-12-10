@@ -8,12 +8,17 @@
     (valores publicados no Chess Programming Wiki). Bater esses números
     prova roque, en passant, promoção, cravadas e xeques descobertos;
   - FEN e SAN de ida e volta, e os finais de jogo (mate, afogado, empates);
+  - motor: acha mates e não entrega peça de graça;
+  - banco de mates e táticas: cada posição (e o espelho dela) conferida
+    pelo motor — o mate existe e não há um mais curto; só os lances
+    listados ganham material, e a linha inteira ganha mesmo;
   - lições: centenas de perguntas sorteadas por nível — a solução
     precisa ser legal e aceita, e um lance errado, recusado.
 */
 const assert = require("node:assert/strict");
 const Chess = require("../../site/projects/xadrez/chess.js");
 const Lessons = require("../../site/projects/xadrez/lessons.js");
+const Engine = require("../../site/projects/xadrez/engine.js");
 
 let checks = 0;
 function check(name, fn) {
@@ -169,7 +174,11 @@ check("ids dos níveis únicos", () => {
 
 for (const level of Lessons.LEVELS)
   check(`nível ${level.id}`, () => {
-    for (let i = 0; i < 120; i++) {
+    for (
+      let i = 0;
+      i < (level.kind === "mate" || level.kind === "tactic" ? 20 : 120);
+      i++
+    ) {
       const q = Lessons.makeQuestion(level, random);
       const where = `${q.kind} ${q.fen}`;
       if (q.kind === "square") {
@@ -190,6 +199,14 @@ for (const level of Lessons.LEVELS)
         assert.equal(state.stars.length, 0, where);
         assert.ok(state.moves <= q.limit, where);
         assert.ok(!q.stars.includes(q.from), where);
+        continue;
+      }
+      if (q.kind === "mate" || q.kind === "tactic") {
+        // A solução completa: cada lance do jogador está entre os bons.
+        assert.ok(
+          Lessons.puzzleLine(q).length === 2 * Lessons.stepsOf(q) - 1,
+          where,
+        );
         continue;
       }
       const legal = Chess.moves(pos).map(Lessons.uciOf);
@@ -214,6 +231,83 @@ for (const level of Lessons.LEVELS)
           assert.ok(Chess.inCheck(after(uci)), where);
       if (q.kind === "escape") assert.ok(Chess.inCheck(pos), where);
       if (q.kind === "enpassant") assert.equal(pos.ep >= 0, true, where);
+    }
+  });
+
+// ---------- Motor e banco de posições ----------
+
+check("motor acha mate em 1 e em 2", () => {
+  const pos = Chess.parseFEN("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1");
+  assert.equal(Chess.san(pos, Engine.bestMove(pos, { depth: 2 }).move), "Ra8#");
+  const two = Chess.parseFEN("7k/8/8/8/8/8/R7/1R4K1 w - - 0 1");
+  assert.deepEqual(Engine.matesIn(two, 1), []);
+  assert.ok(Engine.matesIn(two, 2).length);
+});
+
+check("motor não entrega a dama", () => {
+  // A dama preta ataca uma torre defendida: capturar seria perder a dama.
+  const pos = Chess.parseFEN("4k3/8/8/8/1q6/8/1RP5/4K3 b - - 0 1");
+  const { move } = Engine.bestMove(pos, { depth: 2 });
+  assert.notEqual(Chess.squareName(move.to), "b2");
+});
+
+// Material de um lado, em centésimos (só as peças, sem bônus de casa).
+const material = (pos, color) =>
+  pos.board.reduce(
+    (sum, p) =>
+      p && Chess.colorOf(p) === color
+        ? sum + Engine.VALUE[Chess.typeOf(p)]
+        : sum,
+    0,
+  );
+
+for (const motif of Object.keys(Lessons.PUZZLES))
+  check(`banco: ${motif}`, () => {
+    for (const { fen, answers } of Lessons.puzzlesOf(motif)) {
+      const pos = Chess.parseFEN(fen);
+      assert.equal(pos.turn, "w", fen);
+      assert.ok(!Chess.inCheck(pos, "b"), `${fen}: pretas em xeque`);
+      if (motif.startsWith("mate")) {
+        const n = Number(motif.slice(4));
+        assert.ok(Engine.matesIn(pos, n).length, `${fen}: sem mate em ${n}`);
+        if (n > 1)
+          assert.deepEqual(
+            Engine.matesIn(pos, n - 1),
+            [],
+            `${fen}: mate mais curto`,
+          );
+        continue;
+      }
+      // Só os lances listados ganham: todos perto do melhor, os outros bem abaixo.
+      const scored = Engine.scoreMoves(pos, 3);
+      const good = scored.filter((s) =>
+        answers.includes(Lessons.uciOf(s.move)),
+      );
+      const others = scored.filter(
+        (s) => !answers.includes(Lessons.uciOf(s.move)),
+      );
+      assert.equal(good.length, answers.length, fen);
+      assert.ok(
+        good.every((s) => s.score >= scored[0].score - 60),
+        `${fen}: resposta fraca`,
+      );
+      assert.ok(
+        others[0].score <= good[0].score - 120,
+        `${fen}: ${Chess.san(pos, others[0].move)} também ganha`,
+      );
+      // A linha inteira (jogador, motor, jogador) ganha pelo menos 2 peões de material.
+      const q = { kind: "tactic", motif, fen, answers };
+      let end = pos;
+      for (const uci of Lessons.puzzleLine(q))
+        end = Chess.play(
+          end,
+          Chess.moves(end).find((m) => Lessons.uciOf(m) === uci),
+        );
+      const gain =
+        material(end, "w") -
+        material(end, "b") -
+        (material(pos, "w") - material(pos, "b"));
+      assert.ok(gain >= 200, `${fen}: ganha só ${gain}`);
     }
   });
 

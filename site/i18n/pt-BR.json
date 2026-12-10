@@ -955,7 +955,9 @@
       "board": "♟ O tabuleiro",
       "pieces": "♞ As peças",
       "rules": "⚖ As regras",
-      "notation": "✎ A notação"
+      "notation": "✎ A notação",
+      "mates": "♚ Mates",
+      "tactics": "⚔ Táticas"
     },
     "levels": {
       "board-1": "Nomes das casas",
@@ -977,7 +979,13 @@
       "enpassant-1": "En passant",
       "promote-1": "Promoção",
       "read-1": "Ler lances",
-      "read-2": "Ler lances: meio-jogo"
+      "read-2": "Ler lances: meio-jogo",
+      "mate-1": "Mate em 1",
+      "mate-2": "Mate em 2",
+      "fork-1": "Garfo",
+      "pin-1": "Cravada",
+      "skewer-1": "Espeto",
+      "discovered-1": "Ataque descoberto"
     },
     "tips": {
       "board-1": "Cada casa tem um nome: a <b>coluna</b> (letras de a a h, da esquerda para a direita) e a <b>fileira</b> (números de 1 a 8, de baixo para cima). A casa da esquerda, embaixo, é <b>a1</b>. Clique na casa pedida.",
@@ -1001,9 +1009,17 @@
       "promote-1": "Quando o peão chega à última fileira, ele vira (<b>promove</b>) uma dama, torre, bispo ou cavalo, à sua escolha. Quase sempre a dama… mas promova à peça pedida.",
       "rules:review": "Tudo das regras, misturado: capturas, xeques, roque, en passant e promoção.",
       "read-1": "Na <b>notação algébrica</b>, cada lance é a letra da peça (R rei, D dama, T torre, B bispo, C cavalo; o peão não tem letra) e a casa de chegada: <b>Cf3</b> = cavalo para f3. <b>x</b> = captura, <b>+</b> = xeque, <b>O-O</b> = roque pequeno. Jogue o lance escrito.",
-      "read-2": "Agora no meio da partida. Se duas peças iguais podem ir à mesma casa, a coluna (ou a fileira) de saída entra no lance: <b>Tad1</b> é a torre da coluna a."
+      "read-2": "Agora no meio da partida. Se duas peças iguais podem ir à mesma casa, a coluna (ou a fileira) de saída entra no lance: <b>Tad1</b> é a torre da coluna a.",
+      "mate-1": "<b>Xeque-mate</b>: o rei está em xeque e não há como sair — nem fugindo, nem bloqueando, nem capturando. Fim de jogo! Procure as casas de fuga do rei e um lance que ataque o rei e cubra todas elas.",
+      "mate-2": "Mate em <b>dois</b> lances seus. Às vezes o primeiro é um <b>sacrifício</b> (entregar uma peça para abrir caminho) ou um lance quieto que tira as casas de fuga. O computador responde com a melhor defesa.",
+      "fork-1": "<b>Garfo</b>: uma peça ataca duas ao mesmo tempo. O adversário só salva uma! O cavalo é o rei dos garfos, mas peão e dama também garfam. Se um dos alvos é o rei (xeque), melhor ainda.",
+      "pin-1": "<b>Cravada</b>: uma peça não pode sair da frente porque deixaria o rei (ou uma peça mais valiosa) atacado. Peça cravada é alvo fácil: ataque-a de novo!",
+      "skewer-1": "<b>Espeto</b>: o contrário da cravada. Você ataca a peça mais valiosa (muitas vezes o rei, com xeque); ela sai da frente e você captura a que estava atrás.",
+      "discovered-1": "<b>Ataque descoberto</b>: uma peça sai da frente de outra e “descobre” um ataque — se for xeque, o adversário tem que cuidar do rei e a peça que andou ataca outra coisa à vontade.",
+      "tactics:review": "Todos os golpes misturados, com mates em 1 e em 2. Primeiro descubra qual é o tema!"
     },
     "prompt": {
+      "tactic": "Ache o golpe!",
       "reach": "Colete as ★",
       "capture": "Capture sem perder",
       "check": "Dê xeque",
@@ -1018,7 +1034,13 @@
       },
       "enpassant": "Capture en passant",
       "promote": "Promova o peão a {piece}",
-      "read": ""
+      "read": "",
+      "mate1": "Mate em 1",
+      "mate2": "Mate em 2",
+      "fork": "Garfo!",
+      "pin": "Cravada!",
+      "skewer": "Espeto!",
+      "discovered": "Ataque descoberto!"
     },
     "note": {
       "square": "Clique nesta casa.",
@@ -1030,7 +1052,12 @@
       "castle": "Mova o rei duas casas em direção à torre.",
       "enpassant": "O peão preto acabou de andar duas casas.",
       "promote": "Leve o peão à última fileira e escolha a peça.",
-      "read": "Jogue este lance no tabuleiro."
+      "read": "Jogue este lance no tabuleiro.",
+      "mate1": "Dê xeque-mate no rei preto.",
+      "mate2": "Seu primeiro lance; o computador responde e você dá o mate.",
+      "mateNow": "Agora, o mate!",
+      "tactic": "Ganhe material: o computador responde ao seu lance.",
+      "tacticNow": "Agora, colha o fruto: capture!"
     },
     "names": {
       "K": "rei",
@@ -1046,7 +1073,13 @@
       "escape": "sair do xeque",
       "castle": "roque",
       "enpassant": "en passant",
-      "promote": "promoção"
+      "promote": "promoção",
+      "mate1": "mate em 1",
+      "mate2": "mate em 2",
+      "fork": "garfo",
+      "pin": "cravada",
+      "skewer": "espeto",
+      "discovered": "ataque descoberto"
     },
     "journey": "🗺 Jornada",
     "freeTitle": "Modo livre",
