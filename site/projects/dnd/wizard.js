@@ -51,7 +51,7 @@ const Wizard = (() => {
   */
   let roster = { current: null, list: {} };
   let notice = ""; // aviso da última importação/exportação
-  let panel, summaryBox, stepButtons;
+  let panel, summaryBox, stepButtons, sheetBox;
 
   function blank() {
     return {
@@ -612,10 +612,63 @@ const Wizard = (() => {
     body.replaceChildren(...paragraphs.map(paragraph));
     body.scrollTop = 0;
     infoOpener = opener;
+    // Aberta da ficha, a janela veste o estilo dela; do criador, o Win98.
+    const sheet = opener?.closest(".win-sheet");
+    if (sheet) win.dataset.theme = sheet.dataset.theme;
+    else delete win.dataset.theme;
     desktop.open(win);
+    placeInfo();
     // Foco no ✕: quem usa teclado já está "dentro" da janela.
     win.querySelector("[data-info-close]").focus();
   }
+
+  /*
+    A janela aparece colada no ⓘ clicado: logo abaixo dele, ou acima
+    se embaixo não couber. getBoundingClientRect dá a posição do botão
+    na tela (já descontada a rolagem), a mesma referência do
+    position: fixed, então funciona igual no PC, tablet e celular.
+    Math.min/max prendem a janela dentro da tela, longe da taskbar.
+  */
+  const GAP = 6;
+  const body = (win) => win.querySelector("[data-info-body]");
+  const MARGIN = 8;
+  function placeInfo() {
+    const win = document.querySelector("[data-info]");
+    if (win.hidden || !infoOpener?.isConnected) return;
+    // Arrastar deixa um deslocamento: cada abertura começa do zero.
+    win.style.removeProperty("--drag-x");
+    win.style.removeProperty("--drag-y");
+    const taskbar = document.querySelector(".taskbar")?.offsetHeight ?? 0;
+    const bottom = innerHeight - taskbar - MARGIN;
+    const btn = infoOpener.getBoundingClientRect();
+    const below = bottom - (btn.bottom + GAP);
+    const above = btn.top - GAP - MARGIN;
+    const downward = below >= 220 || below >= above;
+    /*
+      Limita o texto ao espaço do lado escolhido. Duas medidas: a
+      primeira dá a altura da moldura (barra de título, bordas), que é
+      descontada na segunda.
+    */
+    const room = downward ? below : above;
+    win.style.setProperty("--info-max", `${room}px`);
+    const frame = win.offsetHeight - body(win).offsetHeight;
+    win.style.setProperty("--info-max", `${Math.max(120, room - frame)}px`);
+    const width = win.offsetWidth;
+    const height = win.offsetHeight;
+    win.style.left = `${Math.max(MARGIN, Math.min(btn.left, innerWidth - width - MARGIN))}px`;
+    win.style.top = `${
+      downward
+        ? Math.min(btn.bottom + GAP, bottom - height)
+        : Math.max(MARGIN, btn.top - GAP - height)
+    }px`;
+  }
+  addEventListener("resize", placeInfo);
+  // A página (ou a área das janelas) rolou: a janela acompanha o botão.
+  addEventListener(
+    "scroll",
+    (e) => e.target.closest?.("[data-info]") || placeInfo(),
+    true,
+  );
 
   // Ao fechar (✕ ou Esc), o foco volta ao ⓘ que abriu a janela.
   function closeInfo() {
@@ -2969,21 +3022,52 @@ const Wizard = (() => {
     sheet: stepSheet,
   };
 
+  // flat + filter: as etapas devolvem listas aninhadas e null; o
+  // replaceChildren transformaria isso em texto ("null[object …]").
+  const nodes = (...parts) =>
+    parts.flat(Infinity).filter((n) => n != null && n !== false);
+
+  /*
+    A ficha de jogo mora numa janela só dela (.win-sheet): na mesa, o
+    livro e o criador só atrapalham. Ao chegar nela, os dois são
+    minimizados (continuam na barra de tarefas) e a ficha ganha a tela.
+  */
+  const win = (name) => document.querySelector(`.win-${name}`);
+  function showSheet() {
+    desktop.minimize(win("book"));
+    desktop.minimize(win("wizard"));
+    desktop.open(win("sheet"));
+    win("sheet").scrollIntoView({ block: "start" });
+  }
+
+  // "Editar": volta ao criador (nos Detalhes) e a ficha se fecha sozinha.
+  function editCharacter() {
+    go("details");
+    desktop.open(win("book"));
+    desktop.open(win("wizard"));
+    win("wizard").scrollIntoView({ block: "start" });
+  }
+
+  // Etapa anterior ao último desenho: só abre a ficha quando ela muda.
+  let drawnStep = null;
+
   function draw() {
     if (!data) return;
     const d = derive();
     // Redesenhar troca os elementos: guarda o foco pelo id e devolve.
     const focus = document.activeElement?.id;
     const scroll = panel.scrollTop;
+    const onSheet = step === "sheet";
     panel.replaceChildren(
       el("h3", { className: "w-step-title" }, i18n.t(`dnd.step.${step}`)),
-      // flat + filter: as etapas devolvem listas aninhadas e null; o
-      // replaceChildren transformaria isso em texto ("null[object …]").
-      ...[RENDER[step](d), nav()]
-        .flat(Infinity)
-        .filter((n) => n != null && n !== false),
+      ...nodes(onSheet ? sheetPointer() : RENDER[step](d), nav()),
     );
     panel.scrollTop = scroll;
+    if (onSheet) {
+      sheetBox.replaceChildren(...nodes(sheetTools(), stepSheet(d)));
+      if (drawnStep !== "sheet") showSheet();
+    } else if (!win("sheet").hidden) desktop.close(win("sheet"));
+    drawnStep = step;
     showSummary(d);
     for (const b of stepButtons) {
       const s = b.dataset.step;
@@ -2994,6 +3078,86 @@ const Wizard = (() => {
       );
     }
     if (focus) document.getElementById(focus)?.focus();
+  }
+
+  // No criador, a etapa Ficha só aponta para a janela da ficha.
+  function sheetPointer() {
+    return el(
+      "p",
+      { className: "w-hint" },
+      t("sheetElsewhere") + " ",
+      el(
+        "button",
+        { type: "button", className: "btn", onclick: showSheet },
+        t("openSheet"),
+      ),
+    );
+  }
+
+  /*
+    Estilo visual da ficha (sheet-themes.css): o nome vai em
+    data-theme na janela e o CSS faz o resto. É preferência do jogador,
+    não do personagem: fica salvo à parte, e ?tema=… na URL vence
+    (útil para mostrar um estilo a alguém).
+  */
+  const THEMES = [
+    "pergaminho",
+    "tomo",
+    "brasao",
+    "taverna",
+    "grimorio",
+    "vitral",
+  ];
+  const THEME_KEY = "dnd-exe:theme";
+  function setTheme(theme) {
+    if (!THEMES.includes(theme)) theme = THEMES[0];
+    win("sheet").dataset.theme = theme;
+    // A janela ⓘ aberta da ficha acompanha a troca de estilo.
+    const info = document.querySelector("[data-info]");
+    if (info.dataset.theme) info.dataset.theme = theme;
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {}
+  }
+  {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(THEME_KEY);
+    } catch {}
+    setTheme(new URLSearchParams(location.search).get("tema") ?? saved);
+  }
+  function themePick() {
+    const select = el(
+      "select",
+      { id: "theme-pick", onchange: (e) => setTheme(e.target.value) },
+      ...THEMES.map((id) => el("option", { value: id }, t(`themes.${id}`))),
+    );
+    select.value = win("sheet").dataset.theme;
+    return el(
+      "label",
+      { className: "w-field theme-pick" },
+      t("theme") + " ",
+      select,
+    );
+  }
+
+  // Topo da janela da ficha: voltar ao criador para mudar escolhas.
+  function sheetTools() {
+    return el(
+      "p",
+      { className: "sheet-tools" },
+      themePick(),
+      el(
+        "button",
+        {
+          type: "button",
+          className: "btn",
+          id: "sheet-edit",
+          onclick: editCharacter,
+        },
+        t("editCharacter"),
+      ),
+    );
   }
 
   // Anterior / Próxima no fim de cada etapa.
@@ -3034,6 +3198,8 @@ const Wizard = (() => {
     step = s;
     saveDraft();
     draw();
+    // Já na ficha (ex.: botão "Ficha" com ela minimizada): reabre.
+    if (s === "sheet") showSheet();
     panel.scrollTop = 0;
     panel.querySelector(".w-step-title")?.focus?.();
   }
@@ -3055,10 +3221,16 @@ const Wizard = (() => {
     const wizard = document.querySelector("[data-wizard]");
     panel = document.querySelector("[data-panel]");
     summaryBox = document.querySelector("[data-summary]");
+    sheetBox = document.querySelector("[data-sheet]");
     stepButtons = [...wizard.querySelectorAll("[data-step]")];
     wizard.disabled = !data;
     panel.hidden = summaryBox.hidden = !data;
-    if (!data) return;
+    if (!data) {
+      // Sem livro não há ficha para mostrar.
+      if (!win("sheet").hidden) desktop.close(win("sheet"));
+      drawnStep = null;
+      return;
+    }
     for (const b of stepButtons) b.onclick = () => go(b.dataset.step);
     draw();
   }

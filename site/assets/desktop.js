@@ -35,7 +35,17 @@
     updateTasks();
   }
 
+  /*
+    Janela aberta (ou minimizada) durante o clique atual: no celular o
+    foco vem no "click" da janela, que borbulha DEPOIS do botão. Sem
+    isso, um botão que abre outra janela devolveria a frente à janela
+    onde ele está, e a nova ficaria por baixo.
+  */
+  let changedInClick = false;
+  document.addEventListener("click", () => (changedInClick = false), true);
+
   function openWindow(win) {
+    changedInClick = true;
     win.hidden = false;
     win.classList.remove("is-minimized");
     focusWindow(win);
@@ -48,6 +58,7 @@
   }
 
   function minimizeWindow(win) {
+    changedInClick = true;
     win.classList.add("is-minimized");
     win.classList.remove("is-active");
     updateTasks();
@@ -103,7 +114,12 @@
       "pointerdown",
       () => canDrag.matches && focusWindow(win),
     );
-    win.addEventListener("click", () => !canDrag.matches && focusWindow(win));
+    win.addEventListener("click", () => {
+      if (canDrag.matches || changedInClick) return;
+      if (!win.hidden && !win.classList.contains("is-minimized")) {
+        focusWindow(win);
+      }
+    });
 
     const bar = win.querySelector(".titlebar");
     bar.addEventListener("pointerdown", (event) => {

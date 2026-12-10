@@ -1,0 +1,661 @@
+/*
+  Estilos medievais da ficha de jogo (janela .win-sheet). O jogador
+  escolhe um no seletor "Estilo" da ficha; o wizard.js põe o nome em
+  data-theme na janela, e só o bloco daquele nome vale. A janela ⓘ
+  aberta de dentro da ficha recebe o mesmo data-theme: por isso os
+  seletores falam de .window[data-theme], não só da ficha.
+
+  Cada estilo é, no fundo, uma lista de variáveis (cores, fundos,
+  bordas) lidas pela base comum logo abaixo; o que é único de cada um
+  (flâmulas, rebites, medalhões…) vem depois, no bloco dele.
+  Contraste: todo par texto/fundo tem pelo menos 4,5:1 (WCAG AA).
+*/
+
+/*
+  Base comum: cada modelo só troca as variáveis. Custom properties
+  herdam pela árvore, então definir --ink na janela muda todos os
+  textos de dentro dela de uma vez.
+  Fonte: serifadas que já vêm no sistema (sem web fonts).
+*/
+.window[data-theme] .window-body {
+  font-family: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.window[data-theme].is-active .titlebar {
+  color: var(--title-ink);
+  background: var(--title-bg);
+}
+
+.window[data-theme] .sheet-box {
+  background: var(--box-bg);
+  border: var(--box-border);
+  box-shadow: var(--box-shadow, none);
+}
+
+.window[data-theme] :is(.sheet-head h3, .sheet-box h4) {
+  color: var(--accent);
+  font-variant: small-caps;
+  letter-spacing: 0.04em;
+}
+
+.window[data-theme] .w-stat {
+  color: var(--stat-ink);
+  background: var(--stat-bg);
+  border: var(--stat-border);
+  box-shadow: none;
+}
+
+.window[data-theme] .btn {
+  color: var(--btn-ink);
+  background: var(--btn-bg);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  box-shadow: inset 0 1px rgb(255 255 255 / 0.25);
+}
+
+.window[data-theme] .btn:active {
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.35);
+}
+
+.window[data-theme] :is(input:not([type="checkbox"]), select, textarea) {
+  color: var(--ink);
+  background: var(--field-bg);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+
+/* Caixinhas e radios na cor da tinta (accent-color pinta os nativos). */
+.window[data-theme] input {
+  accent-color: var(--check, var(--accent));
+}
+
+.window[data-theme] .w-info-btn {
+  color: var(--link);
+}
+
+/*
+  Dois seletores separados, não um :is(): o :is() pega a especificidade
+  do argumento mais forte, e aí venceria a regra dos temas que clareiam
+  o aviso fora das caixas.
+*/
+.window[data-theme] .w-warn,
+.window[data-theme] .w-hp.is-down strong {
+  color: var(--warn);
+}
+
+.window[data-theme] .w-ok {
+  color: var(--ok, inherit);
+}
+
+.window[data-theme] :is(.w-hint, small) {
+  color: inherit;
+}
+
+/* Texto da janela ⓘ: o campo branco do Win98 vira uma caixa do estilo. */
+.window[data-theme] .info-body {
+  background: var(--box-bg);
+  border: var(--box-border);
+  box-shadow: none;
+}
+
+/* O grupo "Condições" (fieldset do Win98) com a linha e o fundo do tema. */
+.window[data-theme] fieldset {
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+
+.window[data-theme] legend {
+  color: inherit;
+  background: none;
+}
+
+/* Foco sempre visível, mesmo sobre fundos escuros. */
+.window[data-theme] :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/*
+  Textura: um SVG minúsculo embutido na própria CSS (data URI). O
+  filtro feTurbulence gera ruído "de papel"; feColorMatrix pinta o
+  ruído de marrom translúcido. Nenhum arquivo de imagem é baixado.
+*/
+.window[data-theme] {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36 0 0 0 0 .22 0 0 0 0 .08 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ===== 1. Pergaminho iluminado ===== */
+
+.window[data-theme="pergaminho"] {
+  --ink: #2b1d0e;
+  --accent: #7f1d14;
+  --paper:
+    radial-gradient(
+      ellipse at center,
+      transparent 55%,
+      rgb(122 72 24 / 0.35) 100%
+    ),
+    var(--grain), #f1e3c0;
+  --title-ink: #fbefd5;
+  --title-bg: linear-gradient(90deg, #4a2c0e, #8b5a2b);
+  --line: #7a5a2e;
+  --box-bg: rgb(255 250 235 / 0.45);
+  --box-border: 3px double #7a5a2e;
+  --stat-ink: #2b1d0e;
+  --stat-bg: #fbf3dc;
+  --stat-border: 2px solid #7a5a2e;
+  --btn-ink: #2b1d0e;
+  --btn-bg: #e6d2a3;
+  --field-bg: #fffaf0;
+  --link: #6b2a0c;
+  --warn: #8b1010;
+  --focus: #7f1d14;
+}
+
+/* Capitular: a primeira letra de cada título, maior e em vermelho. */
+.window[data-theme="pergaminho"] .sheet-box h4::first-letter,
+.window[data-theme="pergaminho"] .sheet-head h3::first-letter {
+  font-size: 1.45em;
+  line-height: 1;
+}
+
+.window[data-theme="pergaminho"] .sheet-box h4 {
+  padding-bottom: 2px;
+  border-bottom: 1px dotted #7a5a2e;
+}
+
+/* Ornamentos nos cantos de cada caixa, com caracteres (❧ ❦). */
+.window[data-theme="pergaminho"] .sheet-box {
+  position: relative;
+}
+
+.window[data-theme="pergaminho"] .sheet-box::after {
+  content: "❦";
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  color: #7f1d14;
+  opacity: 0.7;
+}
+
+/*
+  Moldura dupla: um anel claro e um escuro feitos com box-shadow
+  (sombras sem desfoque, uma por fora da outra).
+*/
+.window[data-theme="pergaminho"] .sheet-abilities .w-stat,
+.window[data-theme="pergaminho"] .sheet-stats .w-stat {
+  margin: 4px;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 3px #fbf3dc,
+    0 0 0 4px #7a5a2e;
+}
+
+/*
+  Atributos como medalhões redondos. Num círculo, o texto só cabe
+  inteiro no quadrado inscrito (lado ≈ 70% do diâmetro): por isso o
+  padding de 15% de cada lado. aspect-ratio: 1 mantém o círculo, e
+  place-content centraliza as linhas no meio dele.
+*/
+.window[data-theme="pergaminho"] .sheet-abilities {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 128px));
+  justify-content: center;
+}
+
+.window[data-theme="pergaminho"] .sheet-abilities .w-stat {
+  aspect-ratio: 1;
+  place-content: center;
+  padding: 15%;
+  border-radius: 50%;
+  line-height: 1.15;
+}
+
+.window[data-theme="pergaminho"] .sheet-abilities .w-stat > * {
+  overflow-wrap: anywhere;
+}
+
+/* ===== 2. Tomo de couro ===== */
+
+/*
+  Couro escuro em volta, velino claro no miolo. Os cantos de metal
+  são 4 gradientes (um por canto), cada um com tamanho e posição
+  próprios: várias camadas de background na mesma regra.
+*/
+.window[data-theme="tomo"] {
+  --ink: #241a10;
+  --accent: #f0d48a;
+  --paper:
+    linear-gradient(135deg, #c9c4b4 0 14px, #6e6656 14px 16px, transparent 16px)
+      top left / 40px 40px no-repeat,
+    linear-gradient(225deg, #c9c4b4 0 14px, #6e6656 14px 16px, transparent 16px)
+      top right / 40px 40px no-repeat,
+    linear-gradient(45deg, #c9c4b4 0 14px, #6e6656 14px 16px, transparent 16px)
+      bottom left / 40px 40px no-repeat,
+    linear-gradient(315deg, #c9c4b4 0 14px, #6e6656 14px 16px, transparent 16px)
+      bottom right / 40px 40px no-repeat,
+    radial-gradient(ellipse at center, #6b3519, #3d1d0c 90%), #4a2410;
+  --title-ink: #f0d48a;
+  --title-bg: linear-gradient(#2a1206, #4a2410);
+  --line: #5a2e17;
+  --box-bg: #fbf5e6;
+  --box-border: 1px solid #b89868;
+  --box-shadow: 0 1px 0 #d9c49c;
+  --stat-ink: #1d1a14;
+  --stat-bg: linear-gradient(#efece3, #c9c3b2);
+  --stat-border: 1px solid #6e6656;
+  --btn-ink: #fbf0d4;
+  --btn-bg: linear-gradient(#7a3f1f, #5a2e17);
+  --field-bg: #fffaf0;
+  --link: #6b2a0c;
+  --warn: #9b1212;
+  --focus: #c2410c;
+  --check: #6b3519;
+}
+
+.window[data-theme="tomo"] .window-body {
+  padding: 18px;
+}
+
+/* O miolo de velino, com a "costura" pontilhada em volta. */
+.window[data-theme="tomo"] .sheet {
+  padding: 12px;
+  background: var(--grain), linear-gradient(#f6ecd6, #efe1c0);
+  border-radius: 2px;
+  outline: 2px dashed #d8b57a;
+  outline-offset: 5px;
+  box-shadow: 0 0 0 10px rgb(0 0 0 / 0.15);
+}
+
+/* Fora do miolo (sobre o couro), o texto precisa ser claro. */
+.window[data-theme="tomo"] .sheet-tools,
+.window[data-theme="tomo"] [data-sheet] > .w-warn {
+  color: #ffd9c7;
+}
+
+.window[data-theme="tomo"] .sheet-head h3 {
+  color: #5a2e17;
+}
+
+/* Títulos em faixas de couro com letras douradas. */
+.window[data-theme="tomo"] .sheet-box h4 {
+  margin: -4px -8px 6px;
+  padding: 3px 8px;
+  background: linear-gradient(#6b3519, #4a2410);
+}
+
+/* Placas de metal com 4 rebites (gradientes radiais nos cantos). */
+.window[data-theme="tomo"] .w-stat {
+  background:
+    radial-gradient(circle, #6e6656 2px, transparent 3px) 3px 3px / 10px 10px
+      no-repeat,
+    radial-gradient(circle, #6e6656 2px, transparent 3px) calc(100% - 3px) 3px /
+      10px 10px no-repeat,
+    radial-gradient(circle, #6e6656 2px, transparent 3px) 3px calc(100% - 3px) /
+      10px 10px no-repeat,
+    radial-gradient(circle, #6e6656 2px, transparent 3px) calc(100% - 3px)
+      calc(100% - 3px) / 10px 10px no-repeat,
+    var(--stat-bg);
+  border-radius: 3px;
+}
+
+/* ===== 3. Brasão e estandarte ===== */
+
+/*
+  Parede de pedra: linhas horizontais (repeating-linear-gradient) mais
+  o ruído. Títulos em flâmulas: clip-path recorta a ponta do
+  estandarte; atributos em escudos heráldicos.
+*/
+.window[data-theme="brasao"] {
+  --ink: #1b1b22;
+  --accent: #fff;
+  --paper:
+    repeating-linear-gradient(
+      0deg,
+      rgb(60 60 70 / 0.1) 0 2px,
+      transparent 2px 56px
+    ),
+    var(--grain), #d6d3cb;
+  --title-ink: #fff;
+  --title-bg: linear-gradient(90deg, #1f3a7a, #8a1c24);
+  --line: #4a4a52;
+  --box-bg: #f8f6f1;
+  --box-border: 2px solid #4a4a52;
+  --box-shadow: 0 2px 0 rgb(0 0 0 / 0.2);
+  --stat-ink: #1b1b22;
+  --stat-bg: #f8f6f1;
+  --stat-border: 2px solid #1f3a7a;
+  --btn-ink: #1b1b22;
+  --btn-bg: linear-gradient(#f4f2ec, #d8d4ca);
+  --field-bg: #fff;
+  --link: #1f3a7a;
+  --warn: #8a1c24;
+  --focus: #8a1c24;
+  --check: #1f3a7a;
+}
+
+.window[data-theme="brasao"] .sheet-box {
+  padding-top: 0;
+}
+
+.window[data-theme="brasao"] .sheet-box h4 {
+  width: fit-content;
+  margin: 0 0 6px -8px;
+  padding: 3px 26px 3px 10px;
+  background: #1f3a7a;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%);
+}
+
+/* O nome do personagem num estandarte carmim, com as duas pontas. */
+.window[data-theme="brasao"] .sheet-head {
+  padding: 6px 28px;
+  color: #fff;
+  background: #8a1c24;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    calc(100% - 16px) 50%,
+    100% 100%,
+    0 100%,
+    16px 50%
+  );
+}
+
+/* Atributos em escudos: o clip-path faz a ponta de baixo. */
+.window[data-theme="brasao"] .sheet-abilities .w-stat {
+  padding: 6px 4px 22px;
+  color: #fff;
+  background: linear-gradient(90deg, #1f3a7a 50%, #18306a 50%);
+  border: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+}
+
+/* Vida num selo de cera vermelho. */
+.window[data-theme="brasao"] .w-hp strong {
+  display: inline-block;
+  padding: 4px 14px;
+  color: #fff;
+  background: radial-gradient(circle at 35% 35%, #b3242c, #7d1219);
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 3px #9b1b22,
+    0 2px 4px rgb(0 0 0 / 0.4);
+}
+
+.window[data-theme="brasao"] .w-hp.is-down strong {
+  color: #fff;
+  background: #3a3a3a;
+}
+
+/* No celular o couro fica mais fino: a largura vai para o conteúdo. */
+@media (width < 720px) {
+  .window[data-theme="tomo"] .window-body {
+    padding: 12px 10px;
+  }
+
+  .window[data-theme="tomo"] .sheet {
+    padding: 8px;
+  }
+}
+
+/* ===== 4. Quadro da taverna ===== */
+
+/*
+  Tábuas de madeira: um gradiente repetido faz as tábuas (cor + fresta
+  escura a cada 56px) e outro, bem fino, os veios. As caixas viram
+  bilhetes de papel pregados no quadro; os números, plaquinhas de
+  lousa com moldura de madeira.
+*/
+.window[data-theme="taverna"] {
+  --ink: #2a1a0c;
+  --accent: #7a3b12;
+  --paper:
+    repeating-linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.05) 0 1px,
+      transparent 1px 9px
+    ),
+    repeating-linear-gradient(180deg, #6b4423 0 54px, #3f2612 54px 56px),
+    var(--grain);
+  --title-ink: #f5e6c8;
+  --title-bg: linear-gradient(#4a2e17, #2a170a);
+  --line: #4a2e17;
+  --box-bg: var(--grain), #f4ecd8;
+  --box-border: 0;
+  --box-shadow: 2px 4px 8px rgb(0 0 0 / 0.45);
+  --stat-ink: #f1f1e6;
+  --stat-bg: #2f3a2f;
+  --stat-border: 4px solid #8a5a2b;
+  --btn-ink: #2a1a0c;
+  --btn-bg: linear-gradient(#e6c896, #cfa66a);
+  --field-bg: #fffaf0;
+  --link: #7a3b12;
+  --warn: #9b1212;
+  --focus: #d9480f;
+  --check: #7a3b12;
+}
+
+/* Sobre a madeira (fora dos bilhetes) o texto é claro. */
+.window[data-theme="taverna"] :is(.sheet-tools, [data-sheet] > .w-warn) {
+  color: #ffe2c4;
+}
+
+.window[data-theme="taverna"] .sheet-box {
+  position: relative;
+  padding-top: 10px;
+  border-radius: 2px;
+}
+
+/*
+  Bilhetes levemente tortos, alternando o lado (:nth-child(odd/even)):
+  rotate de menos de 1 grau dá o ar de "pregado à mão" sem atrapalhar
+  a leitura.
+*/
+.window[data-theme="taverna"] .sheet-box:nth-child(odd) {
+  rotate: -0.5deg;
+}
+
+.window[data-theme="taverna"] .sheet-box:nth-child(even) {
+  rotate: 0.4deg;
+}
+
+/* O prego: um círculo com gradiente radial (brilho em cima). */
+.window[data-theme="taverna"] .sheet-box::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  background: radial-gradient(circle at 35% 35%, #d8d8d8, #555 70%);
+  border-radius: 50%;
+  box-shadow: 1px 1px 2px rgb(0 0 0 / 0.5);
+}
+
+/* O nome numa tabuleta escura pendurada, com letras douradas. */
+.window[data-theme="taverna"] .sheet-head {
+  padding: 8px 12px;
+  color: #f5e6c8;
+  background: linear-gradient(#3b2412, #2a170a);
+  border: 3px solid #8a5a2b;
+  border-radius: 6px;
+  box-shadow: 0 4px 8px rgb(0 0 0 / 0.5);
+}
+
+.window[data-theme="taverna"] .sheet-head h3 {
+  color: #f2c66d;
+}
+
+/* Lousa: giz claro sobre verde-escuro, moldura de madeira. */
+.window[data-theme="taverna"] .w-stat {
+  border-radius: 3px;
+  box-shadow: inset 0 0 8px rgb(0 0 0 / 0.5);
+}
+
+/* ===== 5. Grimório arcano ===== */
+
+/*
+  O único estilo escuro: noite índigo com brilhos (gradientes radiais
+  translúcidos) e letras douradas. Em tema escuro, tudo que tinha cor
+  fixa (aviso, 0 PV, links) também precisa de um tom claro.
+*/
+.window[data-theme="grimorio"] {
+  --ink: #ece6ff;
+  --accent: #e8c46a;
+  --paper:
+    radial-gradient(circle at 15% 10%, rgb(124 77 255 / 0.22), transparent 40%),
+    radial-gradient(circle at 85% 85%, rgb(64 196 255 / 0.14), transparent 45%),
+    var(--grain), #120d22;
+  --title-ink: #e8c46a;
+  --title-bg: linear-gradient(90deg, #1a1236, #3b2a78);
+  --line: #8b7ad6;
+  --box-bg: rgb(30 22 56 / 0.88);
+  --box-border: 1px solid #6c5aa8;
+  --box-shadow: 0 0 14px rgb(124 77 255 / 0.3);
+  --stat-ink: #fff5d6;
+  --stat-bg: radial-gradient(circle at 50% 30%, #33266a, #1e1638);
+  --stat-border: 1px solid #e8c46a;
+  --btn-ink: #ece6ff;
+  --btn-bg: linear-gradient(#3a2d70, #2a2052);
+  --field-bg: #0f0b1d;
+  --link: #9fd3ff;
+  --warn: #ffa3a3;
+  --ok: #9be7b0;
+  --focus: #9fd3ff;
+  --check: #e8c46a;
+}
+
+.window[data-theme="grimorio"] ::placeholder {
+  color: #a99fd0;
+}
+
+/* Uma estrela de quatro pontas antes de cada título, como uma runa. */
+.window[data-theme="grimorio"] .sheet-box h4::before {
+  content: "✦ ";
+  color: #b9a6ff;
+}
+
+.window[data-theme="grimorio"] .sheet-box {
+  border-radius: 6px;
+}
+
+/* Os números "brilham": text-shadow sem deslocamento vira um halo. */
+.window[data-theme="grimorio"] .w-stat {
+  border-radius: 6px;
+}
+
+.window[data-theme="grimorio"] .w-stat strong,
+.window[data-theme="grimorio"] .sheet-head h3 {
+  text-shadow: 0 0 8px rgb(232 196 106 / 0.55);
+}
+
+/* ===== 6. Vitral da catedral ===== */
+
+/*
+  Pedra clara e vidro colorido. A borda das caixas usa border-image:
+  um gradiente com as cores do vitral vira a própria borda. Os
+  atributos são janelas góticas (arco em cima com border-radius
+  elíptico), cada uma de um vidro: :nth-child escolhe a cor.
+*/
+.window[data-theme="vitral"] {
+  --ink: #1d1d28;
+  --accent: #3b2a6b;
+  --paper:
+    repeating-linear-gradient(
+      0deg,
+      rgb(80 70 60 / 0.08) 0 1px,
+      transparent 1px 40px
+    ),
+    var(--grain), #ece8df;
+  --title-ink: #fff;
+  --title-bg: linear-gradient(
+    90deg,
+    #8a1c24,
+    #7a4f00,
+    #1f5a36,
+    #1f3a7a,
+    #5b2a7a
+  );
+  --line: #2b2b2b;
+  --box-bg: #fbfaf6;
+  --box-border: 4px solid;
+  --stat-ink: #1d1d28;
+  --stat-bg: #fbfaf6;
+  --stat-border: 2px solid #2b2b2b;
+  --btn-ink: #1d1d28;
+  --btn-bg: linear-gradient(#f4f1ea, #dcd7cb);
+  --field-bg: #fff;
+  --link: #1f3a7a;
+  --warn: #8a1c24;
+  --focus: #5b2a7a;
+  --check: #1f3a7a;
+}
+
+.window[data-theme="vitral"] :is(.sheet-box, .info-body) {
+  border-image: linear-gradient(
+      90deg,
+      #8a1c24,
+      #c88a12,
+      #1f6a3a,
+      #1f3a7a,
+      #5b2a7a
+    )
+    1;
+}
+
+.window[data-theme="vitral"] .sheet-box h4::before {
+  content: "✠ ";
+  color: #8a1c24;
+}
+
+/* O nome sob um arco de vidro azul, com moldura de chumbo. */
+.window[data-theme="vitral"] .sheet-head {
+  padding: 18px 16px 8px;
+  color: #fff;
+  text-align: center;
+  background: linear-gradient(#1d2b5a, #2a3f7a);
+  border: 3px solid #2b2b2b;
+  border-radius: 50% 50% 6px 6px / 44px 44px 6px 6px;
+}
+
+.window[data-theme="vitral"] .sheet-head h3 {
+  color: #fff;
+}
+
+/* Janelas góticas: vidro escuro o bastante para o texto branco. */
+.window[data-theme="vitral"] .sheet-abilities .w-stat {
+  padding-top: 18px;
+  color: #fff;
+  border: 3px solid #2b2b2b;
+  border-radius: 50% 50% 4px 4px / 36px 36px 4px 4px;
+}
+
+.window[data-theme="vitral"] .sheet-abilities .w-stat:nth-child(6n + 1) {
+  background: linear-gradient(#a1242d, #7a161e);
+}
+
+.window[data-theme="vitral"] .sheet-abilities .w-stat:nth-child(6n + 2) {
+  background: linear-gradient(#24478f, #1a3470);
+}
+
+.window[data-theme="vitral"] .sheet-abilities .w-stat:nth-child(6n + 3) {
+  background: linear-gradient(#22683f, #17502f);
+}
+
+.window[data-theme="vitral"] .sheet-abilities .w-stat:nth-child(6n + 4) {
+  background: linear-gradient(#6a3088, #4f2168);
+}
+
+.window[data-theme="vitral"] .sheet-abilities .w-stat:nth-child(6n + 5) {
+  background: linear-gradient(#80530a, #5f3d05);
+}
+
+.window[data-theme="vitral"] .sheet-abilities .w-stat:nth-child(6n + 6) {
+  background: linear-gradient(#1f6370, #154a55);
+}
+
+/* Números de cima: placas de pedra com uma faixa de vidro no alto. */
+.window[data-theme="vitral"] .sheet-stats .w-stat {
+  border-top: 6px solid #1f3a7a;
+}

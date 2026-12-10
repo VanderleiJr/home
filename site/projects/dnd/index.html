@@ -22,6 +22,7 @@
     <!-- Visual Win98 compartilhado (janelas, botões, barra de tarefas). -->
     <link rel="stylesheet" href="../../assets/win98.css" />
     <link rel="stylesheet" href="dnd.css" />
+    <link rel="stylesheet" href="sheet-themes.css" />
     <!-- Arrastar, minimizar e relógio: comportamento compartilhado das janelas. -->
     <script src="../../assets/desktop.js" defer></script>
     <!-- Leitor de PDF próprio (sem bibliotecas): só extrai o texto. -->
@@ -54,6 +55,14 @@
         <div class="titlebar">
           <h1 class="titlebar-text" id="book-title">🐉 d&amp;d.exe</h1>
           <div class="titlebar-controls">
+            <!-- Minimizável: a ficha de jogo esconde o livro na barra de tarefas. -->
+            <button
+              type="button"
+              class="btn btn-minimize"
+              data-action="minimize"
+              aria-label="Minimizar"
+              data-i18n-attr="aria-label:common.minimize"
+            ></button>
             <!-- O "fechar" é um link: sai do criador e volta para a página inicial. -->
             <a
               class="btn btn-close"
@@ -245,6 +254,35 @@
               ></aside>
             </div>
           </fieldset>
+        </div>
+      </section>
+
+      <!--
+        Ficha de jogo: janela própria, aberta pelo wizard.js na etapa
+        Ficha (o livro e o criador são minimizados). Começa escondida.
+      -->
+      <section
+        class="window win-sheet"
+        hidden
+        aria-labelledby="sheet-title"
+        data-sheet-window
+      >
+        <div class="titlebar">
+          <h2 class="titlebar-text" id="sheet-title">
+            📜 <span data-i18n="dnd.sheetWindow">Ficha de jogo</span>
+          </h2>
+          <div class="titlebar-controls">
+            <button
+              type="button"
+              class="btn btn-minimize"
+              data-action="minimize"
+              aria-label="Minimizar"
+              data-i18n-attr="aria-label:common.minimize"
+            ></button>
+          </div>
+        </div>
+        <div class="window-body">
+          <div class="sheet-body" data-sheet></div>
         </div>
       </section>
 
