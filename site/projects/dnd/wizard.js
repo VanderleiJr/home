@@ -612,6 +612,10 @@ const Wizard = (() => {
     body.replaceChildren(...paragraphs.map(paragraph));
     body.scrollTop = 0;
     infoOpener = opener;
+    // Aberta da ficha, a janela veste o estilo dela; do criador, o Win98.
+    const sheet = opener?.closest(".win-sheet");
+    if (sheet) win.dataset.theme = sheet.dataset.theme;
+    else delete win.dataset.theme;
     desktop.open(win);
     placeInfo();
     // Foco no ✕: quem usa teclado já está "dentro" da janela.
@@ -3090,11 +3094,59 @@ const Wizard = (() => {
     );
   }
 
+  /*
+    Estilo visual da ficha (sheet-themes.css): o nome vai em
+    data-theme na janela e o CSS faz o resto. É preferência do jogador,
+    não do personagem: fica salvo à parte, e ?tema=… na URL vence
+    (útil para mostrar um estilo a alguém).
+  */
+  const THEMES = [
+    "pergaminho",
+    "tomo",
+    "brasao",
+    "taverna",
+    "grimorio",
+    "vitral",
+  ];
+  const THEME_KEY = "dnd-exe:theme";
+  function setTheme(theme) {
+    if (!THEMES.includes(theme)) theme = THEMES[0];
+    win("sheet").dataset.theme = theme;
+    // A janela ⓘ aberta da ficha acompanha a troca de estilo.
+    const info = document.querySelector("[data-info]");
+    if (info.dataset.theme) info.dataset.theme = theme;
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {}
+  }
+  {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(THEME_KEY);
+    } catch {}
+    setTheme(new URLSearchParams(location.search).get("tema") ?? saved);
+  }
+  function themePick() {
+    const select = el(
+      "select",
+      { id: "theme-pick", onchange: (e) => setTheme(e.target.value) },
+      ...THEMES.map((id) => el("option", { value: id }, t(`themes.${id}`))),
+    );
+    select.value = win("sheet").dataset.theme;
+    return el(
+      "label",
+      { className: "w-field theme-pick" },
+      t("theme") + " ",
+      select,
+    );
+  }
+
   // Topo da janela da ficha: voltar ao criador para mudar escolhas.
   function sheetTools() {
     return el(
       "p",
       { className: "sheet-tools" },
+      themePick(),
       el(
         "button",
         {

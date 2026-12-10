@@ -23,8 +23,18 @@
 
 .sheet-tools {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
   margin: 0 0 8px;
+}
+
+/* Seletor de estilo da ficha: rótulo e lista na mesma linha. */
+.sheet-tools .theme-pick {
+  flex-direction: row;
+  gap: 6px;
+  align-items: center;
 }
 
 /*

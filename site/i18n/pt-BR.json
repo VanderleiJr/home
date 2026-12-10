@@ -442,6 +442,15 @@
       "sheetElsewhere": "A ficha de jogo fica numa janela própria.",
       "openSheet": "📜 Abrir ficha",
       "editCharacter": "✎ Editar personagem",
+      "theme": "Estilo",
+      "themes": {
+        "pergaminho": "Pergaminho iluminado",
+        "tomo": "Tomo de couro",
+        "brasao": "Brasão e estandarte",
+        "taverna": "Quadro da taverna",
+        "grimorio": "Grimório arcano",
+        "vitral": "Vitral da catedral"
+      },
       "sheetPending": "Ainda falta escolher {n} coisa(s): veja as pendências no criador (✎ Editar personagem).",
       "unnamed": "Personagem sem nome",
       "abilitiesTitle": "Atributos e salvaguardas",
