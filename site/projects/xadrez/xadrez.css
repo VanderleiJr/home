@@ -1,0 +1,275 @@
+/*
+  Estilo do xadrez.exe. O visual Windows 98 vem do assets/win98.css e
+  o cenário do assets/scene.css; aqui fica só o que é desta página:
+  a largura das janelas e o tabuleiro.
+*/
+
+/* ---------- Janelas: largura de cada uma no fluxo da página ---------- */
+
+.win-board {
+  flex: 0 1 520px;
+}
+
+.win-moves {
+  flex: 0 1 240px;
+}
+
+.board-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+}
+
+/* ---------- O tabuleiro ---------- */
+
+/*
+  As cores das casas e das peças ficam em variáveis: um tema novo só
+  troca estes valores. Casas em tons de lilás, para combinar com o
+  céu vaporwave do cenário.
+*/
+.board-frame {
+  --light: #f1e4fb;
+  --dark: #9a7fc2;
+  --select: #ffe066;
+  --last: rgb(255 224 102 / 45%);
+  --hint: rgb(40 20 60 / 35%);
+  --check: #ff4d6d;
+
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  border: 2px solid;
+  border-color: #808080 #fff #fff #808080;
+}
+
+/*
+  Grade 8 × 8 e aspect-ratio: 1 → o tabuleiro é sempre quadrado e as
+  casas se ajustam à largura da janela, sem nenhuma conta no JS.
+*/
+.board {
+  display: grid;
+  /* Linhas também em 1fr: senão uma fileira vazia encolhe até sumir. */
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  aspect-ratio: 1;
+  /* O dedo arrasta a peça, não a página. */
+  touch-action: none;
+  user-select: none;
+}
+
+.square {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: var(--light);
+  font: inherit;
+  cursor: pointer;
+}
+
+.square.is-dark {
+  background: var(--dark);
+}
+
+/* Contorno de foco visível para quem joga pelo teclado. */
+.square:focus-visible {
+  z-index: 1;
+  outline: 3px solid #000080;
+  outline-offset: -3px;
+}
+
+.square.is-last {
+  box-shadow: inset 0 0 0 100vmax var(--last);
+}
+
+.square.is-selected {
+  box-shadow: inset 0 0 0 100vmax var(--select);
+}
+
+/* Rei em xeque: um brilho vermelho por baixo da peça. */
+.square.is-check {
+  background-image: radial-gradient(var(--check) 20%, transparent 70%);
+}
+
+/*
+  Casas para onde a peça escolhida pode ir: um ponto no meio; se há
+  peça para capturar, um anel em volta dela. Pseudo-elemento: nada de
+  elementos extras no HTML.
+*/
+.square.is-target::after {
+  content: "";
+  position: absolute;
+  width: 30%;
+  height: 30%;
+  border-radius: 50%;
+  background: var(--hint);
+  pointer-events: none;
+}
+
+.square.is-target.has-piece::after {
+  inset: 4%;
+  width: auto;
+  height: auto;
+  border: 5px solid var(--hint);
+  background: none;
+}
+
+/* Coordenadas: letras na fileira de baixo, números na coluna da esquerda. */
+.coord {
+  position: absolute;
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 1;
+  color: var(--dark);
+  pointer-events: none;
+}
+
+.is-dark .coord {
+  color: var(--light);
+}
+
+.coord-rank {
+  top: 3px;
+  left: 3px;
+}
+
+.coord-file {
+  right: 3px;
+  bottom: 2px;
+}
+
+/* ---------- As peças (desenho no pieces.js) ---------- */
+
+.piece {
+  width: 94%;
+  height: 94%;
+  pointer-events: none;
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.piece-w {
+  fill: #fffdf8;
+  stroke: #2a2230;
+}
+
+.piece-b {
+  fill: #2a2230;
+  stroke: #0d0a10;
+}
+
+.piece .detail {
+  stroke: #2a2230;
+}
+
+.piece-b .detail {
+  stroke: #e9e1f2;
+}
+
+.piece circle.detail {
+  stroke: none;
+  fill: currentColor;
+}
+
+.piece-w circle.detail {
+  color: #2a2230;
+}
+
+.piece-b circle.detail {
+  color: #e9e1f2;
+}
+
+/* A peça "na mão" ao arrastar: segue o ponteiro, por cima de tudo. */
+.drag-ghost {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.drag-ghost .piece {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(2px 4px 2px rgb(0 0 0 / 35%));
+}
+
+/* A peça que saiu da casa fica "fantasma" enquanto é arrastada. */
+.square.is-dragging .piece {
+  opacity: 0.3;
+}
+
+/* ---------- Promoção ---------- */
+
+.promo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  place-content: center;
+  gap: 4px;
+  padding: 25% 8%;
+  background: rgb(0 0 0 / 45%);
+}
+
+.promo[hidden] {
+  display: none;
+}
+
+.promo .btn {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+}
+
+/* ---------- Lista de lances ---------- */
+
+.move-list {
+  height: 260px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  font-family: monospace;
+  font-size: 14px;
+}
+
+.move-list li {
+  display: grid;
+  grid-template-columns: 2.5em 1fr 1fr;
+}
+
+/*
+  Com display: grid o <li> perde o número automático (::marker), então
+  contamos nós mesmos: counter-reset no <ol>, counter-increment em cada
+  <li>, e o ::before mostra o número como a primeira coluna.
+*/
+.move-list {
+  counter-reset: move;
+}
+
+.move-list li::before {
+  counter-increment: move;
+  content: counter(move) ".";
+  color: #808080;
+}
+
+.move-list .is-current {
+  background: #000080;
+  color: #fff;
+}
+
+.captured {
+  min-height: 2.6em;
+  margin: 8px 0 0;
+}
+
+.captured .piece {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+}

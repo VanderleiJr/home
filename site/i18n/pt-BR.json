@@ -28,7 +28,8 @@
       "libras": "🤟 libras.exe — aprenda o alfabeto manual de Libras",
       "dnd": "🐉 d&d.exe — crie seu personagem de D&D 2024",
       "teclado": "🎹 teclado.exe — aprenda a tocar teclado",
-      "bola": "⚔ bola.exe — aposte na luta de bolas"
+      "bola": "⚔ bola.exe — aposte na luta de bolas",
+      "xadrez": "♞ xadrez.exe — aprenda xadrez"
     },
     "about": {
       "title": "📝 sobre.txt - Bloco de notas",
@@ -900,5 +901,44 @@
     },
     "fast": "⏩ Velocidade 2×",
     "cycle": "Vantagens (cada classe castiga as da direita):"
+  },
+  "xadrez": {
+    "description": "Aprenda xadrez: como cada peça anda, xeque, lances especiais, notação, mates e táticas, e jogue contra o computador. HTML, CSS e JavaScript puro.",
+    "close": "Fechar e voltar à página inicial",
+    "back": "Voltar à página inicial",
+    "home": "🌴 Início",
+    "newGame": "♻ Nova partida",
+    "undo": "↶ Desfazer",
+    "flip": "⇅ Virar",
+    "board": "Tabuleiro",
+    "promote": "Promover o peão a",
+    "movesTitle": "📜 lances.txt",
+    "captured": "Capturadas:",
+    "letters": "RDTBC",
+    "white": "brancas",
+    "black": "pretas",
+    "turn": "Vez das {side}.",
+    "turnCheck": "Xeque! Vez das {side}.",
+    "checkmate": "Xeque-mate! Vitória das {winner}.",
+    "draw": {
+      "stalemate": "Afogado: empate (quem joga não tem lance e não está em xeque).",
+      "fifty": "Empate pela regra dos 50 lances.",
+      "insufficient": "Empate: material insuficiente para dar mate.",
+      "repetition": "Empate: a mesma posição pela terceira vez."
+    },
+    "pieces": {
+      "wK": "rei branco",
+      "wQ": "dama branca",
+      "wR": "torre branca",
+      "wB": "bispo branco",
+      "wN": "cavalo branco",
+      "wP": "peão branco",
+      "bK": "rei preto",
+      "bQ": "dama preta",
+      "bR": "torre preta",
+      "bB": "bispo preto",
+      "bN": "cavalo preto",
+      "bP": "peão preto"
+    }
   }
 }

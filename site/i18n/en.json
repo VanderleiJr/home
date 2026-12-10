@@ -28,7 +28,8 @@
       "libras": "🤟 libras.exe — learn the Libras manual alphabet",
       "dnd": "🐉 d&d.exe — build your D&D 2024 character",
       "teclado": "🎹 teclado.exe — learn to play the keyboard",
-      "bola": "⚔ bola.exe — bet on the ball fight"
+      "bola": "⚔ bola.exe — bet on the ball fight",
+      "xadrez": "♞ xadrez.exe — learn chess"
     },
     "about": {
       "title": "📝 about.txt - Notepad",
@@ -568,5 +569,44 @@
     },
     "fast": "⏩ 2× speed",
     "cycle": "Advantages (each class punishes the ones on the right):"
+  },
+  "xadrez": {
+    "description": "Learn chess: how each piece moves, check, special moves, notation, checkmates and tactics, and play against the computer. Plain HTML, CSS and JavaScript.",
+    "close": "Close and go back to the home page",
+    "back": "Back to the home page",
+    "home": "🌴 Home",
+    "newGame": "♻ New game",
+    "undo": "↶ Undo",
+    "flip": "⇅ Flip",
+    "board": "Chessboard",
+    "promote": "Promote the pawn to",
+    "movesTitle": "📜 moves.txt",
+    "captured": "Captured:",
+    "letters": "KQRBN",
+    "white": "White",
+    "black": "Black",
+    "turn": "{side} to move.",
+    "turnCheck": "Check! {side} to move.",
+    "checkmate": "Checkmate! {winner} wins.",
+    "draw": {
+      "stalemate": "Stalemate: a draw (the side to move has no move and is not in check).",
+      "fifty": "Draw by the fifty-move rule.",
+      "insufficient": "Draw: not enough material to checkmate.",
+      "repetition": "Draw: the same position for the third time."
+    },
+    "pieces": {
+      "wK": "white king",
+      "wQ": "white queen",
+      "wR": "white rook",
+      "wB": "white bishop",
+      "wN": "white knight",
+      "wP": "white pawn",
+      "bK": "black king",
+      "bQ": "black queen",
+      "bR": "black rook",
+      "bB": "black bishop",
+      "bN": "black knight",
+      "bP": "black pawn"
+    }
   }
 }

@@ -14,6 +14,7 @@ O código é aberto e foi escrito para ser lido: cada projeto traz comentários 
 - [🤟 libras.exe](https://vanderleijr.github.io/home/projects/libras/): flashcards do alfabeto manual e dos números da Libras, feitos por um personagem 3D (WebGL puro, feminino ou masculino) com mão articulada; sinais e movimentos medidos das animações do [VLibras](https://www.vlibras.gov.br/): jornada por níveis, contra o tempo e infinito ([código](site/projects/libras/)).
 - [🎹 teclado.exe](https://vanderleijr.github.io/home/projects/teclado/): aprenda a tocar teclado num piano virtual (toque, mouse ou teclado do computador) com som sintetizado na hora pela Web Audio API, sem arquivos de áudio: modo livre com timbres, pedal e o acorde reconhecido ao vivo; jornada por teclas brancas e pretas, escalas com dedilhado, acordes, leitura na pauta (SVG próprio), treino de ouvido e músicas de domínio público no modo "siga as teclas"; contra o tempo e sem fim ([código](site/projects/teclado/)).
 - [⚔ bola.exe](https://vanderleijr.github.io/home/projects/bola/): duas bolas lutam sozinhas numa arena (guerreiro com espada giratória, mago com magia teleguiada, arqueiro com flechas, sacerdote com feixes de luz e cura, monge que soca no choque e junta ki nos quiques, ladino com adagas pelas costas e veneno, bruxo com rajada que empurra, maldição e familiar) e você aposta em quem vence (ou escolhe a luta só para assistir); quique estilo Pong, ataques especiais, vantagens entre classes, arena que encolhe na morte súbita e carteira salva no navegador, com empréstimo ([código](site/projects/bola/)).
+- [♞ xadrez.exe](https://vanderleijr.github.io/home/projects/xadrez/): aprenda xadrez num tabuleiro de verdade (clique, arraste ou use o teclado), com peças desenhadas à mão em SVG e todas as regras (roque, en passant, promoção, xeque-mate, afogado e empates) num módulo próprio testado por perft; partida livre para dois jogadores, com a notação algébrica no idioma da página ([código](site/projects/xadrez/)).
 
 ## Estrutura
 
@@ -28,6 +29,7 @@ tools/kanjivg/            gerador dos traços do kana.exe (fora do site)
 tools/dnd/                diagnóstico e conferência do extrator do d&d.exe (fora do site)
 tools/teclado/            testes da teoria musical e das lições do teclado.exe (fora do site)
 tools/bola/               simulação de lutas e testes das apostas do bola.exe (fora do site)
+tools/xadrez/             testes das regras do xadrez.exe (fora do site)
 ```
 
 ## d&d.exe
@@ -51,6 +53,7 @@ npm run kanjivg  # regera os traços do kana.exe a partir do KanjiVG
 npm run kana:check  # testa o reconhecedor de escrita do kana.exe
 npm run teclado:check  # testa a teoria musical e as lições do teclado.exe
 npm run bola:check     # simula lutas (balanceamento) e testa as apostas do bola.exe
+npm run xadrez:check   # testa as regras do xadrez.exe (perft, FEN, notação, finais)
 ```
 
 O céu segue a hora local (sol de dia; lua, céu escuro e faróis à noite); para ver outro horário, use `?hora=21:30` na URL.

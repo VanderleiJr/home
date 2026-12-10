@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>xadrez.exe ✦ Vand Jr</title>
+    <meta
+      name="description"
+      content="Aprenda xadrez: como cada peça anda, xeque, lances especiais, notação, mates e táticas, e jogue contra o computador. HTML, CSS e JavaScript puro."
+      data-i18n-attr="content:xadrez.description"
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>"
+    />
+    <!-- Cenário e tradução compartilhados com todas as páginas. -->
+    <link rel="stylesheet" href="../../assets/scene.css" />
+    <!-- Sem defer: precisam rodar antes da primeira pintura (veja os arquivos). -->
+    <script src="../../assets/scene.js"></script>
+    <script src="../../assets/i18n.js"></script>
+    <!-- Visual Win98 compartilhado (janelas, botões, barra de tarefas). -->
+    <link rel="stylesheet" href="../../assets/win98.css" />
+    <link rel="stylesheet" href="xadrez.css" />
+    <!-- Arrastar, minimizar e relógio: comportamento compartilhado das janelas. -->
+    <script src="../../assets/desktop.js" defer></script>
+    <script src="chess.js" defer></script>
+    <script src="pieces.js" defer></script>
+    <script src="xadrez.js" defer></script>
+  </head>
+  <body>
+    <div class="scene" aria-hidden="true">
+      <div class="sun"></div>
+      <div class="moon"></div>
+      <div class="floor"><div class="plane"></div></div>
+    </div>
+
+    <!-- Textos em português com chaves data-i18n*: o i18n.js traduz (site/i18n/*.json). -->
+    <main class="desktop desktop-flow">
+      <section class="window win-board" aria-labelledby="board-title">
+        <div class="titlebar">
+          <h1 class="titlebar-text" id="board-title">♞ xadrez.exe</h1>
+          <div class="titlebar-controls">
+            <!-- O "fechar" é um link: sai do jogo e volta para a página inicial. -->
+            <a
+              class="btn btn-close"
+              href="../../"
+              aria-label="Fechar e voltar à página inicial"
+              title="Voltar à página inicial"
+              data-i18n-attr="aria-label:xadrez.close, title:xadrez.back"
+            ></a>
+          </div>
+        </div>
+        <div class="window-body">
+          <p class="board-toolbar">
+            <button type="button" class="btn" data-action="new">
+              <span data-i18n="xadrez.newGame">♻ Nova partida</span>
+            </button>
+            <button type="button" class="btn" data-action="undo">
+              <span data-i18n="xadrez.undo">↶ Desfazer</span>
+            </button>
+            <button type="button" class="btn" data-action="flip">
+              <span data-i18n="xadrez.flip">⇅ Virar</span>
+            </button>
+          </p>
+          <!--
+            O tabuleiro: 64 botões numa grade CSS, montados pelo xadrez.js.
+            Botões de verdade: dá para jogar com Tab, setas e Enter, e o
+            leitor de tela lê "e4, cavalo branco". touch-action: none (no
+            CSS) deixa arrastar as peças com o dedo sem rolar a página.
+          -->
+          <div class="board-frame">
+            <div
+              class="board"
+              role="group"
+              aria-label="Tabuleiro"
+              data-i18n-attr="aria-label:xadrez.board"
+            ></div>
+            <!-- Escolha da promoção: aparece por cima do tabuleiro. -->
+            <div
+              class="promo"
+              role="dialog"
+              aria-label="Promover o peão a"
+              data-i18n-attr="aria-label:xadrez.promote"
+              hidden
+            ></div>
+          </div>
+          <!-- role="status": o leitor de tela anuncia a vez, o xeque e o mate. -->
+          <p class="statusbar board-status" role="status"></p>
+        </div>
+      </section>
+
+      <section class="window win-moves" aria-labelledby="moves-title">
+        <div class="titlebar">
+          <h2
+            class="titlebar-text"
+            id="moves-title"
+            data-i18n="xadrez.movesTitle"
+          >
+            📜 lances.txt
+          </h2>
+        </div>
+        <div class="window-body">
+          <!-- Os lances em pares (brancas e pretas), em notação algébrica. -->
+          <ol class="field move-list"></ol>
+          <p class="captured">
+            <span data-i18n="xadrez.captured">Capturadas:</span>
+            <span class="captured-w"></span>
+            <span class="captured-b"></span>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="taskbar">
+      <a class="btn start-button" href="../../" data-i18n="xadrez.home"
+        >🌴 Início</a
+      >
+      <!-- Um botão por janela minimizável, criado pelo assets/desktop.js. -->
+      <div class="tasks"></div>
+      <div class="tray">
+        <select
+          class="lang-select"
+          aria-label="Idioma"
+          data-lang-select
+          data-i18n-attr="aria-label:common.language"
+        >
+          <option value="pt-BR" lang="pt-BR">Português</option>
+        </select>
+        <!-- Relógio da bandeja, preenchido pelo assets/desktop.js. -->
+        <time class="clock">--:--</time>
+      </div>
+    </footer>
+  </body>
+</html>
