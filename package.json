@@ -12,7 +12,8 @@
     "kana:check": "node tools/kanjivg/check.js",
     "dnd:check": "node tools/dnd/check.js",
     "teclado:check": "node tools/teclado/check.js",
-    "bola:check": "node tools/bola/check.js"
+    "bola:check": "node tools/bola/check.js",
+    "xadrez:check": "node tools/xadrez/check.js"
   },
   "devDependencies": {
     "html-validate": "^11.21.1",
