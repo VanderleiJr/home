@@ -4,6 +4,19 @@ O que muda no site a cada versão. A numeração segue o [SemVer](https://semver
 patch (0.2.1) = correções; minor (0.3.0) = projeto novo ou funcionalidade grande; major = mudança que quebra algo
 (URLs, dados salvos no navegador). A série 0.x é o site em desenvolvimento, ainda não divulgado; a 1.0.0 será o lançamento.
 
+## 0.10.0 — 2026-12-10
+
+### Novo
+
+- **xadrez.exe**: página nova para aprender xadrez, no mesmo jeito do kana.exe e do teclado.exe. A Jornada tem 29 níveis
+  com estrelas: o tabuleiro e o nome das casas, como cada peça anda, as regras (xeque, roque, en passant, promoção), a
+  notação, mates em 1 e em 2 e táticas (garfo, cravada, espeto e ataque descoberto). Mates e táticas são posições
+  compostas à mão, conferidas pelo motor. No Modo livre, ⏱ contra o tempo e ∞ sem fim, com recordes.
+- **xadrez.exe**: partida no tabuleiro contra alguém do seu lado ou contra o computador, em três níveis (iniciante, fácil
+  e médio), escolhendo a cor das suas peças. O placar de cada nível e a partida em andamento ficam salvos no navegador.
+- **xadrez.exe**: a lista de lances mostra a peça e o nome dela, e dá para jogar digitando o lance na notação (aceita
+  "Ce4" no lugar de "Cxe4").
+
 ## 0.9.0 — 2026-12-09
 
 ### Novo
