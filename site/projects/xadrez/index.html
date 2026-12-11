@@ -114,10 +114,46 @@
                 </section>
               </fieldset>
             </form>
-            <p class="free-hint" data-i18n="xadrez.freeHint">
-              Fora das lições, o tabuleiro é livre: jogue com alguém do seu
-              lado.
-            </p>
+            <!--
+              Partida no tabuleiro: contra alguém do seu lado ou contra o
+              computador. <select> com name: o JS lê form.elements.opponent.
+            -->
+            <form class="match">
+              <fieldset>
+                <legend data-i18n="xadrez.matchTitle">Partida</legend>
+                <label class="match-field">
+                  <span data-i18n="xadrez.opponent">Adversário:</span>
+                  <select name="opponent">
+                    <option value="human" data-i18n="xadrez.oppHuman">
+                      👥 Alguém do seu lado
+                    </option>
+                    <option value="1" data-i18n="xadrez.opp1">
+                      🤖 Computador · iniciante
+                    </option>
+                    <option value="2" data-i18n="xadrez.opp2">
+                      🤖 Computador · fácil
+                    </option>
+                    <option value="3" data-i18n="xadrez.opp3">
+                      🤖 Computador · médio
+                    </option>
+                  </select>
+                </label>
+                <label class="match-field">
+                  <span data-i18n="xadrez.color">Suas peças:</span>
+                  <select name="color">
+                    <option value="w" data-i18n="xadrez.colorW">Brancas</option>
+                    <option value="b" data-i18n="xadrez.colorB">Pretas</option>
+                    <option value="random" data-i18n="xadrez.colorRandom">
+                      Sorteio
+                    </option>
+                  </select>
+                </label>
+                <button type="submit" class="btn" data-i18n="xadrez.newMatch">
+                  ♻ Começar partida
+                </button>
+                <p class="match-score"></p>
+              </fieldset>
+            </form>
           </div>
 
           <!-- Tela 2: a lição do nível — uma dica e uma demonstração. -->

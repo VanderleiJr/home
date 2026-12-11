@@ -21,7 +21,7 @@
   const Chess =
     typeof module === "object" && module.exports
       ? require("./chess.js")
-      : window.Chess;
+      : globalThis.Chess;
   const { fileOf, rankOf, typeOf, colorOf } = Chess;
 
   const VALUE = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 0 };
@@ -138,9 +138,29 @@
     faz um nível "fácil" errar como gente.
   */
   function bestMove(pos, { depth = 2, noise = 0, rng = Math.random } = {}) {
-    const scored = scoreMoves(pos, depth);
-    if (!scored.length) return null;
-    const good = scored.filter((s) => s.score >= scored[0].score - noise);
+    nodes = 0;
+    /*
+      Janela na raiz: só interessam os lances a até `noise` do melhor.
+      Cada lance é buscado com alfa = (melhor até agora − noise): os
+      piores "falham por baixo" logo, e a poda corta quase tudo deles.
+    */
+    let best = -Infinity;
+    const near = [];
+    for (const move of order(Chess.moves(pos))) {
+      const alpha = best - noise - 1;
+      const score = -negamax(
+        Chess.play(pos, move),
+        depth - 1,
+        -Infinity,
+        -alpha,
+        1,
+      );
+      if (score <= alpha) continue;
+      near.push({ move, score });
+      best = Math.max(best, score);
+    }
+    if (!near.length) return null;
+    const good = near.filter((s) => s.score >= best - noise);
     return good[Math.floor(rng() * good.length)];
   }
 
@@ -198,6 +218,7 @@
     },
   };
 
+  // globalThis: a mesma linha serve à página (window) e ao Web Worker (self).
   if (typeof module === "object" && module.exports) module.exports = Engine;
-  else window.Engine = Engine;
+  else globalThis.Engine = Engine;
 })();

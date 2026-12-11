@@ -433,11 +433,6 @@ kbd {
   background: linear-gradient(#e6d0ff, var(--face));
 }
 
-.free-hint {
-  color: #444;
-  text-align: center;
-}
-
 .intro-title,
 .end-title {
   margin: 0 0 8px;
@@ -750,4 +745,32 @@ kbd {
 /* O status ("Vez das brancas") é da partida livre: some durante as lições. */
 .is-lesson .board-status {
   display: none;
+}
+
+/* ---------- Partida (menu) ---------- */
+
+.match {
+  margin-top: 10px;
+}
+
+/* Rótulo à esquerda, campo à direita; cada um ocupa a linha inteira do fieldset. */
+.match-field {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.match .btn {
+  flex-basis: 100%;
+  padding: 6px;
+}
+
+.match-score {
+  flex-basis: 100%;
+  margin: 6px 0 0;
+  color: #444;
+  text-align: center;
 }

@@ -441,5 +441,5 @@
   };
 
   if (typeof module === "object" && module.exports) module.exports = Chess;
-  else window.Chess = Chess;
+  else globalThis.Chess = Chess;
 })();

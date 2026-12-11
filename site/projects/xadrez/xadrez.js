@@ -26,6 +26,9 @@ let store = {
   journey: {}, // id do nível → estrelas (0 a 3)
   best: {}, // assuntos do modo livre ("board+pieces") → { timed, streak }
   game: [], // lances da partida livre, em "de-para"
+  // Adversário da partida: "human" (alguém do lado) ou o nível do computador.
+  vs: { opponent: "human", color: "w" },
+  score: {}, // nível do computador → { win, draw, loss }
   settings: { flipped: false },
 };
 
@@ -35,6 +38,7 @@ try {
     store = {
       ...store,
       ...saved,
+      vs: { ...store.vs, ...saved.vs },
       settings: { ...store.settings, ...saved.settings },
     };
 } catch {
@@ -365,7 +369,7 @@ const board = createBoard($(".board"), $(".promo"), {
   // Na lição e no resultado, o tabuleiro é da pergunta; no menu, da partida.
   onMove: (move) => {
     if (screen === "game") onLessonMove(move);
-    else if (screen === "menu") onFreeMove(move);
+    else if (screen === "menu") playFree(move);
   },
   onPick: (sq) => screen === "game" && onLessonPick(sq),
 });
@@ -390,7 +394,82 @@ const gameStatus = (pos) =>
 
 const OVER = ["checkmate", "stalemate", "fifty", "insufficient", "repetition"];
 
-function onFreeMove(move) {
+// ---------- O computador como adversário ----------
+
+/*
+  Os níveis: quantos lances o motor olha à frente (depth) e quanto
+  pior que o melhor um lance pode ser para entrar no sorteio (noise,
+  em centésimos de peão). Fraco de propósito: o iniciante entrega
+  peças, o médio já pune descuidos.
+*/
+const LEVELS_AI = {
+  1: { depth: 1, noise: 200 },
+  2: { depth: 2, noise: 80 },
+  3: { depth: 3, noise: 25 },
+};
+
+const vsComputer = () => store.vs.opponent !== "human";
+const computerTurn = () =>
+  vsComputer() &&
+  current.turn !== store.vs.color &&
+  !OVER.includes(gameStatus(current));
+
+/*
+  O Worker pensa fora da tela. Sem Worker (arquivo aberto direto do
+  disco, por exemplo), o motor roda aqui mesmo — a página só congela
+  um pouco enquanto ele pensa.
+*/
+let worker = null;
+try {
+  worker = new Worker("engine-worker.js");
+} catch {
+  worker = null;
+}
+
+// Cada pedido tem um número: resposta de um pedido velho (desfeito, nova partida) é ignorada.
+let thinkId = 0;
+let thinking = false;
+
+function think() {
+  if (!computerTurn()) return;
+  const id = ++thinkId;
+  const fen = Chess.toFEN(current);
+  const { depth, noise } = LEVELS_AI[store.vs.opponent];
+  thinking = true;
+  renderFree();
+  const started = performance.now();
+  const reply = ({ from, to, promotion }) => {
+    if (id !== thinkId || Chess.toFEN(current) !== fen) return;
+    // Uma pausa mínima: resposta instantânea parece que nem pensou.
+    const wait = Math.max(0, 450 - (performance.now() - started));
+    setTimeout(() => {
+      if (id !== thinkId) return;
+      thinking = false;
+      const move = Chess.moves(current).find(
+        (m) => m.from === from && m.to === to && m.promotion === promotion,
+      );
+      if (move) playFree(move);
+      else renderFree();
+    }, wait);
+  };
+  if (worker) {
+    worker.onmessage = ({ data }) => data.id === id && reply(data);
+    worker.postMessage({ id, fen, depth, noise });
+  } else {
+    setTimeout(() => {
+      const best = Engine.bestMove(current, { depth, noise });
+      reply(best ? best.move : {});
+    }, 50);
+  }
+}
+
+function stopThinking() {
+  thinkId++;
+  thinking = false;
+}
+
+// Joga um lance na partida (de quem for a vez) e chama o computador, se for o caso.
+function playFree(move) {
   history.push({
     pos: current,
     move,
@@ -398,24 +477,54 @@ function onFreeMove(move) {
   });
   current = Chess.play(current, move);
   store.game = history.map((h) => uciOf(h.move));
+  recordResult();
   save();
   renderFree();
+  think();
+}
+
+/*
+  Placar contra o computador, por nível. A partida conta uma vez só:
+  store.counted guarda quantos lances ela tinha quando foi contada.
+*/
+function recordResult() {
+  const state = gameStatus(current);
+  if (!vsComputer() || !OVER.includes(state)) return;
+  if (store.counted === history.length) return;
+  store.counted = history.length;
+  const level = store.vs.opponent;
+  const score = (store.score[level] ??= { win: 0, draw: 0, loss: 0 });
+  if (state !== "checkmate") score.draw++;
+  else if (current.turn === store.vs.color) score.loss++;
+  else score.win++;
+  renderMatch();
 }
 
 function renderFree() {
   const last = history.at(-1);
+  // Só desenha se o tabuleiro for da partida (numa lição, ele é da pergunta).
+  if (screen !== "menu") return;
   board.set(current, {
     last: last?.move,
-    canMove: (pos) => !OVER.includes(gameStatus(pos)),
+    // Contra o computador, só as suas peças, e só enquanto ele não pensa.
+    canMove: (pos) =>
+      !OVER.includes(gameStatus(pos)) &&
+      !thinking &&
+      (!vsComputer() || pos.turn === store.vs.color),
   });
 
   // Status: de quem é a vez, xeque, ou como a partida terminou.
   const side = t(current.turn === "w" ? "white" : "black");
   const winner = t(current.turn === "w" ? "black" : "white");
   const state = gameStatus(current);
-  statusEl.textContent =
-    state === "checkmate"
-      ? t("checkmate", { winner })
+  // Contra o computador, o mate diz quem ganhou: você ou ele.
+  const mine = vsComputer() && current.turn !== store.vs.color;
+  statusEl.textContent = thinking
+    ? t("thinking")
+    : state === "checkmate"
+      ? vsComputer()
+        ? t(mine ? "youWin" : "youLose")
+        : t("checkmate", { winner })
       : state && state !== "check"
         ? t(`draw.${state}`)
         : t(state === "check" ? "turnCheck" : "turn", { side });
@@ -503,7 +612,11 @@ $(".san-form").addEventListener("submit", (event) => {
   const input = $(".san-input");
   const text = input.value.trim();
   if (!text) return;
-  const move = !OVER.includes(gameStatus(current)) && readTyped(current, text);
+  // Contra o computador, só na sua vez (e não enquanto ele pensa).
+  const myTurn =
+    !thinking && (!vsComputer() || current.turn === store.vs.color);
+  const move =
+    myTurn && !OVER.includes(gameStatus(current)) && readTyped(current, text);
   const message = $(".san-message");
   if (!move) {
     message.textContent = t("sanInvalid", { text });
@@ -512,24 +625,78 @@ $(".san-form").addEventListener("submit", (event) => {
   }
   message.textContent = "";
   input.value = "";
-  onFreeMove(move);
+  playFree(move);
 });
 
-$("[data-action=new]").addEventListener("click", () => {
+/*
+  Nova partida com o adversário e a cor escolhidos no menu. Contra o
+  computador, o tabuleiro vira para o seu lado; se ele joga de
+  brancas, já começa pensando.
+*/
+function newGame() {
+  stopThinking();
+  const form = $(".match");
+  const opponent = form.elements.opponent.value;
+  let color = form.elements.color.value;
+  if (color === "random") color = Math.random() < 0.5 ? "w" : "b";
+  store.vs = { opponent, color };
   history = [];
   current = Chess.parseFEN(Chess.START);
   store.game = [];
+  store.counted = null;
+  if (opponent !== "human") {
+    store.settings.flipped = color === "b";
+    board.flip(store.settings.flipped);
+  }
+  save();
+  renderMatch();
+  renderFree();
+  think();
+}
+
+$("[data-action=new]").addEventListener("click", newGame);
+$(".match").addEventListener("submit", (event) => {
+  event.preventDefault();
+  newGame();
+  $(".win-board").scrollIntoView({ block: "nearest", behavior: "smooth" });
+});
+
+/*
+  Desfazer: contra o computador, volta até ser a sua vez de novo (o
+  lance dele e o seu); se ele está pensando, só o seu.
+*/
+$("[data-action=undo]").addEventListener("click", () => {
+  stopThinking();
+  do {
+    const last = history.pop();
+    if (!last) break;
+    current = last.pos;
+  } while (vsComputer() && current.turn !== store.vs.color);
+  store.game = history.map((h) => uciOf(h.move));
+  store.counted = null;
   save();
   renderFree();
 });
 
-$("[data-action=undo]").addEventListener("click", () => {
-  const last = history.pop();
-  if (!last) return;
-  current = last.pos;
-  store.game = history.map((h) => uciOf(h.move));
-  save();
-  renderFree();
+// O quadro "Partida" do menu: as escolhas atuais e o placar do nível.
+function renderMatch() {
+  const form = $(".match");
+  form.elements.opponent.value = store.vs.opponent;
+  const level = form.elements.opponent.value;
+  const score = store.score[level];
+  $(".match-score").textContent =
+    level === "human"
+      ? t("matchHuman")
+      : t("matchScore", score ?? { win: 0, draw: 0, loss: 0 });
+}
+
+$(".match").elements.opponent.addEventListener("change", () => {
+  const level = $(".match").elements.opponent.value;
+  const score = store.score[level];
+  $(".match-score").textContent =
+    level === "human"
+      ? t("matchHuman")
+      : t("matchScore", score ?? { win: 0, draw: 0, loss: 0 });
 });
 
 $("[data-action=flip]").addEventListener("click", () => {
@@ -1150,8 +1317,16 @@ i18n.ready.then(() => {
   for (const text of store.game) {
     const move = fromUci(current, text);
     if (!move) break;
-    onFreeMove(move);
+    history.push({
+      pos: current,
+      move,
+      san: Chess.san(current, move, t("letters")),
+    });
+    current = Chess.play(current, move);
   }
+  $(".match").elements.color.value = store.vs.color;
+  renderMatch();
   renderJourney();
   show("menu");
+  think(); // partida salva na vez do computador: ele retoma
 });
