@@ -29,7 +29,8 @@
       "dnd": "🐉 d&d.exe — crie seu personagem de D&D 2024",
       "teclado": "🎹 teclado.exe — aprenda a tocar teclado",
       "bola": "⚔ bola.exe — aposte na luta de bolas",
-      "xadrez": "♞ xadrez.exe — aprenda xadrez"
+      "xadrez": "♞ xadrez.exe — aprenda xadrez",
+      "coreano": "한 coreano.exe — aprenda o hangul, o alfabeto coreano"
     },
     "about": {
       "title": "📝 sobre.txt - Bloco de notas",
@@ -1139,5 +1140,14 @@
     "streakOver": "Fim da sequência!",
     "newRecord": "🏆 Novo recorde!",
     "hit": "✔ Isso!"
+  },
+  "coreano": {
+    "description": "Jogo para aprender o hangul, o alfabeto coreano: monte e desmonte os blocos silábicos, leia sílabas e palavras, com jornada por níveis, desafio contra o tempo e modo infinito. HTML, CSS e JavaScript puro.",
+    "close": "Fechar e voltar à página inicial",
+    "back": "Voltar à página inicial",
+    "intro": "Aprenda o hangul, o alfabeto coreano: cada sílaba é um bloco montado com letras. Aprenda as letras, monte os blocos e leia palavras.",
+    "soon": "🚧 Em construção",
+    "home": "🌴 Início",
+    "saved": "Progresso salvo neste navegador"
   }
 }

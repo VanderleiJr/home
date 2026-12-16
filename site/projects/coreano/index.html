@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>coreano.exe ✦ Vand Jr</title>
+    <meta
+      name="description"
+      content="Jogo para aprender o hangul, o alfabeto coreano: monte e desmonte os blocos silábicos, leia sílabas e palavras, com jornada por níveis, desafio contra o tempo e modo infinito. HTML, CSS e JavaScript puro."
+      data-i18n-attr="content:coreano.description"
+    />
+    <!-- Favicon em SVG inline: um "한" (han, de hangul) desenhado como texto. -->
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>한</text></svg>"
+    />
+    <!-- Cenário e tradução compartilhados com todas as páginas. -->
+    <link rel="stylesheet" href="../../assets/scene.css" />
+    <!-- Sem defer: precisam rodar antes da primeira pintura (veja os arquivos). -->
+    <script src="../../assets/scene.js"></script>
+    <script src="../../assets/i18n.js"></script>
+    <!-- Visual Win98 compartilhado (janelas, botões, barra de tarefas). -->
+    <link rel="stylesheet" href="../../assets/win98.css" />
+    <link rel="stylesheet" href="coreano.css" />
+    <!-- Arrastar, minimizar e relógio: comportamento compartilhado das janelas. -->
+    <script src="../../assets/desktop.js" defer></script>
+  </head>
+  <body>
+    <div class="scene" aria-hidden="true">
+      <div class="sun"></div>
+      <div class="moon"></div>
+      <div class="floor"><div class="plane"></div></div>
+    </div>
+
+    <!-- Textos em português com chaves data-i18n*: o i18n.js traduz (site/i18n/*.json). -->
+    <main class="desktop desktop-flow">
+      <section class="window win-game" aria-labelledby="game-title">
+        <div class="titlebar">
+          <h1 class="titlebar-text" id="game-title">
+            <span lang="ko">한</span> coreano.exe
+          </h1>
+          <div class="titlebar-controls">
+            <!-- O "fechar" é um link: sai do jogo e volta para a página inicial. -->
+            <a
+              class="btn btn-close"
+              href="../../"
+              aria-label="Fechar e voltar à página inicial"
+              title="Voltar à página inicial"
+              data-i18n-attr="aria-label:coreano.close, title:coreano.back"
+            ></a>
+          </div>
+        </div>
+
+        <div class="window-body">
+          <p class="intro" data-i18n="coreano.intro">
+            Aprenda o hangul, o alfabeto coreano: cada sílaba é um bloco montado
+            com letras. Aprenda as letras, monte os blocos e leia palavras.
+          </p>
+          <!--
+            Lang="ko" diz ao navegador que o texto é coreano: ele escolhe uma
+            fonte com esses caracteres e os leitores de tela leem em coreano.
+          -->
+          <p class="field hero" lang="ko">한글</p>
+          <p class="statusbar" data-i18n="coreano.soon">🚧 Em construção</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="taskbar">
+      <a class="btn start-button" href="../../" data-i18n="coreano.home"
+        >🌴 Início</a
+      >
+      <!-- Um botão por janela minimizável, criado pelo assets/desktop.js. -->
+      <div class="tasks"></div>
+      <span class="taskbar-hint" data-i18n="coreano.saved"
+        >Progresso salvo neste navegador</span
+      >
+      <div class="tray">
+        <select
+          class="lang-select"
+          aria-label="Idioma"
+          data-lang-select
+          data-i18n-attr="aria-label:common.language"
+        >
+          <option value="pt-BR" lang="pt-BR">Português</option>
+        </select>
+        <!-- Relógio da bandeja, preenchido pelo assets/desktop.js. -->
+        <time class="clock">--:--</time>
+      </div>
+    </footer>
+  </body>
+</html>

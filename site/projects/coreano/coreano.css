@@ -1,0 +1,39 @@
+/*
+  Estilo do coreano.exe. O visual Windows 98 (janelas, botões, campos,
+  barra de tarefas) vem do assets/win98.css, e o cenário de fundo do
+  assets/scene.css — os mesmos da página inicial. Aqui fica só o que é
+  deste jogo.
+*/
+
+/*
+  Sem web fonts: uma pilha de fontes coreanas que já vêm instaladas em
+  cada sistema (Android/Linux, Windows, Mac). O navegador usa a primeira
+  que encontrar; se nenhuma existir, ele ainda procura sozinho uma fonte
+  com os caracteres (font fallback).
+*/
+:root {
+  --font-ko:
+    "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo",
+    sans-serif;
+}
+
+[lang="ko"] {
+  font-family: var(--font-ko);
+}
+
+/* ---------- Janelas: largura de cada uma no fluxo da página ---------- */
+
+.win-game {
+  flex: 0 1 500px;
+}
+
+/* ---------- Conteúdo ---------- */
+
+.hero {
+  margin: 12px 0;
+  padding: 16px;
+  text-align: center;
+  font-size: 4rem;
+  line-height: 1.2;
+  background: #fff;
+}

@@ -29,7 +29,8 @@
       "dnd": "🐉 d&d.exe — build your D&D 2024 character",
       "teclado": "🎹 teclado.exe — learn to play the keyboard",
       "bola": "⚔ bola.exe — bet on the ball fight",
-      "xadrez": "♞ xadrez.exe — learn chess"
+      "xadrez": "♞ xadrez.exe — learn chess",
+      "coreano": "한 coreano.exe — learn hangul, the Korean alphabet"
     },
     "about": {
       "title": "📝 about.txt - Notepad",
@@ -807,5 +808,14 @@
     "streakOver": "Streak over!",
     "newRecord": "🏆 New record!",
     "hit": "✔ Yes!"
+  },
+  "coreano": {
+    "description": "Game to learn hangul, the Korean alphabet: build and take apart syllable blocks, read syllables and words, with a level journey, a timed challenge and an endless mode. Plain HTML, CSS and JavaScript.",
+    "close": "Close and go back to the home page",
+    "back": "Back to the home page",
+    "intro": "Learn hangul, the Korean alphabet: each syllable is a block built from letters. Learn the letters, build the blocks and read words.",
+    "soon": "🚧 Under construction",
+    "home": "🌴 Home",
+    "saved": "Progress saved in this browser"
   }
 }
