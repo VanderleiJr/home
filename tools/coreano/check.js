@@ -6,6 +6,7 @@
   - montar/desmontar: todas as 11.172 sílabas do Unicode, ida e volta;
   - pronúncia e romanização contra palavras de grafia oficial conhecida
     (placas, mapas e dicionários usam a Romanização Revisada);
+  - palavras: romanização esperada, ids e significados nos dois idiomas;
   - lições: para cada nível, milhares de perguntas sorteadas — todas
     com 4 alternativas distintas e uma só certa, só com letras já
     estudadas, e a resposta certa aceita / uma errada recusada.
@@ -13,6 +14,11 @@
 const assert = require("node:assert/strict");
 const Hangul = require("../../site/projects/coreano/hangul.js");
 const Lessons = require("../../site/projects/coreano/lessons.js");
+const { WORDS: WORD_LEVELS } = require("../../site/projects/coreano/words.js");
+const I18N = {
+  "pt-BR": require("../../site/i18n/pt-BR.json"),
+  en: require("../../site/i18n/en.json"),
+};
 
 // Aleatório com semente: o teste dá sempre o mesmo resultado.
 let seed = 42;
@@ -155,6 +161,38 @@ check("regras não atravessam espaços", () => {
   assert.equal(Hangul.romanize("abc 가"), "abc ga");
 });
 
+// ---------- Palavras ----------
+
+const allWords = Object.values(WORD_LEVELS).flat();
+
+check("palavras: ids e hangul únicos", () => {
+  const ids = allWords.map(([id]) => id);
+  const hanguls = allWords.map(([, hangul]) => hangul);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(new Set(hanguls).size, hanguls.length);
+});
+
+for (const [id, hangul, roman] of allWords) {
+  check(`palavra ${hangul} → ${roman}`, () => {
+    assert.equal(Hangul.romanize(hangul), roman);
+  });
+}
+
+// Significados: todo id traduzido, e sem dois iguais (seriam duas certas).
+for (const [lang, dict] of Object.entries(I18N)) {
+  check(`significados em ${lang}`, () => {
+    const meanings = dict.coreano.words;
+    for (const [id] of allWords) assert.ok(meanings[id], `${lang}: ${id}`);
+    const texts = allWords.map(([id]) => meanings[id]);
+    assert.equal(new Set(texts).size, texts.length, `${lang}: repetidos`);
+    assert.equal(
+      Object.keys(meanings).length,
+      allWords.length,
+      `${lang}: sobra`,
+    );
+  });
+}
+
 // ---------- Lições ----------
 
 check("níveis com ids únicos e itens válidos", () => {
@@ -164,8 +202,9 @@ check("níveis com ids únicos e itens válidos", () => {
     const items = Lessons.itemsOf(level);
     assert.ok(items.length >= 3, level.id);
     for (const item of items) {
+      // Letra solta, sílaba ou palavra (só sílabas e espaços).
       assert.ok(
-        Hangul.isSyllable(item) || item in Hangul.JAMO,
+        item in Hangul.JAMO || /^[가-힣]+( [가-힣]+)*$/u.test(item),
         `${level.id}: ${item}`,
       );
     }
@@ -183,7 +222,13 @@ check("todas as letras e todos os tipos de pergunta aparecem", () => {
     assert.ok(letters.has(jamo), jamo);
   }
   const kinds = new Set(Lessons.LEVELS.flatMap((l) => l.kinds));
-  assert.deepEqual([...kinds].sort(), ["build", "read", "reverse", "split"]);
+  assert.deepEqual([...kinds].sort(), [
+    "build",
+    "meaning",
+    "read",
+    "reverse",
+    "split",
+  ]);
 });
 
 // Letras de um texto de alternativa (hangul solto ou "ㄷ + ㅏ + ㄺ").
@@ -197,7 +242,8 @@ const lettersIn = (text) =>
 for (const level of Lessons.LEVELS) {
   check(`perguntas de ${level.id}`, () => {
     const items = Lessons.itemsOf(level);
-    const seen = level.letters ? new Set(Lessons.seenLetters(level)) : null;
+    const seen =
+      level.type === "syllable" ? null : new Set(Lessons.seenItems(level));
     for (let n = 0; n < 2000; n++) {
       const item = items[Math.floor(random() * items.length)];
       const q = Lessons.makeQuestion(level, item, random);
@@ -233,8 +279,12 @@ for (const level of Lessons.LEVELS) {
         if (q.kind === "reverse") {
           assert.notEqual(Lessons.readingOf(wrong), q.reading, where);
         }
-        // Só letras já estudadas (nos níveis de letras soltas).
+        // Só letras/palavras já estudadas (nos níveis que não são de sílabas).
         if (seen && q.kind === "reverse") assert.ok(seen.has(wrong), where);
+        if (q.kind === "meaning") {
+          const seenIds = new Set([...seen].map(Lessons.meaningOf));
+          assert.ok(seenIds.has(wrong), `${where}: ${wrong}`);
+        }
         // Nos de sílabas, só letras do próprio nível.
         if (!seen) {
           const allowed = new Set([

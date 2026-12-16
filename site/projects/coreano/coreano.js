@@ -225,6 +225,12 @@ function currentLevel() {
 function levelName(level) {
   if (level.review) return `${t("review")}: ${t(`stages.${level.group}`)}`;
   if (level.letters) return [...level.letters].join(" ");
+  if (level.words) {
+    return `${level.words
+      .slice(0, 3)
+      .map(([, hangul]) => hangul)
+      .join(" ")} …`;
+  }
   const finals = level.finals.filter(Boolean);
   const initials = [...level.initials];
   const sample = finals.length
@@ -449,7 +455,7 @@ function pick() {
 const randomOf = (list) => list[Math.floor(Math.random() * list.length)];
 
 // Perguntas cujo enunciado é hangul (as outras mostram a leitura).
-const KOREAN_PROMPT = new Set(["read", "split"]);
+const KOREAN_PROMPT = new Set(["read", "split", "meaning"]);
 
 function next() {
   if (session.over) return;
@@ -476,6 +482,8 @@ function next() {
   front.lang = koPrompt ? "ko" : "en";
   front.classList.toggle("is-latin", !koPrompt);
   front.textContent = q.prompt;
+  // Quantos caracteres: o CSS encolhe a fonte para palavras longas caberem.
+  front.style.setProperty("--chars", q.prompt.length);
 
   // Digitar só vale no "Como se lê?"; os outros tipos seguem com botões.
   const typed = q.kind === "read" && session.settings.answer === "type";
@@ -498,7 +506,11 @@ function next() {
         // O número é o atalho de teclado (teclas 1 a 4).
         const key = document.createElement("kbd");
         key.textContent = i + 1;
-        const text = koreanChoices ? korean(choice) : choice;
+        const text = koreanChoices
+          ? korean(choice)
+          : q.kind === "meaning"
+            ? t(`words.${choice}`)
+            : choice;
         button.append(key, " ", text);
         return button;
       }),
@@ -575,21 +587,41 @@ function answer(given, typed = false) {
   score(hit);
 
   // Vira a carta: o verso mostra o hangul e a leitura, verde ou vermelho.
-  back.lang = "ko";
-  back.textContent = `${q.item} ${q.reading}`;
+  // O verso: o hangul grande e a leitura embaixo.
+  const reading = document.createElement("small");
+  reading.textContent = q.reading;
+  back.replaceChildren(korean(q.item), reading);
+  back.style.setProperty("--chars", q.item.length);
   card.classList.add("is-flipped", hit ? "is-hit" : "is-miss");
 
   if (hit) {
-    feedback.textContent = `${t("hit")} +${10 * combo()}`;
+    feedback.replaceChildren(`${t("hit")} +${10 * combo()}`);
     // Montou outro bloco com a mesma leitura (갓 por 갖): também vale.
     const built =
       q.kind === "build" &&
       Hangul.compose(given.initial, given.vowel, given.final);
     if (built && built !== q.item) {
-      feedback.textContent += ` · ${t("alsoRight", { block: q.item })}`;
+      feedback.append(` · ${t("alsoRight", { block: q.item })}`);
     }
   } else {
-    feedback.textContent = `${t("miss")} ${q.kind === "build" ? q.item : q.answer}`;
+    // A resposta certa, em hangul quando é hangul.
+    const right =
+      q.kind === "meaning"
+        ? t(`words.${q.answer}`)
+        : q.kind === "build" || q.kind === "reverse" || q.kind === "split"
+          ? korean(q.kind === "build" ? q.item : q.answer)
+          : q.answer;
+    feedback.replaceChildren(`${t("miss")} `, right);
+  }
+  // Palavras: o significado e, se a fala difere da escrita, a pronúncia.
+  const id = Lessons.meaningOf(q.item);
+  if (id) {
+    // Na pergunta de significado ele já foi dito (acerto) ou mostrado (erro).
+    if (q.kind !== "meaning" || hit) feedback.append(` · ${t(`words.${id}`)}`);
+    const spoken = Hangul.pronounce(q.item);
+    if (spoken !== q.item) {
+      feedback.append(` · ${t("readsAs")} `, korean(spoken));
+    }
   }
 
   for (const button of choices.children) {

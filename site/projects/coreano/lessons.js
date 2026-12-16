@@ -12,13 +12,21 @@
   - read:    vê o hangul, responde a leitura (botões ou digitando);
   - reverse: vê a leitura, escolhe o hangul;
   - split:   vê o bloco, escolhe de quais letras ele é feito;
-  - build:   vê a leitura, monta o bloco clicando nas letras.
+  - build:   vê a leitura, monta o bloco clicando nas letras;
+  - meaning: vê uma palavra, escolhe o significado (só nas palavras).
 */
 (() => {
-  const Hangul =
-    typeof module === "object" && module.exports
-      ? require("./hangul.js")
-      : window.Hangul;
+  // No Node os módulos vêm por require; no navegador, das tags <script>.
+  const inNode = typeof module === "object" && module.exports;
+  const Hangul = inNode ? require("./hangul.js") : window.Hangul;
+  const { WORDS } = inNode ? require("./words.js") : window.Words;
+
+  // Palavra → id do significado (coreano.words.<id> no i18n).
+  const WORD_ID = new Map(
+    Object.values(WORDS)
+      .flat()
+      .map(([id, hangul]) => [hangul, id]),
+  );
 
   const BASIC_CONSONANTS = Hangul.GROUPS.consonants.join("");
   const BASIC_VOWELS = Hangul.GROUPS.vowels.join("");
@@ -30,7 +38,8 @@
     então nunca muda (dá para reordenar ou inserir níveis sem perder
     as estrelas de ninguém).
     - type "vowel"/"consonant": itens são as letras de "letters";
-    - type "syllable": itens = initials × vowels × finals ("" = sem final).
+    - type "syllable": itens = initials × vowels × finals ("" = sem final);
+    - type "word": itens = as palavras do words.js.
   */
   const L = (id, group, type, kinds, sets) => ({
     id,
@@ -41,6 +50,7 @@
   });
   const JAMO_KINDS = ["read", "reverse"];
   const ALL_KINDS = ["read", "reverse", "split", "build"];
+  const WORD_KINDS = ["read", "reverse", "meaning"];
 
   // prettier-ignore
   const LEVELS = [
@@ -74,6 +84,13 @@
     L("batchim-3", "batchim", "syllable", ["read", "split", "build"], { initials: BASIC_CONSONANTS, vowels: BASIC_VOWELS, finals: [..."ㅅㅆㅈㅊㅌㅎㅋㄲㅍ"] }),
     L("batchim-4", "batchim", "syllable", ["read", "split"], { initials: BASIC_CONSONANTS, vowels: BASIC_VOWELS, finals: [..."ㄳㄵㄶㄺㄻㄼㄽㄾㄿㅀㅄ"] }),
     L("batchim:review", "batchim", "syllable", ALL_KINDS, { initials: ALL_INITIALS, vowels: ALL_VOWELS, finals: Hangul.FINALS.slice(1), review: true }),
+
+    // Palavras: ler, achar pela leitura e saber o que significam.
+    L("words-1", "words", "word", WORD_KINDS, { words: WORDS["words-1"] }),
+    L("words-2", "words", "word", WORD_KINDS, { words: WORDS["words-2"] }),
+    L("words-3", "words", "word", WORD_KINDS, { words: WORDS["words-3"] }),
+    L("words-4", "words", "word", WORD_KINDS, { words: WORDS["words-4"] }),
+    L("words:review", "words", "word", WORD_KINDS, { words: Object.values(WORDS).flat(), review: true }),
   ];
 
   const GROUPS = [...new Set(LEVELS.map((level) => level.group))];
@@ -90,28 +107,29 @@
                 level.finals.map((f) => Hangul.compose(i, v, f)),
               ),
             )
-          : [...level.letters];
+          : level.type === "word"
+            ? level.words.map(([, hangul]) => hangul)
+            : [...level.letters];
       cache.set(level, items);
     }
     return cache.get(level);
   }
 
   /*
-    Letras "já vistas" até este nível (ele incluso), do mesmo tipo: as
-    alternativas erradas só usam o que a pessoa já estudou.
+    Letras ou palavras "já vistas" até este nível (ele incluso), do mesmo
+    tipo: as alternativas erradas só usam o que a pessoa já estudou.
   */
-  function seenLetters(level) {
+  function seenItems(level) {
     const upTo = LEVELS.slice(0, LEVELS.indexOf(level) + 1);
     return [
-      ...new Set(
-        upTo
-          .filter((l) => l.type === level.type)
-          .flatMap((l) => [...l.letters]),
-      ),
+      ...new Set(upTo.filter((l) => l.type === level.type).flatMap(itemsOf)),
     ];
   }
 
   // ---------- Ferramentas ----------
+
+  // Id do significado de uma palavra (a tela traduz: coreano.words.<id>).
+  const meaningOf = (word) => WORD_ID.get(word);
 
   const pick = (list, rng) => list[Math.floor(rng() * list.length)];
 
@@ -203,7 +221,7 @@
         take(other);
       }
     } else {
-      for (const other of shuffle(seenLetters(level), rng)) {
+      for (const other of shuffle(seenItems(level), rng)) {
         if (result.length === 3) break;
         take(other);
       }
@@ -247,6 +265,16 @@
     if (kind === "split") {
       const wrong = wrongItems(item, level, rng, partsText).map(partsText);
       const answer = partsText(item);
+      return {
+        ...base,
+        prompt: item,
+        answer,
+        choices: shuffle([answer, ...wrong], rng),
+      };
+    }
+    if (kind === "meaning") {
+      const wrong = wrongItems(item, level, rng, meaningOf).map(meaningOf);
+      const answer = meaningOf(item);
       return {
         ...base,
         prompt: item,
@@ -324,7 +352,8 @@
     LEVELS,
     GROUPS,
     itemsOf,
-    seenLetters,
+    seenItems,
+    meaningOf,
     readingOf,
     normalize,
     partsText,

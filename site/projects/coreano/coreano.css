@@ -524,7 +524,12 @@
   display: grid;
   place-items: center;
   margin: 0;
-  font-size: 72px;
+  /*
+    --chars vem do JS (tamanho do texto): min() escolhe o menor entre o
+    tamanho cheio e o que cabe na carta — "가" fica grande, "안녕하세요"
+    encolhe até caber.
+  */
+  font-size: min(72px, calc(200px / var(--chars, 1)));
   line-height: 1;
   text-align: center;
   background: #fff;
@@ -535,14 +540,21 @@
 }
 
 /* Leitura no lugar do hangul ("ttui", "g/k"): fonte normal, menor. */
+/* Leitura no lugar do hangul: letras latinas ocupam metade da largura. */
 .card-front.is-latin {
-  font: bold 44px var(--font);
+  font: bold min(44px, calc(380px / var(--chars, 1))) var(--font);
 }
 
 .card-back {
-  font-size: 40px;
+  align-content: center;
+  gap: 8px;
+  font-size: min(56px, calc(200px / var(--chars, 1)));
   font-weight: bold;
   transform: rotateY(180deg);
+}
+
+.card-back small {
+  font: bold 20px var(--font);
 }
 
 .card.is-hit .card-back {
