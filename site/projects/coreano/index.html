@@ -25,6 +25,7 @@
     <!-- Arrastar, minimizar e relógio: comportamento compartilhado das janelas. -->
     <script src="../../assets/desktop.js" defer></script>
     <script src="hangul.js" defer></script>
+    <script src="lessons.js" defer></script>
     <script src="coreano.js" defer></script>
   </head>
   <body>
@@ -54,16 +55,157 @@
         </div>
 
         <div class="window-body">
-          <p class="intro" data-i18n="coreano.intro">
-            Aprenda o hangul, o alfabeto coreano: cada sílaba é um bloco montado
-            com letras. Aprenda as letras, monte os blocos e leia palavras.
-          </p>
           <!--
-            Lang="ko" diz ao navegador que o texto é coreano: ele escolhe uma
-            fonte com esses caracteres e os leitores de tela leem em coreano.
+            Tela 1: o menu é um <form>: o Enter já envia, sem código extra.
           -->
-          <p class="field hero" lang="ko">한글</p>
-          <p class="statusbar" data-i18n="coreano.soon">🚧 Em construção</p>
+          <form class="screen screen-menu">
+            <p class="intro" data-i18n="coreano.intro">
+              Aprenda o hangul, o alfabeto coreano: cada sílaba é um bloco
+              montado com letras. Aprenda as letras, monte os blocos e leia
+              palavras.
+            </p>
+            <!--
+              Lang="ko" diz ao navegador que o texto é coreano: ele escolhe uma
+              fonte com esses caracteres e os leitores de tela leem em coreano.
+            -->
+            <p class="field hero" lang="ko">한글</p>
+            <button type="submit" class="btn mode mode-journey" value="journey">
+              <span data-i18n="coreano.journey">🗺 Jornada</span>
+              <small class="journey-next"></small>
+            </button>
+          </form>
+
+          <!-- Tela 2: o jogo. -->
+          <section
+            class="screen screen-game"
+            aria-label="Jogo"
+            data-i18n-attr="aria-label:coreano.game"
+            hidden
+          >
+            <p class="game-level"></p>
+            <div class="hud">
+              <p class="field">
+                <span data-i18n="coreano.score">Pontos</span>
+                <output class="score">0</output>
+              </p>
+              <p class="field">Combo <output class="combo">×1</output></p>
+              <p class="field">
+                <span class="hud-mode-label" data-i18n="coreano.question"
+                  >Questão</span
+                >
+                <output class="hud-mode">1/10</output>
+              </p>
+            </div>
+
+            <!-- O que a pergunta pede: muda com o tipo (ler, achar, montar...). -->
+            <p class="ask"></p>
+            <!-- A carta tem duas faces; o CSS gira a caixa em 3D para virar. -->
+            <div class="card">
+              <div class="card-inner">
+                <p class="card-face card-front">가</p>
+                <p class="card-face card-back" aria-hidden="true">ga</p>
+              </div>
+            </div>
+
+            <!-- role="status": leitores de tela anunciam o acerto ou o erro. -->
+            <p class="feedback" role="status"></p>
+
+            <div class="choices"></div>
+
+            <!--
+              Montar o bloco: as mesmas paletas de rádios do montador, só
+              que curtas. Um <form> com botão de envio: Enter confere.
+            -->
+            <form class="build" hidden>
+              <div class="build-row">
+                <p class="field build-preview" lang="ko"></p>
+                <div class="build-pickers"></div>
+              </div>
+              <p class="build-actions">
+                <button type="submit" class="btn">
+                  <span data-i18n="coreano.check">✔ Conferir</span>
+                  <kbd>Enter</kbd>
+                </button>
+              </p>
+            </form>
+
+            <p class="game-actions">
+              <button type="button" class="btn" data-action="quit">
+                <span data-i18n="coreano.quit">Encerrar</span> <kbd>Esc</kbd>
+              </button>
+            </p>
+          </section>
+
+          <!-- Tela 3: resultado. -->
+          <section class="screen screen-end" aria-labelledby="end-title" hidden>
+            <h2 class="end-title" id="end-title" data-i18n="coreano.gameOver">
+              Fim de jogo!
+            </h2>
+            <p class="end-stars" role="img" hidden></p>
+            <p class="end-note" hidden></p>
+            <dl class="field results">
+              <dt data-i18n="coreano.score">Pontos</dt>
+              <dd data-result="score">0</dd>
+              <dt data-i18n="coreano.hits">Acertos</dt>
+              <dd data-result="hits">0</dd>
+              <dt data-i18n="coreano.accuracy">Precisão</dt>
+              <dd data-result="accuracy">—</dd>
+              <dt data-i18n="coreano.bestStreak">Maior sequência</dt>
+              <dd data-result="streak">0</dd>
+            </dl>
+            <p>
+              <span data-i18n="coreano.toReview">Para revisar:</span>
+              <span class="missed" lang="ko"></span>
+            </p>
+            <p class="end-actions">
+              <button
+                type="button"
+                class="btn"
+                data-action="next-level"
+                data-i18n="coreano.nextLevel"
+                hidden
+              >
+                Próximo nível ▶
+              </button>
+              <button
+                type="button"
+                class="btn"
+                data-action="again"
+                data-i18n="coreano.again"
+              >
+                ↻ Jogar de novo
+              </button>
+              <button
+                type="button"
+                class="btn"
+                data-action="menu"
+                data-i18n="coreano.menu"
+              >
+                ☰ Menu
+              </button>
+            </p>
+          </section>
+        </div>
+      </section>
+
+      <section class="window win-journey" aria-labelledby="journey-title">
+        <div class="titlebar">
+          <h2
+            class="titlebar-text"
+            id="journey-title"
+            data-i18n="coreano.journeyTitle"
+          >
+            🗺 jornada.txt
+          </h2>
+        </div>
+        <div class="window-body">
+          <p data-i18n-html="coreano.journeyHelp">
+            Cada nível pede <b>70%</b> de acertos (★) para liberar o próximo. ★★
+            = 90% · ★★★ = sem erros. Este progresso fica salvo e não se perde.
+          </p>
+          <!-- Preenchido pelo JS a partir do lessons.js. -->
+          <div class="field level-map"></div>
+          <p class="statusbar journey-summary"></p>
         </div>
       </section>
 
@@ -95,6 +237,10 @@
             Consoantes mostram o som <b>no começo / no final</b> da sílaba.
             Clique numa letra para levá-la ao montador.
           </p>
+          <!-- Aviso que só aparece durante a partida (veja .is-playing no CSS). -->
+          <p class="no-peek" data-i18n="coreano.noPeek">
+            🙈 Escondido durante a partida, para não dar cola.
+          </p>
           <div class="field jamo-table"></div>
         </div>
       </section>
@@ -124,6 +270,9 @@
           </div>
         </div>
         <div class="window-body">
+          <p class="no-peek" data-i18n="coreano.noPeek">
+            🙈 Escondido durante a partida, para não dar cola.
+          </p>
           <p data-i18n="coreano.builderHelp">
             Escolha uma consoante inicial, uma vogal e, se quiser, uma final: o
             bloco se monta sozinho.

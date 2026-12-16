@@ -37,12 +37,49 @@
   flex: 0 1 500px;
 }
 
+.win-journey {
+  flex: 0 1 400px;
+}
+
 .win-table {
   flex: 0 1 340px;
+  position: relative;
 }
 
 .win-builder {
   flex: 0 1 480px;
+  position: relative;
+}
+
+/*
+  Sem cola: durante a partida a tabela e o montador ficam borrados. O
+  blur é um filter no conteúdo; o aviso fica por cima, centralizado
+  (grid com place-items), e só aparece com .is-playing no <html>.
+*/
+.win-table .window-body,
+.win-builder .window-body {
+  transition: filter 0.3s;
+}
+
+.is-playing .win-table .window-body > :not(.no-peek),
+.is-playing .win-builder .window-body > :not(.no-peek) {
+  filter: blur(12px) grayscale(0.4);
+}
+
+.no-peek {
+  display: none;
+}
+
+.is-playing .no-peek {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  font-weight: bold;
+  text-align: center;
+  pointer-events: none;
 }
 
 /* ---------- Conteúdo ---------- */
@@ -310,4 +347,320 @@
   margin: 6px 0 0;
   min-height: 1.5em;
   font-size: 16px;
+}
+
+/* ---------- Menu ---------- */
+
+.window-body p {
+  margin: 0 0 10px;
+}
+
+.mode {
+  display: grid;
+  gap: 2px;
+  padding: 12px 8px;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.mode small {
+  font-size: 11px;
+  font-weight: normal;
+  color: #444;
+}
+
+.mode-journey {
+  width: 100%;
+  margin-bottom: 10px;
+  background: linear-gradient(#e6d0ff, var(--face));
+}
+
+/* ---------- Jogo ---------- */
+
+.game-level {
+  font-weight: bold;
+  text-align: center;
+}
+
+.hud {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.hud .field {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.hud output {
+  font-weight: bold;
+}
+
+.ask {
+  margin: 12px 0 0;
+  text-align: center;
+}
+
+/*
+  A carta 3D:
+  - .card define a perspectiva (a "distância" de quem olha);
+  - .card-inner gira em torno do eixo Y e preserva o 3D dos filhos;
+  - cada face esconde as costas (backface-visibility), e o verso já
+    começa girado 180°: ao virar a caixa, o verso fica de frente.
+*/
+.card {
+  margin: 8px auto;
+  width: min(240px, 75%);
+  aspect-ratio: 4 / 3;
+  perspective: 800px;
+}
+
+.card-inner {
+  position: relative;
+  height: 100%;
+  transition: transform 0.3s ease;
+  transform-style: preserve-3d;
+}
+
+.card.is-flipped .card-inner {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: 72px;
+  line-height: 1;
+  text-align: center;
+  background: #fff;
+  box-shadow:
+    var(--bevel-in),
+    0 0 18px rgb(185 103 255 / 0.6);
+  backface-visibility: hidden;
+}
+
+/* Leitura no lugar do hangul ("ttui", "g/k"): fonte normal, menor. */
+.card-front.is-latin {
+  font: bold 44px var(--font);
+}
+
+.card-back {
+  font-size: 40px;
+  font-weight: bold;
+  transform: rotateY(180deg);
+}
+
+.card.is-hit .card-back {
+  background: var(--mint);
+}
+
+.card.is-miss .card-back {
+  color: #fff;
+  background: #d0216b;
+}
+
+.feedback {
+  min-height: 1.45em;
+  font-weight: bold;
+  text-align: center;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.choice {
+  padding: 10px;
+  font-size: 18px;
+}
+
+.choice kbd {
+  float: left;
+}
+
+.choice.is-hit {
+  background: var(--mint);
+}
+
+.choice.is-miss {
+  color: #fff;
+  background: #d0216b;
+}
+
+/* Montar: prévia do bloco à esquerda, paletas à direita. */
+.build-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.build-preview {
+  width: 84px;
+  margin: 0;
+  font-size: 56px;
+  line-height: 84px;
+  text-align: center;
+}
+
+.build-pickers .picker {
+  margin-bottom: 6px;
+}
+
+.build-actions {
+  text-align: center;
+}
+
+.game-actions,
+.end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+/* ---------- Resultado ---------- */
+
+.end-title {
+  margin: 0 0 8px;
+  font-size: 22px;
+  text-align: center;
+}
+
+.end-stars {
+  margin: 0;
+  font-size: 40px;
+  line-height: 1;
+  text-align: center;
+  color: #b8860b;
+  text-shadow: 2px 2px 0 #fff;
+}
+
+.end-note {
+  font-weight: bold;
+  text-align: center;
+  color: var(--purple);
+  animation: blink 0.8s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* Lista de definições em duas colunas: termo à esquerda, valor à direita. */
+.results {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 0 0 10px;
+}
+
+.results dd {
+  margin: 0;
+  font-weight: bold;
+}
+
+.missed {
+  font-size: 20px;
+}
+
+/* ---------- Jornada ---------- */
+
+.level-map {
+  max-height: 460px;
+  margin-bottom: 8px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.level-map h3 {
+  margin: 10px 0 4px;
+  padding: 2px 6px;
+  font-size: 13px;
+  color: #fff;
+  background: var(--purple);
+}
+
+.level-map h3:first-child {
+  margin-top: 0;
+}
+
+/*
+  auto-fill + minmax: o grid cria quantas colunas couberem, cada uma
+  com pelo menos 110px — a lista se ajusta sozinha à largura da janela.
+*/
+.levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.level {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  width: 100%;
+  padding: 4px 6px;
+  text-align: left;
+}
+
+.level-number {
+  grid-row: span 2;
+  align-self: center;
+  margin-right: 6px;
+  font-weight: bold;
+  color: var(--purple);
+}
+
+.level-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.level-stars {
+  font-size: 14px;
+  color: #b8860b;
+  letter-spacing: 1px;
+}
+
+.level.is-review {
+  background: linear-gradient(#ffe3f4, var(--face));
+}
+
+/* O nível da vez pisca de leve, chamando para o próximo passo. */
+.level.is-current {
+  outline: 2px solid var(--pink);
+  outline-offset: -2px;
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    outline-color: var(--cyan);
+  }
+}
+
+/* Botão desabilitado (:disabled): nível ainda bloqueado. */
+.level:disabled {
+  color: #808080;
+  text-shadow: 1px 1px #fff;
+  cursor: not-allowed;
+}
+
+.level:disabled .level-number {
+  color: inherit;
 }
