@@ -5,10 +5,18 @@
 
   - montar/desmontar: todas as 11.172 sílabas do Unicode, ida e volta;
   - pronúncia e romanização contra palavras de grafia oficial conhecida
-    (placas, mapas e dicionários usam a Romanização Revisada).
+    (placas, mapas e dicionários usam a Romanização Revisada);
+  - lições: para cada nível, milhares de perguntas sorteadas — todas
+    com 4 alternativas distintas e uma só certa, só com letras já
+    estudadas, e a resposta certa aceita / uma errada recusada.
 */
 const assert = require("node:assert/strict");
 const Hangul = require("../../site/projects/coreano/hangul.js");
+const Lessons = require("../../site/projects/coreano/lessons.js");
+
+// Aleatório com semente: o teste dá sempre o mesmo resultado.
+let seed = 42;
+const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 
 let checks = 0;
 function check(name, fn) {
@@ -145,6 +153,127 @@ for (const [word, spoken, roman] of WORDS) {
 check("regras não atravessam espaços", () => {
   assert.equal(Hangul.romanize("한국 어"), "hanguk eo");
   assert.equal(Hangul.romanize("abc 가"), "abc ga");
+});
+
+// ---------- Lições ----------
+
+check("níveis com ids únicos e itens válidos", () => {
+  const ids = Lessons.LEVELS.map((level) => level.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const level of Lessons.LEVELS) {
+    const items = Lessons.itemsOf(level);
+    assert.ok(items.length >= 3, level.id);
+    for (const item of items) {
+      assert.ok(
+        Hangul.isSyllable(item) || item in Hangul.JAMO,
+        `${level.id}: ${item}`,
+      );
+    }
+    // Cada grupo termina numa revisão.
+    const group = Lessons.LEVELS.filter((l) => l.group === level.group);
+    assert.ok(group.at(-1).review, level.group);
+  }
+});
+
+check("todas as letras e todos os tipos de pergunta aparecem", () => {
+  const letters = new Set(
+    Lessons.LEVELS.filter((l) => l.letters).flatMap((l) => [...l.letters]),
+  );
+  for (const jamo of [...Hangul.INITIALS, ...Hangul.VOWELS]) {
+    assert.ok(letters.has(jamo), jamo);
+  }
+  const kinds = new Set(Lessons.LEVELS.flatMap((l) => l.kinds));
+  assert.deepEqual([...kinds].sort(), ["build", "read", "reverse", "split"]);
+});
+
+// Letras de um texto de alternativa (hangul solto ou "ㄷ + ㅏ + ㄺ").
+const lettersIn = (text) =>
+  [...text].flatMap((ch) => {
+    const parts = Hangul.decompose(ch);
+    if (parts) return [parts.initial, parts.vowel, parts.final].filter(Boolean);
+    return ch in Hangul.JAMO || Hangul.FINALS.includes(ch) ? [ch] : [];
+  });
+
+for (const level of Lessons.LEVELS) {
+  check(`perguntas de ${level.id}`, () => {
+    const items = Lessons.itemsOf(level);
+    const seen = level.letters ? new Set(Lessons.seenLetters(level)) : null;
+    for (let n = 0; n < 2000; n++) {
+      const item = items[Math.floor(random() * items.length)];
+      const q = Lessons.makeQuestion(level, item, random);
+      const where = `${level.id} ${q.kind} ${item}`;
+      assert.ok(level.kinds.includes(q.kind), where);
+
+      if (q.kind === "build") {
+        const right = Hangul.decompose(item);
+        for (const part of ["initial", "vowel"]) {
+          assert.ok(q.palette[part].includes(right[part]), where);
+        }
+        if (q.palette.final)
+          assert.ok(q.palette.final.includes(right.final), where);
+        else assert.equal(right.final, "", where);
+        assert.ok(Lessons.judge(q, right), where);
+        // Trocar a vogal por outra da paleta muda a leitura: erro.
+        const other = q.palette.vowel.find((v) => v !== right.vowel);
+        assert.equal(
+          Lessons.judge(q, { ...right, vowel: other }),
+          false,
+          where,
+        );
+        continue;
+      }
+
+      assert.equal(q.choices.length, 4, where);
+      assert.equal(new Set(q.choices).size, 4, where);
+      assert.equal(q.choices.filter((c) => c === q.answer).length, 1, where);
+      assert.ok(Lessons.judge(q, q.answer), where);
+      for (const wrong of q.choices.filter((c) => c !== q.answer)) {
+        assert.equal(Lessons.judge(q, wrong), false, where);
+        // Sem duas certas: outra sílaba com a mesma leitura não vale.
+        if (q.kind === "reverse") {
+          assert.notEqual(Lessons.readingOf(wrong), q.reading, where);
+        }
+        // Só letras já estudadas (nos níveis de letras soltas).
+        if (seen && q.kind === "reverse") assert.ok(seen.has(wrong), where);
+        // Nos de sílabas, só letras do próprio nível.
+        if (!seen) {
+          const allowed = new Set([
+            ...level.initials,
+            ...level.vowels,
+            ...level.finals,
+          ]);
+          for (const letter of lettersIn(q.kind === "read" ? "" : wrong)) {
+            assert.ok(allowed.has(letter), `${where}: ${wrong}`);
+          }
+        }
+      }
+      if (q.kind === "read") {
+        assert.ok(Lessons.judge(q, q.answer.toUpperCase(), true), where);
+        assert.ok(Lessons.judge(q, item, true), `${where}: hangul digitado`);
+        assert.equal(Lessons.judge(q, "xyz", true), false, where);
+      }
+    }
+  });
+}
+
+check("respostas digitadas de consoantes", () => {
+  const level = Lessons.LEVELS.find((l) => l.id === "consonants-1");
+  // rng = 0 sorteia o primeiro tipo do nível: "read".
+  const q = Lessons.makeQuestion(level, "ㄱ", () => 0);
+  assert.equal(q.kind, "read");
+  for (const typed of ["g", "k", "g/k", "G", "ㄱ"]) {
+    assert.ok(Lessons.judge(q, typed, true), typed);
+  }
+  // "k" digitado vale para ㄱ, mesmo que "k" (ㅋ) seja uma das alternativas.
+  assert.equal(Lessons.judge(q, "n", true), false);
+});
+
+check("estrelas", () => {
+  assert.equal(Lessons.rate(10, 10), 3);
+  assert.equal(Lessons.rate(9, 10), 2);
+  assert.equal(Lessons.rate(7, 10), 1);
+  assert.equal(Lessons.rate(6, 10), 0);
+  assert.equal(Lessons.rate(0, 0), 0);
 });
 
 console.log(

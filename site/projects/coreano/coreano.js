@@ -11,18 +11,6 @@ const t = (key, vars) => i18n.t(`coreano.${key}`, vars);
 const $ = (selector) => document.querySelector(selector);
 
 /*
-  Som de uma letra para mostrar: consoantes trazem "começo/final" quando
-  os dois diferem (ㄱ = g/k); o ㅇ é mudo no começo, por isso o "–".
-*/
-function soundOf(jamo) {
-  const info = Hangul.JAMO[jamo];
-  if (info.kind === "vowel") return info.roman;
-  // ㄸ, ㅃ e ㅉ nunca são finais: só o som do começo.
-  if (!info.final || info.initial === info.final) return info.initial;
-  return `${info.initial || "–"}/${info.final}`;
-}
-
-/*
   Texto coreano sempre dentro de um elemento com lang="ko": é o que faz
   o navegador escolher uma fonte coreana (veja o CSS).
 */
@@ -53,7 +41,7 @@ function renderTable() {
       glyph.lang = "ko";
       glyph.textContent = jamo;
       const sound = document.createElement("small");
-      sound.textContent = soundOf(jamo);
+      sound.textContent = Hangul.soundOf(jamo);
       cell.append(glyph, sound);
       // O nome da consoante (기역) já ensina os dois sons: vai na dica.
       const name = Hangul.NAMES[jamo];

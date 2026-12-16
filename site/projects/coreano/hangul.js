@@ -267,6 +267,18 @@
   for (const jamo of VOWELS) JAMO[jamo] = vowel(jamo);
 
   /*
+    Som de uma letra para mostrar: consoantes trazem "começo/final"
+    quando os dois diferem (ㄱ = g/k); o ㅇ é mudo no começo, por isso o
+    "–". ㄸ, ㅃ e ㅉ nunca são finais: só o som do começo.
+  */
+  function soundOf(jamo) {
+    const info = JAMO[jamo];
+    if (info.kind === "vowel") return info.roman;
+    if (!info.final || info.initial === info.final) return info.initial;
+    return `${info.initial || "–"}/${info.final}`;
+  }
+
+  /*
     As letras em grupos de estudo (a ordem dos dicionários coreanos, que
     não é a do Unicode): básicas primeiro, depois as feitas de outras.
   */
@@ -291,6 +303,7 @@
     ROMAN_FINAL,
     NEUTRAL,
     shapeOf,
+    soundOf,
     isSyllable,
     compose,
     decompose,
