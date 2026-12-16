@@ -312,7 +312,7 @@
       palette: {
         initial: palette(level.initials, parts.initial, 4),
         vowel: palette(level.vowels, parts.vowel, 4),
-        // Com finais no nível, "sem final" também é opção (e erro comum).
+        // Com finais no nível, "sem final" pode aparecer entre as opções.
         final: hasFinals
           ? palette(new Set(["", ...level.finals]), parts.final, 4)
           : null,

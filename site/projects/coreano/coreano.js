@@ -475,11 +475,12 @@ function next() {
   feedback.textContent = "";
   card.classList.remove("is-flipped", "is-hit", "is-miss");
   /*
-    lang="ko" só quando é hangul: a fonte coreana entra, e uma leitura
-    como "ttui" usa a fonte normal. A classe deixa o texto latino menor.
+    lang="ko" só quando é hangul: a fonte coreana entra. A romanização
+    ("ttui") é "ko-Latn" — coreano escrito com letras latinas — e usa a
+    fonte normal; a classe deixa o texto latino menor.
   */
   const koPrompt = KOREAN_PROMPT.has(q.kind);
-  front.lang = koPrompt ? "ko" : "en";
+  front.lang = koPrompt ? "ko" : "ko-Latn";
   front.classList.toggle("is-latin", !koPrompt);
   front.textContent = q.prompt;
   // Quantos caracteres: o CSS encolhe a fonte para palavras longas caberem.
@@ -553,6 +554,8 @@ function setupBuild(q) {
     });
   $(".build-pickers").replaceChildren(...rows);
   updatePreview();
+  // Teclado: o foco vai para a primeira paleta (setas escolhem, Enter confere).
+  build.querySelector("input").focus();
 }
 
 function buildParts() {
