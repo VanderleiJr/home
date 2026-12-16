@@ -254,6 +254,9 @@ const back = $(".card-back");
 const feedback = $(".feedback");
 const choices = $(".choices");
 const build = $(".build");
+const typing = $(".typing");
+const typingInput = typing.querySelector("input");
+const groupBoxes = menu.querySelectorAll('[name="groups"]');
 
 /*
   Sem cola: durante a partida a tabela e o montador ficam borrados (uma
@@ -274,20 +277,109 @@ function show(screen) {
 
 // ---------- O jogo ----------
 
-let session = null;
+// ---------- Configurações do menu ----------
 
-menu.addEventListener("submit", (event) => {
-  event.preventDefault();
-  start(currentLevel());
+function readSettings() {
+  const form = new FormData(menu);
+  return { answer: form.get("answer"), groups: form.getAll("groups") };
+}
+
+// Restaura as escolhas da última visita marcando os campos do formulário.
+if (store.settings) {
+  const { answer, groups } = store.settings;
+  for (const input of menu.querySelectorAll("input")) {
+    if (input.name === "groups") input.checked = groups.includes(input.value);
+    if (input.name === "answer") input.checked = input.value === answer;
+  }
+}
+
+// Cada combinação de grupos e tipo de resposta tem seus próprios recordes.
+const recordKey = (s) => `${[...s.groups].sort()}|${s.answer}`;
+
+function showRecords() {
+  const best = store.best[recordKey(readSettings())] ?? {};
+  setRecord("timed", best.timed);
+  setRecord("streak", best.streak);
+}
+
+// Sem recorde ainda: um "—" apagado (classe is-empty) em vez de um 0.
+function setRecord(name, value) {
+  const cell = $(`[data-best='${name}']`);
+  cell.textContent = value || "—";
+  cell.classList.toggle("is-empty", !value);
+}
+
+/*
+  Os níveis do modo livre: todos os dos grupos marcados, ou os já
+  abertos no mapa ("Liberados na jornada"). As perguntas saem dos
+  níveis, então as alternativas erradas seguem as mesmas regras.
+*/
+function freeLevels(settings) {
+  if (settings.groups.includes("unlocked")) {
+    return LEVELS.filter((_, i) => isUnlocked(i));
+  }
+  return LEVELS.filter((level) => settings.groups.includes(level.group));
+}
+
+// Validação nativa: setCustomValidity marca o campo como inválido.
+function validateGroups() {
+  const none = !menu.querySelector('[name="groups"]:checked');
+  groupBoxes[0].setCustomValidity(none ? t("needGroup") : "");
+}
+
+menu.addEventListener("change", (event) => {
+  /*
+    "Liberados na jornada" não se soma aos grupos, ele os substitui:
+    marcar um desmarca o outro lado, como um rádio "de mentira".
+  */
+  const box = event.target;
+  if (box.name === "groups" && box.checked) {
+    for (const other of groupBoxes) {
+      if ((other.value === "unlocked") !== (box.value === "unlocked")) {
+        other.checked = false;
+      }
+    }
+  }
+  validateGroups();
+  showRecords();
 });
 
-function start(levelIndex) {
-  const level = LEVELS[levelIndex];
+// ---------- O jogo ----------
+
+const TIMED_MS = 60_000;
+const PENALTY_MS = 3_000;
+let session = null;
+
+/*
+  "submit" dispara tanto pelo clique quanto pelo Enter; event.submitter
+  diz qual botão de modo foi usado. O da jornada tem formnovalidate:
+  ela não depende dos grupos marcados no modo livre.
+*/
+menu.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const mode = event.submitter?.value ?? "journey";
+  start(mode, mode === "journey" ? currentLevel() : null);
+});
+
+function start(mode, levelIndex = null) {
+  const settings = readSettings();
+  store.settings = settings;
+  save();
+
+  const journey = mode === "journey";
+  const level = journey ? LEVELS[levelIndex] : null;
   session = {
-    mode: "journey",
+    mode,
+    settings,
     level,
     levelIndex,
-    queue: buildQueue(Lessons.itemsOf(level), level.review ? 20 : 10),
+    levels: journey ? [level] : freeLevels(settings),
+    queue: journey
+      ? buildQueue(Lessons.itemsOf(level), level.review ? 20 : 10)
+      : null,
+    // Modos livres: o que você errou volta logo (veja pick()).
+    retry: [],
+    current: null,
     question: null,
     score: 0,
     streak: 0,
@@ -296,12 +388,20 @@ function start(levelIndex) {
     total: 0,
     missed: new Set(),
     locked: false,
+    endsAt: performance.now() + TIMED_MS,
     over: false,
   };
-  $(".game-level").replaceChildren(...levelLabel(levelIndex));
+
+  $(".game-level").hidden = !journey;
+  if (journey) $(".game-level").replaceChildren(...levelLabel(levelIndex));
+  $(".hud-mode-label").textContent = t(
+    { journey: "question", timed: "time", endless: "streak" }[mode],
+  );
+  $(".timebar").hidden = mode !== "timed";
   feedback.textContent = "";
   show(game);
   next();
+  if (mode === "timed") requestAnimationFrame(tick);
 }
 
 /*
@@ -328,21 +428,45 @@ function shuffle(list) {
   return list;
 }
 
+/*
+  Próximo item. Na jornada, a fila. Nos modos livres: às vezes um item
+  que você errou (repetição espaçada só desta partida — errou, volta
+  daqui a pouco); senão um nível sorteado e um item dele.
+*/
+function pick() {
+  if (session.queue) {
+    return { level: session.level, item: session.queue[session.total] };
+  }
+  const retry = session.retry.filter((r) => r.item !== session.current?.item);
+  if (retry.length && Math.random() < 0.3) return retry[0];
+  for (;;) {
+    const level = randomOf(session.levels);
+    const item = randomOf(Lessons.itemsOf(level));
+    if (item !== session.current?.item) return { level, item };
+  }
+}
+
+const randomOf = (list) => list[Math.floor(Math.random() * list.length)];
+
 // Perguntas cujo enunciado é hangul (as outras mostram a leitura).
 const KOREAN_PROMPT = new Set(["read", "split"]);
 
 function next() {
   if (session.over) return;
-  if (session.total === session.queue.length) {
+  // Só a jornada tem fim pelo número de questões.
+  if (session.queue && session.total === session.queue.length) {
     finish();
     return;
   }
-  const q = Lessons.makeQuestion(session.level, session.queue[session.total]);
+  const { level, item } = pick();
+  const q = Lessons.makeQuestion(level, item);
   session.question = q;
+  session.current = { level, item };
   session.locked = false;
   updateHud();
 
   $(".ask").textContent = t(`ask.${q.kind}`);
+  feedback.textContent = "";
   card.classList.remove("is-flipped", "is-hit", "is-miss");
   /*
     lang="ko" só quando é hangul: a fonte coreana entra, e uma leitura
@@ -353,9 +477,15 @@ function next() {
   front.classList.toggle("is-latin", !koPrompt);
   front.textContent = q.prompt;
 
-  choices.hidden = q.kind === "build";
+  // Digitar só vale no "Como se lê?"; os outros tipos seguem com botões.
+  const typed = q.kind === "read" && session.settings.answer === "type";
+  typing.hidden = !typed;
   build.hidden = q.kind !== "build";
-  if (q.kind === "build") setupBuild(q);
+  choices.hidden = typed || q.kind === "build";
+  if (typed) {
+    typingInput.value = "";
+    typingInput.focus();
+  } else if (q.kind === "build") setupBuild(q);
   else {
     // Nas alternativas, hangul quando a resposta é hangul.
     const koreanChoices = q.kind === "reverse" || q.kind === "split";
@@ -437,11 +567,11 @@ build.addEventListener("submit", (event) => {
   answer(buildParts());
 });
 
-function answer(given) {
+function answer(given, typed = false) {
   if (!session || session.locked || session.over) return;
   session.locked = true;
   const q = session.question;
-  const hit = Lessons.judge(q, given);
+  const hit = Lessons.judge(q, given, typed);
   score(hit);
 
   // Vira a carta: o verso mostra o hangul e a leitura, verde ou vermelho.
@@ -472,7 +602,10 @@ function answer(given) {
 }
 
 function score(hit) {
+  const current = session.current;
   session.total++;
+  // Acertou um item que tinha errado: sai da lista de repetição.
+  session.retry = session.retry.filter((r) => r.item !== current.item);
   if (hit) {
     session.hits++;
     session.streak++;
@@ -480,7 +613,9 @@ function score(hit) {
     session.score += 10 * combo();
   } else {
     session.streak = 0;
-    session.missed.add(session.question.item);
+    session.missed.add(current.item);
+    session.retry.push(current);
+    if (session.mode === "timed") session.endsAt -= PENALTY_MS;
   }
 }
 
@@ -490,20 +625,67 @@ const combo = () => 1 + Math.min(4, Math.floor(session.streak / 5));
 function updateHud() {
   $(".score").textContent = session.score;
   $(".combo").textContent = `×${combo()}`;
-  const shown = Math.min(session.total + 1, session.queue.length);
-  $(".hud-mode").textContent = `${shown}/${session.queue.length}`;
+  if (session.mode === "journey") {
+    const shown = Math.min(session.total + 1, session.queue.length);
+    $(".hud-mode").textContent = `${shown}/${session.queue.length}`;
+  }
+  if (session.mode === "endless") $(".hud-mode").textContent = session.streak;
+}
+
+/*
+  O relógio usa requestAnimationFrame (roda a cada quadro de tela) e
+  compara com performance.now(): a conta é pela hora real, então o
+  tempo não "atrasa" mesmo se o navegador pular quadros.
+*/
+function tick(now) {
+  if (session.over) return;
+  const left = Math.max(0, session.endsAt - now);
+  $(".hud-mode").textContent = Math.ceil(left / 1000);
+  // scaleX em vez de width: transform não obriga a recalcular o layout.
+  $(".timebar-fill").style.transform = `scaleX(${left / TIMED_MS})`;
+  if (left === 0) finish(t("timeUp"));
+  else requestAnimationFrame(tick);
 }
 
 // Sair no meio de um nível não conta: nada é salvo, volta ao menu.
 function quit() {
+  if (session.mode !== "journey") {
+    finish();
+    return;
+  }
   session.over = true;
   show(menu);
 }
 
-function finish() {
+function finish(title = t("gameOver")) {
   if (session.over) return;
   session.over = true;
+  session.canAdvance = false;
+  if (session.mode === "journey") finishLevel();
+  else finishFree(title);
+  showResults();
+}
 
+// Modos livres: recordes por configuração, só sobrescritos se maiores.
+function finishFree(title) {
+  const key = recordKey(session.settings);
+  const best = store.best[key] ?? { timed: 0, streak: 0 };
+  const newRecord =
+    (session.mode === "timed" && session.score > best.timed) ||
+    session.maxStreak > best.streak;
+  if (session.mode === "timed")
+    best.timed = Math.max(best.timed, session.score);
+  best.streak = Math.max(best.streak, session.maxStreak);
+  store.best[key] = best;
+  save();
+  $(".end-title").textContent = title;
+  $(".end-stars").hidden = true;
+  $(".end-note").textContent = newRecord ? t("newRecord") : "";
+  $(".end-note").hidden = !newRecord;
+  $("[data-action='next-level']").hidden = true;
+}
+
+function finishLevel() {
   const i = session.levelIndex;
   const stars = Lessons.rate(session.hits, session.total);
   const wasLocked = i + 1 < LEVELS.length && !isUnlocked(i + 1);
@@ -515,6 +697,7 @@ function finish() {
   if (stars && i + 1 === LEVELS.length) note = t("journeyDone");
   else if (wasLocked && stars) note = t("unlocked");
 
+  session.canAdvance = canAdvance;
   $(".end-title").textContent = stars ? t("levelDone") : t("levelFail");
   $(".end-stars").hidden = false;
   $(".end-stars").textContent = starText(stars);
@@ -522,6 +705,9 @@ function finish() {
   $(".end-note").textContent = note;
   $(".end-note").hidden = !note;
   $("[data-action='next-level']").hidden = !canAdvance;
+}
+
+function showResults() {
   $("[data-result='score']").textContent = session.score;
   $("[data-result='hits']").textContent = `${session.hits} / ${session.total}`;
   $("[data-result='accuracy']").textContent = session.total
@@ -537,8 +723,9 @@ function finish() {
 
   show(end);
   renderJourney();
+  showRecords();
   $(
-    canAdvance ? "[data-action='next-level']" : "[data-action='again']",
+    session.canAdvance ? "[data-action='next-level']" : "[data-action='again']",
   ).focus();
 }
 
@@ -547,6 +734,11 @@ function finish() {
 choices.addEventListener("click", (event) => {
   const button = event.target.closest(".choice");
   if (button) answer(button.dataset.value);
+});
+
+typing.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (typingInput.value.trim()) answer(typingInput.value, true);
 });
 
 document.addEventListener("keydown", (event) => {
@@ -562,11 +754,11 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("click", (event) => {
   const target = event.target.closest("[data-action], [data-level]");
   if (!target) return;
-  if (target.dataset.level) start(Number(target.dataset.level));
+  if (target.dataset.level) start("journey", Number(target.dataset.level));
   const action = target.dataset.action;
   if (action === "quit") quit();
-  if (action === "again") start(session.levelIndex);
-  if (action === "next-level") start(session.levelIndex + 1);
+  if (action === "again") start(session.mode, session.levelIndex);
+  if (action === "next-level") start("journey", session.levelIndex + 1);
   if (action === "menu") show(menu);
 });
 
@@ -642,4 +834,6 @@ i18n.ready.then(() => {
   updateBuilder();
   updateReader();
   renderJourney();
+  showRecords();
+  validateGroups();
 });

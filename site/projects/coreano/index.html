@@ -69,10 +69,126 @@
               fonte com esses caracteres e os leitores de tela leem em coreano.
             -->
             <p class="field hero" lang="ko">한글</p>
-            <button type="submit" class="btn mode mode-journey" value="journey">
+
+            <!-- fieldset + legend: a "caixa de grupo" clássica do Windows 98. -->
+            <fieldset>
+              <legend data-i18n="coreano.answer">Resposta</legend>
+              <label
+                ><input type="radio" name="answer" value="choice" checked />
+                <span data-i18n="coreano.choice">Múltipla escolha</span></label
+              >
+              <label
+                ><input type="radio" name="answer" value="type" />
+                <span data-i18n="coreano.type">Digitar a leitura</span></label
+              >
+            </fieldset>
+
+            <!-- formnovalidate: a jornada ignora a validação dos grupos do modo livre. -->
+            <button
+              type="submit"
+              class="btn mode mode-journey"
+              value="journey"
+              formnovalidate
+            >
               <span data-i18n="coreano.journey">🗺 Jornada</span>
               <small class="journey-next"></small>
             </button>
+
+            <fieldset class="free">
+              <legend data-i18n="coreano.free">Modo livre</legend>
+              <fieldset>
+                <legend data-i18n="coreano.groupsLabel">Grupos</legend>
+                <!-- Exclusivo: marcar este desmarca os outros (veja o coreano.js). -->
+                <label
+                  ><input type="checkbox" name="groups" value="unlocked" />
+                  <span data-i18n="coreano.groupUnlocked"
+                    >Liberados na jornada</span
+                  >
+                  🗺</label
+                >
+                <label
+                  ><input
+                    type="checkbox"
+                    name="groups"
+                    value="vowels"
+                    checked
+                  />
+                  <span data-i18n="coreano.stages.vowels">Vogais</span>
+                  <span lang="ko">ㅏ</span></label
+                >
+                <label
+                  ><input
+                    type="checkbox"
+                    name="groups"
+                    value="consonants"
+                    checked
+                  />
+                  <span data-i18n="coreano.stages.consonants">Consoantes</span>
+                  <span lang="ko">ㄱ</span></label
+                >
+                <label
+                  ><input type="checkbox" name="groups" value="syllables" />
+                  <span data-i18n="coreano.stages.syllables">Sílabas</span>
+                  <span lang="ko">가</span></label
+                >
+                <label
+                  ><input type="checkbox" name="groups" value="compound" />
+                  <span data-i18n="coreano.stages.compound"
+                    >Letras compostas</span
+                  >
+                  <span lang="ko">ㄲ ㅘ</span></label
+                >
+                <label
+                  ><input type="checkbox" name="groups" value="batchim" />
+                  <span data-i18n="coreano.stages.batchim"
+                    >Batchim (letra final)</span
+                  >
+                  <span lang="ko">닭</span></label
+                >
+              </fieldset>
+
+              <div class="modes">
+                <button type="submit" class="btn mode" value="timed">
+                  <span data-i18n="coreano.timed">⏱ Contra o tempo</span>
+                  <small data-i18n="coreano.timedHint"
+                    >60 s · errar custa 3 s</small
+                  >
+                </button>
+                <button type="submit" class="btn mode" value="endless">
+                  <span data-i18n="coreano.endless">∞ Infinito</span>
+                  <small data-i18n="coreano.endlessHint"
+                    >sem relógio, no seu ritmo</small
+                  >
+                </button>
+              </div>
+
+              <!--
+                Recordes dos grupos marcados. Dado em linhas e colunas é uma
+                <table> de verdade: th scope="row" diz aos leitores de tela
+                que cada nome descreve o número ao lado.
+              -->
+              <section class="field records" aria-labelledby="records-title">
+                <h3 id="records-title" data-i18n="coreano.recordsTitle">
+                  🏆 Recordes nesta configuração
+                </h3>
+                <table>
+                  <tbody>
+                    <tr>
+                      <th scope="row" data-i18n="coreano.recordTimed">
+                        ⏱ Contra o tempo · pontos
+                      </th>
+                      <td data-best="timed">—</td>
+                    </tr>
+                    <tr>
+                      <th scope="row" data-i18n="coreano.recordStreak">
+                        ∞ Maior sequência
+                      </th>
+                      <td data-best="streak">—</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </section>
+            </fieldset>
           </form>
 
           <!-- Tela 2: o jogo. -->
@@ -96,6 +212,9 @@
                 <output class="hud-mode">1/10</output>
               </p>
             </div>
+            <div class="timebar" aria-hidden="true">
+              <div class="timebar-fill"></div>
+            </div>
 
             <!-- O que a pergunta pede: muda com o tipo (ler, achar, montar...). -->
             <p class="ask"></p>
@@ -111,6 +230,25 @@
             <p class="feedback" role="status"></p>
 
             <div class="choices"></div>
+
+            <!--
+              Resposta digitada (só nas perguntas "Como se lê?"). Vale a
+              romanização ou o próprio hangul, para quem tem teclado coreano.
+            -->
+            <form class="typing" hidden>
+              <label for="typing-input" data-i18n="coreano.how">Leitura:</label>
+              <input
+                id="typing-input"
+                class="field"
+                type="text"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="romanização…"
+                data-i18n-attr="placeholder:coreano.typingPlaceholder"
+              />
+              <button type="submit" class="btn">OK</button>
+            </form>
 
             <!--
               Montar o bloco: as mesmas paletas de rádios do montador, só

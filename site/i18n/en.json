@@ -884,6 +884,26 @@
       "syllables": "Syllables",
       "compound": "Compound letters",
       "batchim": "Batchim (final letter)"
-    }
+    },
+    "answer": "Answer",
+    "choice": "Multiple choice",
+    "type": "Type the reading",
+    "free": "Free mode",
+    "groupsLabel": "Groups",
+    "groupUnlocked": "Unlocked in the journey",
+    "timed": "⏱ Against the clock",
+    "timedHint": "60 s · a miss costs 3 s",
+    "endless": "∞ Endless",
+    "endlessHint": "no clock, at your pace",
+    "recordsTitle": "🏆 Records for these settings",
+    "recordTimed": "⏱ Against the clock · score",
+    "recordStreak": "∞ Best streak",
+    "how": "Reading:",
+    "typingPlaceholder": "romanization…",
+    "needGroup": "Check at least one group.",
+    "time": "Time",
+    "streak": "Streak",
+    "timeUp": "Time's up!",
+    "newRecord": "🏆 New record!"
   }
 }

@@ -1216,6 +1216,26 @@
       "syllables": "Sílabas",
       "compound": "Letras compostas",
       "batchim": "Batchim (letra final)"
-    }
+    },
+    "answer": "Resposta",
+    "choice": "Múltipla escolha",
+    "type": "Digitar a leitura",
+    "free": "Modo livre",
+    "groupsLabel": "Grupos",
+    "groupUnlocked": "Liberados na jornada",
+    "timed": "⏱ Contra o tempo",
+    "timedHint": "60 s · errar custa 3 s",
+    "endless": "∞ Infinito",
+    "endlessHint": "sem relógio, no seu ritmo",
+    "recordsTitle": "🏆 Recordes nesta configuração",
+    "recordTimed": "⏱ Contra o tempo · pontos",
+    "recordStreak": "∞ Maior sequência",
+    "how": "Leitura:",
+    "typingPlaceholder": "romanização…",
+    "needGroup": "Marque pelo menos um grupo.",
+    "time": "Tempo",
+    "streak": "Sequência",
+    "timeUp": "Acabou o tempo!",
+    "newRecord": "🏆 Novo recorde!"
   }
 }
