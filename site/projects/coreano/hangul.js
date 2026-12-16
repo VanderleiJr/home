@@ -266,7 +266,19 @@
   for (const jamo of INITIALS) JAMO[jamo] = consonant(jamo);
   for (const jamo of VOWELS) JAMO[jamo] = vowel(jamo);
 
+  /*
+    As letras em grupos de estudo (a ordem dos dicionários coreanos, que
+    não é a do Unicode): básicas primeiro, depois as feitas de outras.
+  */
+  const GROUPS = {
+    consonants: [..."ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ"],
+    doubles: [..."ㄲㄸㅃㅆㅉ"],
+    vowels: [..."ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ"],
+    compound: [..."ㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟㅢ"],
+  };
+
   const Hangul = {
+    GROUPS,
     INITIALS,
     VOWELS,
     FINALS,

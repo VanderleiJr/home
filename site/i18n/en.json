@@ -816,6 +816,29 @@
     "intro": "Learn hangul, the Korean alphabet: each syllable is a block built from letters. Learn the letters, build the blocks and read words.",
     "soon": "🚧 Under construction",
     "home": "🌴 Home",
-    "saved": "Progress saved in this browser"
+    "saved": "Progress saved in this browser",
+    "tableTitle": "ㄱ letters.txt",
+    "tableHelp": "Consonants show their sound <b>at the start / at the end</b> of a syllable. Click a letter to send it to the builder.",
+    "groups": {
+      "consonants": "Basic consonants",
+      "doubles": "Double (tense) consonants",
+      "vowels": "Basic vowels",
+      "compound": "Compound vowels"
+    },
+    "builderTitle": "🧱 builder.exe",
+    "builderHelp": "Pick a starting consonant, a vowel and, if you want, a final one: the block builds itself.",
+    "initial": "Initial",
+    "vowel": "Vowel",
+    "final": "Final (batchim)",
+    "noFinal": "No final",
+    "readsAs": "sounds like",
+    "shape": {
+      "vertical": "Upright vowel: goes to the right of the consonant.",
+      "horizontal": "Flat vowel: goes below the consonant.",
+      "mixed": "Compound vowel: one part below, the other to the right."
+    },
+    "shapeFinal": "The final goes at the very bottom.",
+    "readerLabel": "Read a word (type or paste hangul):",
+    "readerEmpty": "Type a word in hangul."
   }
 }

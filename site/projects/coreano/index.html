@@ -24,6 +24,8 @@
     <link rel="stylesheet" href="coreano.css" />
     <!-- Arrastar, minimizar e relógio: comportamento compartilhado das janelas. -->
     <script src="../../assets/desktop.js" defer></script>
+    <script src="hangul.js" defer></script>
+    <script src="coreano.js" defer></script>
   </head>
   <body>
     <div class="scene" aria-hidden="true">
@@ -62,6 +64,105 @@
           -->
           <p class="field hero" lang="ko">한글</p>
           <p class="statusbar" data-i18n="coreano.soon">🚧 Em construção</p>
+        </div>
+      </section>
+
+      <!--
+        As letras para consultar. O JS monta a tabela a partir do hangul.js;
+        clicar numa letra a coloca no montador.
+      -->
+      <section class="window win-table" aria-labelledby="table-title">
+        <div class="titlebar">
+          <h2
+            class="titlebar-text"
+            id="table-title"
+            data-i18n="coreano.tableTitle"
+          >
+            ㄱ letras.txt
+          </h2>
+          <div class="titlebar-controls">
+            <button
+              type="button"
+              class="btn btn-minimize"
+              data-action="minimize"
+              aria-label="Minimizar"
+              data-i18n-attr="aria-label:common.minimize"
+            ></button>
+          </div>
+        </div>
+        <div class="window-body">
+          <p data-i18n-html="coreano.tableHelp">
+            Consoantes mostram o som <b>no começo / no final</b> da sílaba.
+            Clique numa letra para levá-la ao montador.
+          </p>
+          <div class="field jamo-table"></div>
+        </div>
+      </section>
+
+      <!--
+        O montador: três grupos de rádios (inicial, vogal, final). Rádios
+        com o mesmo name já resolvem sozinhos "só um marcado por grupo" e a
+        navegação com as setas do teclado; o JS só lê o que está marcado.
+      -->
+      <section class="window win-builder" aria-labelledby="builder-title">
+        <div class="titlebar">
+          <h2
+            class="titlebar-text"
+            id="builder-title"
+            data-i18n="coreano.builderTitle"
+          >
+            🧱 montador.exe
+          </h2>
+          <div class="titlebar-controls">
+            <button
+              type="button"
+              class="btn btn-minimize"
+              data-action="minimize"
+              aria-label="Minimizar"
+              data-i18n-attr="aria-label:common.minimize"
+            ></button>
+          </div>
+        </div>
+        <div class="window-body">
+          <p data-i18n="coreano.builderHelp">
+            Escolha uma consoante inicial, uma vogal e, se quiser, uma final: o
+            bloco se monta sozinho.
+          </p>
+          <!-- aria-live: o leitor de tela anuncia cada bloco novo. -->
+          <div class="block-view" aria-live="polite">
+            <p class="field block-glyph" lang="ko">한</p>
+            <!-- O desenho do bloco: cada parte no lugar em que é escrita. -->
+            <p class="field block-diagram" lang="ko" aria-hidden="true">
+              <span class="slot slot-initial">ㅎ</span>
+              <span class="slot slot-vowel1">ㅏ</span>
+              <span class="slot slot-vowel2"></span>
+              <span class="slot slot-final">ㄴ</span>
+            </p>
+            <div class="block-info">
+              <p class="block-roman">han</p>
+              <p class="block-shape"></p>
+            </div>
+          </div>
+          <!-- A conta que o Unicode faz para achar o bloco (veja o JS). -->
+          <p class="statusbar block-code"><code>U+D55C</code></p>
+          <div class="builder-form">
+            <fieldset class="picker picker-initial">
+              <legend data-i18n="coreano.initial">Inicial</legend>
+            </fieldset>
+            <fieldset class="picker picker-vowel">
+              <legend data-i18n="coreano.vowel">Vogal</legend>
+            </fieldset>
+            <fieldset class="picker picker-final">
+              <legend data-i18n="coreano.final">Final (batchim)</legend>
+            </fieldset>
+          </div>
+          <label class="reader">
+            <span data-i18n="coreano.readerLabel"
+              >Leia uma palavra (digite ou cole hangul):</span
+            >
+            <input type="text" lang="ko" value="한국어" autocomplete="off" />
+          </label>
+          <p class="field reader-out" aria-live="polite"></p>
         </div>
       </section>
     </main>

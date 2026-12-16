@@ -21,10 +21,28 @@
   font-family: var(--font-ko);
 }
 
+/*
+  Uma cor por parte do bloco, a mesma no desenho e nos seletores:
+  inicial, vogal e final. Escuras o bastante para ler sobre branco.
+*/
+:root {
+  --c-initial: #0050a0;
+  --c-vowel: #b0005a;
+  --c-final: #00703a;
+}
+
 /* ---------- Janelas: largura de cada uma no fluxo da página ---------- */
 
 .win-game {
   flex: 0 1 500px;
+}
+
+.win-table {
+  flex: 0 1 340px;
+}
+
+.win-builder {
+  flex: 0 1 480px;
 }
 
 /* ---------- Conteúdo ---------- */
@@ -36,4 +54,260 @@
   font-size: 4rem;
   line-height: 1.2;
   background: #fff;
+}
+
+/*
+  Esconde só dos olhos: o rádio continua no documento, focável pelo
+  teclado e lido pelos leitores de tela. display:none tiraria tudo isso.
+*/
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Tabela de letras ---------- */
+
+.jamo-table {
+  max-height: 460px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.jamo-table h3 {
+  margin: 10px 0 4px;
+  padding: 2px 6px;
+  font-size: 13px;
+  color: #fff;
+  background: var(--purple);
+}
+
+.jamo-table section:first-child h3 {
+  margin-top: 0;
+}
+
+/* auto-fill: quantas colunas de 52px couberem, sem media query. */
+.jamo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 4px;
+}
+
+.jamo-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 0;
+  box-shadow: var(--bevel-in);
+  cursor: pointer;
+}
+
+.jamo-cell:hover {
+  background: #f1e6ff;
+}
+
+.jamo-cell:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: -3px;
+}
+
+.jamo-cell span {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.jamo-cell small {
+  color: #444;
+}
+
+/* ---------- Montador ---------- */
+
+.block-view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 10px;
+}
+
+.block-glyph {
+  margin: 0;
+  width: 112px;
+  font-size: 80px;
+  line-height: 112px;
+  text-align: center;
+}
+
+/*
+  O desenho do bloco é uma grade com áreas nomeadas: cada molde
+  (data-shape) diz onde fica cada parte, e o mesmo HTML serve para os
+  três. "i" = inicial, "v1"/"v2" = vogal (ou suas duas partes), "f" = final.
+*/
+.block-diagram {
+  display: grid;
+  width: 112px;
+  height: 112px;
+  margin: 0;
+  padding: 4px;
+  gap: 3px;
+  box-sizing: border-box;
+}
+
+.block-diagram[data-shape="vertical"] {
+  grid-template-areas: "i v1";
+}
+
+.block-diagram[data-shape="horizontal"] {
+  grid-template-areas: "i" "v1";
+}
+
+.block-diagram[data-shape="mixed"] {
+  grid-template-areas: "i v2" "v1 v2";
+}
+
+/* A final sempre ganha uma linha própria embaixo de tudo. */
+.block-diagram[data-shape="vertical"].has-final {
+  grid-template-areas: "i v1" "f f";
+}
+
+.block-diagram[data-shape="horizontal"].has-final {
+  grid-template-areas: "i" "v1" "f";
+}
+
+.block-diagram[data-shape="mixed"].has-final {
+  grid-template-areas: "i v2" "v1 v2" "f f";
+}
+
+.slot {
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: bold;
+  border: 1px dashed currentColor;
+}
+
+/* :empty some com a parte que não existe (sem final, vogal simples). */
+.slot:empty {
+  display: none;
+}
+
+.slot-initial {
+  grid-area: i;
+  color: var(--c-initial);
+}
+
+.slot-vowel1 {
+  grid-area: v1;
+  color: var(--c-vowel);
+}
+
+.slot-vowel2 {
+  grid-area: v2;
+  color: var(--c-vowel);
+}
+
+.slot-final {
+  grid-area: f;
+  color: var(--c-final);
+}
+
+.block-info {
+  flex: 1 1 140px;
+}
+
+.block-info p {
+  margin: 0 0 4px;
+}
+
+.block-roman {
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.block-code {
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+
+/* Seletores: um "botão" por letra, desenhado no <label> do rádio. */
+.picker {
+  gap: 3px;
+}
+
+.picker-initial legend {
+  color: var(--c-initial);
+}
+
+.picker-vowel legend {
+  color: var(--c-vowel);
+}
+
+.picker-final legend {
+  color: var(--c-final);
+}
+
+.jamo-pick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  font-size: 17px;
+  background: var(--face);
+  box-shadow: var(--bevel-out);
+  cursor: pointer;
+}
+
+/* :has() olha para dentro: pinta o label cujo rádio está marcado. */
+.jamo-pick:has(input:checked) {
+  background: #fff;
+  box-shadow: var(--bevel-in);
+  font-weight: bold;
+}
+
+.picker-initial .jamo-pick:has(input:checked) {
+  color: var(--c-initial);
+}
+
+.picker-vowel .jamo-pick:has(input:checked) {
+  color: var(--c-vowel);
+}
+
+.picker-final .jamo-pick:has(input:checked) {
+  color: var(--c-final);
+}
+
+.jamo-pick:has(input:focus-visible) {
+  outline: 1px dotted #000;
+  outline-offset: -4px;
+}
+
+/* ---------- Leitor de palavras ---------- */
+
+.reader {
+  display: block;
+}
+
+.reader input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 4px 6px;
+  font: 18px var(--font-ko);
+  border: 0;
+  box-shadow: var(--bevel-in);
+}
+
+.reader-out {
+  margin: 6px 0 0;
+  min-height: 1.5em;
+  font-size: 16px;
 }

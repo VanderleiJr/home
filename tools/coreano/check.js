@@ -73,6 +73,15 @@ check("letras compostas e formas", () => {
     assert.ok(jamo in Hangul.NEUTRAL, jamo);
 });
 
+check("grupos cobrem todas as letras uma vez", () => {
+  const all = Object.values(Hangul.GROUPS).flat();
+  assert.equal(new Set(all).size, all.length);
+  assert.deepEqual(
+    [...all].sort(),
+    [...Hangul.INITIALS, ...Hangul.VOWELS].sort(),
+  );
+});
+
 check("fichas das letras", () => {
   assert.equal(Hangul.JAMO["ㄱ"].initial, "g");
   assert.equal(Hangul.JAMO["ㄱ"].final, "k");

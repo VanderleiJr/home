@@ -1148,6 +1148,29 @@
     "intro": "Aprenda o hangul, o alfabeto coreano: cada sílaba é um bloco montado com letras. Aprenda as letras, monte os blocos e leia palavras.",
     "soon": "🚧 Em construção",
     "home": "🌴 Início",
-    "saved": "Progresso salvo neste navegador"
+    "saved": "Progresso salvo neste navegador",
+    "tableTitle": "ㄱ letras.txt",
+    "tableHelp": "Consoantes mostram o som <b>no começo / no final</b> da sílaba. Clique numa letra para levá-la ao montador.",
+    "groups": {
+      "consonants": "Consoantes básicas",
+      "doubles": "Consoantes duplas (tensas)",
+      "vowels": "Vogais básicas",
+      "compound": "Vogais compostas"
+    },
+    "builderTitle": "🧱 montador.exe",
+    "builderHelp": "Escolha uma consoante inicial, uma vogal e, se quiser, uma final: o bloco se monta sozinho.",
+    "initial": "Inicial",
+    "vowel": "Vogal",
+    "final": "Final (batchim)",
+    "noFinal": "Sem final",
+    "readsAs": "lê-se",
+    "shape": {
+      "vertical": "Vogal em pé: fica à direita da consoante.",
+      "horizontal": "Vogal deitada: fica embaixo da consoante.",
+      "mixed": "Vogal composta: uma parte embaixo, outra à direita."
+    },
+    "shapeFinal": "A final vai embaixo de tudo.",
+    "readerLabel": "Leia uma palavra (digite ou cole hangul):",
+    "readerEmpty": "Digite alguma palavra em hangul."
   }
 }
