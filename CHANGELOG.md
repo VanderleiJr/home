@@ -4,6 +4,17 @@ O que muda no site a cada versão. A numeração segue o [SemVer](https://semver
 patch (0.2.1) = correções; minor (0.3.0) = projeto novo ou funcionalidade grande; major = mudança que quebra algo
 (URLs, dados salvos no navegador). A série 0.x é o site em desenvolvimento, ainda não divulgado; a 1.0.0 será o lançamento.
 
+## 0.11.0 — 2026-12-23
+
+### Novo
+
+- **coreano.exe**: página nova para aprender o alfabeto coreano (hangul), no mesmo jeito do kana.exe. A Jornada tem 29
+  níveis com estrelas: vogais, consoantes, sílabas, vogais compostas, letra final (batchim) e palavras e expressões do dia
+  a dia, com o significado e o "lê-se" quando a fala muda a escrita. No Modo livre, ⏱ contra o tempo e ∞ sem fim, com
+  recordes; nas perguntas de leitura dá para digitar a resposta.
+- **coreano.exe**: tabela de letras com o som de cada uma e um montador de blocos: escolha a inicial, a vogal e a final
+  e veja a sílaba, a romanização e como o Unicode a calcula. Também lê palavras inteiras com a pronúncia.
+
 ## 0.10.1 — 2026-12-23
 
 ### Corrigido
