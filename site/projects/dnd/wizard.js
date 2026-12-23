@@ -115,6 +115,7 @@ const Wizard = (() => {
       coins: null, // null = ainda o ouro da criação
       items: { added: [], qty: {} }, // veja Rules.inventory
       notes: "",
+      turn: null, // veja Rules.turnOf: o que já foi gasto no turno
     };
   }
 
