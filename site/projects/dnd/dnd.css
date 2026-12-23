@@ -735,3 +735,27 @@
     order: -1;
   }
 }
+
+/* Valores digitados (atributos manuais, instrumentos): campos estreitos
+   do tamanho do conteúdo, para a tabela e a lista não esticarem. */
+.w-scores input[type="number"] {
+  width: 4.5em;
+}
+
+.w-typed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 8px 0;
+}
+
+.w-typed input {
+  width: 14em;
+}
+
+/* A dica ("Artista: 1 · Músico: 3") ocupa a linha toda, acima dos campos. */
+.w-typed .w-hint {
+  flex-basis: 100%;
+  margin: 0;
+}

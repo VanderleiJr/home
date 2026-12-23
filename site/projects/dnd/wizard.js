@@ -73,6 +73,7 @@ const Wizard = (() => {
       method: "standard",
       assign: {}, // atributo → índice no conjunto (padrão ou rolagens)
       points: { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 },
+      manual: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
       rolls: [],
       feats: {}, // nível → { id, asi: ["str", "str"] }
       style: null,
@@ -197,6 +198,7 @@ const Wizard = (() => {
 
   function baseScores() {
     if (c.method === "pointbuy") return { ...c.points };
+    if (c.method === "manual") return { ...blank().manual, ...c.manual };
     const pool = c.method === "roll" ? c.rolls : R.STANDARD_ARRAY;
     const out = {};
     for (const a of R.ABILITIES) out[a] = pool[c.assign[a]] ?? 8;
@@ -262,6 +264,18 @@ const Wizard = (() => {
       d.casting.attack = R.spellAttack(d.prof, d.mods[d.casting.ability]);
     }
     d.granted = d.sub ? R.grantedSpells(d.sub, c.level, c.landList) : [];
+    // Magias de características, traços e talentos (Marca do Predador,
+    // linhagem élfica, Telepático…): sempre à mão, fora do limite.
+    d.featureSpells = R.featureSpells({
+      cls: d.cls,
+      sub: d.sub,
+      level: c.level,
+      options: c.options,
+      species: d.sp,
+      traits: c.traits,
+      feats: d.feats.map((f) => f.feat),
+    }).filter((x) => !d.granted.includes(x.id));
+    d.free = [...d.granted, ...d.featureSpells.map((x) => x.id)];
     d.hp =
       d.cls &&
       R.hitPoints({
@@ -369,6 +383,27 @@ const Wizard = (() => {
     if (f.option) return R.norm(f.option).replace(/\s+/g, "-");
     return c.featPicks[`${f.where}:list`]?.[0] || null;
   }
+  // Quantas magias de 1º círculo o talento deixa escolher: um número ou
+  // "prof" (Conjurador Ritualista: tantas quanto o Bônus de Proficiência).
+  const featLevel1 = (g, d) => (g.level1 === "prof" ? d.prof : g.level1 || 0);
+  /*
+    De onde saem as opções de magia de um talento: a lista de uma classe
+    (Iniciado em Magia), uma ou duas escolas (Tocado por Fadas/Sombras)
+    ou as magias de ritual (Conjurador Ritualista), de qualquer lista.
+  */
+  function featSpellPool(f) {
+    const g = f.feat.spells;
+    if (g.lists?.length) {
+      const listId = featSpellList(f);
+      return listId
+        ? data.spells.filter((s) => s.classes.includes(listId))
+        : null;
+    }
+    return data.spells.filter(
+      (s) =>
+        (!g.schools || g.schools.includes(s.school)) && (!g.ritual || s.ritual),
+    );
+  }
 
   /*
     Pendências: o que falta escolher (ou passou do limite). Cada uma
@@ -401,21 +436,13 @@ const Wizard = (() => {
       }
     }
     limit("origin", t("languages"), c.languages, R.LANGUAGES);
-    for (const f of d.feats.filter(
-      (f) => f.where === "bg" || f.where === "species",
-    )) {
-      const p = f.feat.proficiencies;
-      if (p)
-        limit(
-          "origin",
-          f.feat.name,
-          c.featPicks[`${f.where}:prof`] || [],
-          p.count,
-        );
-    }
+    for (const gr of toolGroups(d))
+      limit(gr.step, gr.label, toolPicks(gr), gr.tc.count);
     if (c.method === "pointbuy") {
       const pb = R.pointBuy(c.points);
       if (!pb.valid) need("abilities", t("overBudget"));
+    } else if (c.method === "manual") {
+      // Valores digitados: sem limite de pontos, a mesa é quem decide.
     } else {
       const pool = c.method === "roll" ? c.rolls : R.STANDARD_ARRAY;
       const used = R.ABILITIES.map((a) => c.assign[a]);
@@ -457,7 +484,7 @@ const Wizard = (() => {
         need("spells", t("needLand"));
     }
     for (const f of d.feats.filter((f) => f.feat.spells)) {
-      if (!featSpellList(f))
+      if (f.feat.spells.lists?.length && !featSpellList(f))
         need("spells", t("needFeatList", { name: f.feat.name }));
       limit(
         "spells",
@@ -469,7 +496,7 @@ const Wizard = (() => {
         "spells",
         `${f.feat.name}: ${t("level1")}`,
         c.featPicks[`${f.where}:spells`] || [],
-        f.feat.spells.level1,
+        featLevel1(f.feat.spells, d),
       );
     }
     if (d.spent > d.gold) need("equipment", t("overGold"));
@@ -717,6 +744,8 @@ const Wizard = (() => {
                   c.spells = [];
                   c.classGear = "A";
                   c.armor = null;
+                  delete c.featPicks["class-tool:prof"];
+                  delete c.featPicks["class-tool:typed"];
                 }),
             }),
             el("strong", {}, cl.name),
@@ -774,6 +803,8 @@ const Wizard = (() => {
         (v) => update(() => (c.skills = v)),
         { name: "skill" },
       ),
+      ...groupsAt(d, "class").map(toolChecks),
+      ...typedFields(groupsAt(d, "class")),
     );
     return out;
   }
@@ -797,7 +828,7 @@ const Wizard = (() => {
               (s) => !byId(data.backgrounds, v)?.skills.includes(s),
             );
             for (const k of Object.keys(c.featPicks))
-              if (k.startsWith("bg:")) delete c.featPicks[k];
+              if (/^bg(-tool)?:/.test(k)) delete c.featPicks[k];
           }),
         { id: "bg" },
       ),
@@ -827,7 +858,10 @@ const Wizard = (() => {
         ),
         more(bg.name, bg.description),
         bonusPicker(bg),
-        ...featProficiencies(d, "bg"),
+        ...groupsAt(d, "origin", ["bg-tool", "bg"]).map(toolChecks),
+        featInfo(d, "bg"),
+        // Instrumentos/kits digitados de todas as origens num quadro só.
+        ...typedFields(groupsAt(d, "origin")),
       );
     }
     out.push(
@@ -929,7 +963,10 @@ const Wizard = (() => {
             ),
           );
       }
-      out.push(...featProficiencies(d, "species"));
+      out.push(
+        ...groupsAt(d, "origin", ["species"]).map(toolChecks),
+        featInfo(d, "species"),
+      );
     }
     out.push(
       el("h3", {}, t("languages")),
@@ -1006,15 +1043,48 @@ const Wizard = (() => {
     );
   }
 
-  // Proficiências que um talento de origem dá (Habilidoso, Músico…).
-  function featProficiencies(d, where) {
-    const f = d.feats.find((x) => x.where === where);
-    const p = f?.feat.proficiencies;
-    if (!p) return [];
-    const key = `${where}:prof`;
-    const chosen = c.featPicks[key] || [];
+  /*
+    Escolhas de proficiência com ferramenta/perícia do personagem, cada
+    uma com sua origem: classe ("Escolha 3 Instrumentos Musicais"),
+    antecedente ("Escolha um tipo de…") e talentos de origem (Habilidoso,
+    Músico). As escolhas ficam em c.featPicks["<where>:prof"] (caixas) e
+    ["<where>:typed"] (digitadas).
+  */
+  function toolGroups(d) {
+    const out = [];
+    if (d.cls?.toolChoice)
+      out.push({
+        where: "class-tool",
+        step: "class",
+        label: d.cls.name,
+        tc: d.cls.toolChoice,
+      });
+    if (d.bg?.toolChoice)
+      out.push({
+        where: "bg-tool",
+        step: "origin",
+        label: d.bg.name,
+        tc: d.bg.toolChoice,
+      });
+    for (const f of d.feats)
+      if (f.feat.proficiencies && (f.where === "bg" || f.where === "species"))
+        out.push({
+          where: f.where,
+          step: "origin",
+          label: f.feat.name,
+          tc: f.feat.proficiencies,
+          feat: f.feat,
+        });
+    return out.map((gr) => ({ ...gr, items: toolItems(d, gr) }));
+  }
+
+  // Caixas de marcar de um grupo: perícias, ferramentas, só as de artesão.
+  // Instrumentos e kits de jogos não entram: o livro não lista os tipos,
+  // então eles viram campos de texto (veja typedFields).
+  function toolItems(d, { where, tc }) {
+    const chosen = c.featPicks[`${where}:prof`] || [];
     const items = [];
-    if (p.kinds.includes("skill"))
+    if (tc.kinds.includes("skill"))
       items.push(
         ...data.skills.map((s) => ({
           value: s.id,
@@ -1022,40 +1092,112 @@ const Wizard = (() => {
           disabled: d.skills.has(s.id) && !chosen.includes(s.id),
         })),
       );
-    if (p.kinds.includes("tool") || p.kinds.includes("artisan"))
+    if (tc.kinds.includes("tool") || tc.kinds.includes("artisan"))
       items.push(
         ...data.equipment.tools
-          .filter((x) => p.kinds.includes("tool") || x.kind === "artisan")
+          .filter((x) => tc.kinds.includes("tool") || x.kind === "artisan")
           .map((x) => ({ value: x.id, label: x.name })),
       );
-    if (p.kinds.includes("instrument"))
-      items.push(
-        ...(
-          data.equipment.tools.find((x) => /instrumento/i.test(x.name))
-            ?.variants || [
-            {
-              id: "instrumento-musical",
-              name: data.equipment.tools.find((x) =>
-                /instrumento/i.test(x.name),
-              )?.name,
-            },
-          ]
-        ).map((x) => ({ value: x.id, label: x.name })),
-      );
-    return [
-      checks(
-        f.feat.name,
-        items,
-        chosen,
-        p.count,
-        (v) => update(() => (c.featPicks[key] = v)),
-        {
-          name: key.replace(":", "-"),
-        },
-      ),
-      more(f.feat.name, f.feat.text),
-    ];
+    return items;
   }
+
+  // Marcados que ainda estão na lista do grupo (personagens salvos por
+  // versões antigas podem ter caixas que não existem mais) + digitados.
+  const checked = (gr) =>
+    (c.featPicks[`${gr.where}:prof`] || []).filter((v) =>
+      gr.items.some((i) => i.value === v),
+    );
+  const typedOf = (gr) => c.featPicks[`${gr.where}:typed`] || [];
+  const toolPicks = (gr) => [...checked(gr), ...typedOf(gr).filter(Boolean)];
+  const typedKind = (gr) =>
+    ["instrument", "games"].find((k) => gr.tc.kinds.includes(k));
+
+  // Caixas de marcar de um grupo (limite = total − o que já foi digitado).
+  function toolChecks(gr) {
+    if (!gr.items.length) return null;
+    const key = `${gr.where}:prof`;
+    return checks(
+      gr.feat ? gr.label : t("tools"),
+      gr.items,
+      checked(gr),
+      gr.tc.count - typedOf(gr).filter(Boolean).length,
+      (v) => update(() => (c.featPicks[key] = v)),
+      { name: key.replace(":", "-") },
+    );
+  }
+
+  /*
+    Campos de texto de todos os grupos de uma etapa, juntos por tipo: o
+    Artista, por exemplo, ganha 1 instrumento do antecedente e 3 do talento
+    Músico, e aparece um quadro só com 4 campos (a dica diz de onde vem
+    cada parte). Cada campo continua salvo no grupo de origem.
+  */
+  function typedFields(groups) {
+    const out = [];
+    for (const kind of ["instrument", "games"]) {
+      const mine = groups.filter((gr) => typedKind(gr) === kind);
+      if (!mine.length) continue;
+      const fields = [];
+      let done = 0;
+      let total = 0;
+      for (const gr of mine) {
+        const typed = typedOf(gr);
+        const filled = typed.filter(Boolean).length;
+        const left = gr.tc.count - checked(gr).length;
+        done += checked(gr).length + filled;
+        total += gr.tc.count;
+        // Campos que sobram depois das caixas marcadas (no mínimo os já
+        // preenchidos, para nada sumir se a pessoa marcar outra caixa).
+        for (let k = 0; k < Math.max(left, filled); k++)
+          fields.push(
+            el("input", {
+              type: "text",
+              id: `${gr.where}-typed-${k}`,
+              value: typed[k] || "",
+              placeholder: t(`typed.${kind}`),
+              title: gr.label,
+              "aria-label": `${gr.label} ${k + 1}`,
+              maxLength: 40,
+              // change (não input): redesenha só ao sair do campo.
+              onchange: (e) =>
+                update(() => {
+                  const next = [...typed];
+                  next[k] = e.target.value.trim();
+                  c.featPicks[`${gr.where}:typed`] = next;
+                }),
+            }),
+          );
+      }
+      out.push(
+        el(
+          "fieldset",
+          { className: "w-typed" },
+          el("legend", {}, `${t(`typedLegend.${kind}`)} (${done}/${total})`),
+          mine.length > 1
+            ? el(
+                "p",
+                { className: "w-hint" },
+                mine.map((gr) => `${gr.label}: ${gr.tc.count}`).join(" · "),
+              )
+            : null,
+          ...fields,
+        ),
+      );
+    }
+    return out;
+  }
+
+  // ⓘ do talento de origem que dá proficiências (Habilidoso, Músico…).
+  function featInfo(d, where) {
+    const f = d.feats.find((x) => x.where === where);
+    return f?.feat.proficiencies ? more(f.feat.name, f.feat.text) : null;
+  }
+
+  // Grupos de uma etapa (e de uma origem: "bg", "species"…).
+  const groupsAt = (d, step, where) =>
+    toolGroups(d).filter(
+      (gr) => gr.step === step && (!where || where.includes(gr.where)),
+    );
 
   // ---------- Etapa 3: atributos ----------
 
@@ -1070,10 +1212,14 @@ const Wizard = (() => {
           },
           { value: "pointbuy", label: t("pointBuy", { n: R.POINT_BUDGET }) },
           { value: "roll", label: t("roll") },
+          { value: "manual", label: t("manual") },
         ],
         c.method,
         (v) =>
           update(() => {
+            // Manual começa com os valores do método anterior: dá para
+            // rolar ou distribuir e depois só ajustar à mão.
+            if (v === "manual") c.manual = baseScores();
             c.method = v;
             c.assign = {};
           }),
@@ -1117,7 +1263,23 @@ const Wizard = (() => {
     const used = Object.entries(c.assign);
     const rows = R.ABILITIES.map((a) => {
       let input;
-      if (c.method === "pointbuy")
+      if (c.method === "manual")
+        input = el("input", {
+          type: "number",
+          id: `mn-${a}`,
+          "aria-label": abilityName(a),
+          min: 1,
+          max: 30,
+          value: d.base[a],
+          // change (não input): o redesenho só vem ao sair do campo,
+          // então o foco não se perde no meio da digitação.
+          onchange: (e) =>
+            update(() => {
+              const n = Math.round(Number(e.target.value));
+              c.manual[a] = Math.min(30, Math.max(1, n || d.base[a]));
+            }),
+        });
+      else if (c.method === "pointbuy")
         input = el(
           "select",
           {
@@ -1535,6 +1697,20 @@ const Wizard = (() => {
   function stepSpells(d) {
     const out = [];
     const sc = d.casting;
+    // Magias de características, traços e talentos: não se escolhem,
+    // só aparecem (com a origem) para a pessoa saber que já as tem.
+    const fromFeatures = d.featureSpells.length
+      ? [
+          el("h3", {}, t("featureSpells")),
+          el(
+            "ul",
+            { className: "w-features" },
+            d.featureSpells.map(({ id, from }) =>
+              el("li", {}, `${byId(data.spells, id)?.name || id} (${from})`),
+            ),
+          ),
+        ]
+      : [];
     if (sc) {
       const list = data.spells.filter((s) => s.classes.includes(sc.list));
       out.push(
@@ -1583,6 +1759,7 @@ const Wizard = (() => {
             }),
           ),
         );
+      out.push(...fromFeatures);
       if (sc.cantrips)
         out.push(
           checks(
@@ -1600,20 +1777,22 @@ const Wizard = (() => {
           list
             .filter((s) => s.level >= 1 && s.level <= sc.maxLevel)
             .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name))
-            .map((s) => spellItem(s, { disabled: d.granted.includes(s.id) })),
+            .map((s) => spellItem(s, { disabled: d.free.includes(s.id) })),
           c.spells,
           sc.prepared,
           (v) => update(() => (c.spells = v)),
           { name: "spell" },
         ),
       );
-    }
-    // Magias de talento (Iniciado em Magia): lista própria, sempre preparadas.
+    } else out.push(...fromFeatures);
+    // Magias de talento com escolha (Iniciado em Magia, Tocado por
+    // Fadas, Conjurador Ritualista…): lista própria, sempre preparadas.
     for (const f of d.feats.filter((f) => f.feat.spells)) {
       const g = f.feat.spells;
-      const listId = featSpellList(f);
+      const l1 = featLevel1(g, d);
+      if (!g.cantrips && !l1) continue;
       out.push(el("h3", {}, f.feat.name));
-      if (!f.option)
+      if (g.lists?.length && !f.option)
         out.push(
           choice(
             t("featList"),
@@ -1621,7 +1800,7 @@ const Wizard = (() => {
               value: id,
               label: byId(data.classes, id)?.name || id,
             })),
-            listId,
+            featSpellList(f),
             (v) =>
               update(() => {
                 c.featPicks[`${f.where}:list`] = [v];
@@ -1631,18 +1810,21 @@ const Wizard = (() => {
             { id: `fl-${f.where}` },
           ),
         );
-      if (!listId) continue;
-      const pool = data.spells.filter((s) => s.classes.includes(listId));
+      const pool = featSpellPool(f);
+      if (!pool) continue;
       for (const [k, lvl, max] of [
         ["cantrips", 0, g.cantrips],
-        ["spells", 1, g.level1],
+        ["spells", 1, l1],
       ]) {
         if (!max) continue;
         const key = `${f.where}:${k}`;
         out.push(
           checks(
             t(lvl ? "level1" : "cantrips"),
-            pool.filter((s) => s.level === lvl).map((s) => spellItem(s)),
+            pool
+              .filter((s) => s.level === lvl)
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .map((s) => spellItem(s, { disabled: d.free.includes(s.id) })),
             c.featPicks[key] || [],
             max,
             (v) => update(() => (c.featPicks[key] = v)),
@@ -2041,7 +2223,7 @@ const Wizard = (() => {
         ...(c.featPicks[`${f.where}:spells`] || []),
       ]);
     const ids = [
-      ...new Set([...c.cantrips, ...d.granted, ...c.spells, ...featSpells]),
+      ...new Set([...c.cantrips, ...d.free, ...c.spells, ...featSpells]),
     ];
     return ids
       .map((id) => byId(data.spells, id))
@@ -2174,7 +2356,16 @@ const Wizard = (() => {
   }
 
   function sheetProficiencies(d) {
-    const tools = [d.cls?.tools, d.bg?.tool].filter(Boolean);
+    // Ferramentas: o texto do livro, ou o que foi escolhido/digitado
+    // quando ele manda escolher; mais as dos talentos (Músico…).
+    const toolName = (id) =>
+      data.equipment.tools.find((x) => x.id === id)?.name ||
+      (data.skills.some((s) => s.id === id) ? null : id);
+    const tools = [
+      d.cls?.toolChoice ? null : d.cls?.tools,
+      d.bg?.toolChoice ? null : d.bg?.tool,
+      ...toolGroups(d).flatMap((gr) => toolPicks(gr).map(toolName)),
+    ].filter(Boolean);
     const languages = [
       "comum",
       ...c.languages.filter((id) => id !== "comum"),
