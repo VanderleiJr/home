@@ -4,6 +4,22 @@ O que muda no site a cada versão. A numeração segue o [SemVer](https://semver
 patch (0.2.1) = correções; minor (0.3.0) = projeto novo ou funcionalidade grande; major = mudança que quebra algo
 (URLs, dados salvos no navegador). A série 0.x é o site em desenvolvimento, ainda não divulgado; a 1.0.0 será o lançamento.
 
+## 0.12.0 — 2026-12-23
+
+### Novo
+
+- **d&d.exe**: caixa **Em combate** na ficha, que abre e fecha (fica fechada até a luta começar). Mostra o que o
+  personagem pode fazer em cada parte do turno: **Ação** (Atacar com cada arma, já contando o Ataque Extra, as ações
+  comuns e as magias de ação), **Ação Bônus**, **Reação** (com o momento em que cada uma pode ser usada, incluindo o
+  Ataque de Oportunidade) e **Movimento** (metros restantes e Correr). Tudo com ⓘ para ler a regra.
+- **d&d.exe**: controle do turno: marque o que já gastou (Ação, Ação Bônus, Reação), ande de 1,5 em 1,5 m e comece um
+  novo turno com um clique. Opções que gastam recurso (Fúria, Pontos de Foco, Canalizar Divindade…) mostram quantos usos
+  restam e gastam direto dali.
+
+### Corrigido
+
+- **d&d.exe**: o descanso curto agora devolve o Surto de Ação e, a partir do 5º nível, a Inspiração de Bardo.
+
 ## 0.11.0 — 2026-12-23
 
 ### Novo
