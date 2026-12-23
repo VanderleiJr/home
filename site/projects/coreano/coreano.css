@@ -1,0 +1,768 @@
+/*
+  Estilo do coreano.exe. O visual Windows 98 (janelas, botões, campos,
+  barra de tarefas) vem do assets/win98.css, e o cenário de fundo do
+  assets/scene.css — os mesmos da página inicial. Aqui fica só o que é
+  deste jogo.
+*/
+
+/*
+  Sem web fonts: uma pilha de fontes coreanas que já vêm instaladas em
+  cada sistema (Android/Linux, Windows, Mac). O navegador usa a primeira
+  que encontrar; se nenhuma existir, ele ainda procura sozinho uma fonte
+  com os caracteres (font fallback).
+*/
+:root {
+  --font-ko:
+    "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", "Apple SD Gothic Neo",
+    sans-serif;
+}
+
+[lang="ko"] {
+  font-family: var(--font-ko);
+}
+
+/*
+  Uma cor por parte do bloco, a mesma no desenho e nos seletores:
+  inicial, vogal e final. Escuras o bastante para ler sobre branco.
+*/
+:root {
+  --c-initial: #0050a0;
+  --c-vowel: #b0005a;
+  --c-final: #00703a;
+}
+
+/* ---------- Janelas: largura de cada uma no fluxo da página ---------- */
+
+.win-game {
+  flex: 0 1 500px;
+}
+
+.win-journey {
+  flex: 0 1 400px;
+}
+
+.win-table {
+  flex: 0 1 340px;
+  position: relative;
+}
+
+.win-builder {
+  flex: 0 1 480px;
+  position: relative;
+}
+
+/*
+  Sem cola: durante a partida a tabela e o montador ficam borrados. O
+  blur é um filter no conteúdo; o aviso fica por cima, centralizado
+  (grid com place-items), e só aparece com .is-playing no <html>.
+*/
+.win-table .window-body,
+.win-builder .window-body {
+  transition: filter 0.3s;
+}
+
+.is-playing .win-table .window-body > :not(.no-peek),
+.is-playing .win-builder .window-body > :not(.no-peek) {
+  filter: blur(12px) grayscale(0.4);
+}
+
+.no-peek {
+  display: none;
+}
+
+.is-playing .no-peek {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  font-weight: bold;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* ---------- Conteúdo ---------- */
+
+.hero {
+  margin: 0 0 10px;
+  padding: 8px;
+  text-align: center;
+  font-size: 3rem;
+  line-height: 1.2;
+  background: #fff;
+}
+
+/*
+  Esconde só dos olhos: o rádio continua no documento, focável pelo
+  teclado e lido pelos leitores de tela. display:none tiraria tudo isso.
+*/
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Tabela de letras ---------- */
+
+.jamo-table {
+  max-height: 460px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.jamo-table h3 {
+  margin: 10px 0 4px;
+  padding: 2px 6px;
+  font-size: 13px;
+  color: #fff;
+  background: var(--purple);
+}
+
+.jamo-table section:first-child h3 {
+  margin-top: 0;
+}
+
+/* auto-fill: quantas colunas de 52px couberem, sem media query. */
+.jamo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 4px;
+}
+
+.jamo-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 0;
+  box-shadow: var(--bevel-in);
+  cursor: pointer;
+}
+
+.jamo-cell:hover {
+  background: #f1e6ff;
+}
+
+.jamo-cell:focus-visible {
+  outline: 1px dotted #000;
+  outline-offset: -3px;
+}
+
+.jamo-cell span {
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.jamo-cell small {
+  color: #444;
+}
+
+/* ---------- Montador ---------- */
+
+.block-view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 10px;
+}
+
+.block-glyph {
+  margin: 0;
+  width: 112px;
+  font-size: 80px;
+  line-height: 112px;
+  text-align: center;
+}
+
+/*
+  O desenho do bloco é uma grade com áreas nomeadas: cada molde
+  (data-shape) diz onde fica cada parte, e o mesmo HTML serve para os
+  três. "i" = inicial, "v1"/"v2" = vogal (ou suas duas partes), "f" = final.
+*/
+.block-diagram {
+  display: grid;
+  width: 112px;
+  height: 112px;
+  margin: 0;
+  padding: 4px;
+  gap: 3px;
+  box-sizing: border-box;
+}
+
+.block-diagram[data-shape="vertical"] {
+  grid-template-areas: "i v1";
+}
+
+.block-diagram[data-shape="horizontal"] {
+  grid-template-areas: "i" "v1";
+}
+
+.block-diagram[data-shape="mixed"] {
+  grid-template-areas: "i v2" "v1 v2";
+}
+
+/* A final sempre ganha uma linha própria embaixo de tudo. */
+.block-diagram[data-shape="vertical"].has-final {
+  grid-template-areas: "i v1" "f f";
+}
+
+.block-diagram[data-shape="horizontal"].has-final {
+  grid-template-areas: "i" "v1" "f";
+}
+
+.block-diagram[data-shape="mixed"].has-final {
+  grid-template-areas: "i v2" "v1 v2" "f f";
+}
+
+.slot {
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: bold;
+  border: 1px dashed currentColor;
+}
+
+/* :empty some com a parte que não existe (sem final, vogal simples). */
+.slot:empty {
+  display: none;
+}
+
+.slot-initial {
+  grid-area: i;
+  color: var(--c-initial);
+}
+
+.slot-vowel1 {
+  grid-area: v1;
+  color: var(--c-vowel);
+}
+
+.slot-vowel2 {
+  grid-area: v2;
+  color: var(--c-vowel);
+}
+
+.slot-final {
+  grid-area: f;
+  color: var(--c-final);
+}
+
+.block-info {
+  flex: 1 1 140px;
+}
+
+.block-info p {
+  margin: 0 0 4px;
+}
+
+.block-roman {
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.block-code {
+  margin: 0 0 10px;
+  font-size: 12px;
+}
+
+/* Seletores: um "botão" por letra, desenhado no <label> do rádio. */
+.picker {
+  gap: 3px;
+}
+
+.picker-initial legend {
+  color: var(--c-initial);
+}
+
+.picker-vowel legend {
+  color: var(--c-vowel);
+}
+
+.picker-final legend {
+  color: var(--c-final);
+}
+
+.jamo-pick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  font-size: 17px;
+  background: var(--face);
+  box-shadow: var(--bevel-out);
+  cursor: pointer;
+}
+
+/* :has() olha para dentro: pinta o label cujo rádio está marcado. */
+.jamo-pick:has(input:checked) {
+  background: #fff;
+  box-shadow: var(--bevel-in);
+  font-weight: bold;
+}
+
+.picker-initial .jamo-pick:has(input:checked) {
+  color: var(--c-initial);
+}
+
+.picker-vowel .jamo-pick:has(input:checked) {
+  color: var(--c-vowel);
+}
+
+.picker-final .jamo-pick:has(input:checked) {
+  color: var(--c-final);
+}
+
+.jamo-pick:has(input:focus-visible) {
+  outline: 1px dotted #000;
+  outline-offset: -4px;
+}
+
+/* ---------- Leitor de palavras ---------- */
+
+.reader {
+  display: block;
+}
+
+.reader input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 4px 6px;
+  font: 18px var(--font-ko);
+  border: 0;
+  box-shadow: var(--bevel-in);
+}
+
+.reader-out {
+  margin: 6px 0 0;
+  min-height: 1.5em;
+  font-size: 16px;
+}
+
+/* ---------- Menu ---------- */
+
+.window-body p {
+  margin: 0 0 10px;
+}
+
+.mode {
+  display: grid;
+  gap: 2px;
+  padding: 12px 8px;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.mode small {
+  font-size: 11px;
+  font-weight: normal;
+  color: #444;
+}
+
+.mode-journey {
+  width: 100%;
+  margin-bottom: 10px;
+  background: linear-gradient(#e6d0ff, var(--face));
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+/* O fieldset de fora agrupa as opções que só valem para o modo livre. */
+.free > fieldset,
+.free .modes,
+.free .records {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* ---------- Recordes ---------- */
+
+.records {
+  padding: 0;
+}
+
+.records h3 {
+  margin: 0;
+  padding: 2px 6px;
+  font-size: 13px;
+  color: #fff;
+  background: var(--purple);
+}
+
+.records table {
+  width: 100%;
+  /* collapse: as bordas das células viram uma linha só, sem vãos. */
+  border-collapse: collapse;
+}
+
+.records th,
+.records td {
+  padding: 4px 8px;
+}
+
+.records th {
+  font-weight: normal;
+  text-align: left;
+}
+
+/* Números alinhados à direita e com algarismos de mesma largura. */
+.records td {
+  font-size: 15px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Linhas alternadas (zebra) ajudam o olho a seguir do nome ao número. */
+.records tr:nth-child(even) {
+  background: #f5eeff;
+}
+
+.records td.is-empty {
+  font-weight: normal;
+  color: #999;
+}
+
+/* ---------- Jogo ---------- */
+
+.timebar {
+  height: 10px;
+  margin-top: 6px;
+  background: #fff;
+  box-shadow: var(--bevel-in);
+}
+
+.timebar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--pink), var(--cyan));
+  transform-origin: left;
+}
+
+.typing {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.typing input {
+  flex: 1;
+  min-width: 0;
+  /* 16px evita o zoom automático do Safari do iPhone ao focar o campo. */
+  font: 16px var(--font);
+  border: 0;
+}
+
+.game-level {
+  font-weight: bold;
+  text-align: center;
+}
+
+.hud {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.hud .field {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.hud output {
+  font-weight: bold;
+}
+
+.ask {
+  margin: 12px 0 0;
+  text-align: center;
+}
+
+/*
+  A carta 3D:
+  - .card define a perspectiva (a "distância" de quem olha);
+  - .card-inner gira em torno do eixo Y e preserva o 3D dos filhos;
+  - cada face esconde as costas (backface-visibility), e o verso já
+    começa girado 180°: ao virar a caixa, o verso fica de frente.
+*/
+.card {
+  margin: 8px auto;
+  width: min(240px, 75%);
+  aspect-ratio: 4 / 3;
+  perspective: 800px;
+}
+
+.card-inner {
+  position: relative;
+  height: 100%;
+  transition: transform 0.3s ease;
+  transform-style: preserve-3d;
+}
+
+.card.is-flipped .card-inner {
+  transform: rotateY(180deg);
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  /*
+    --chars vem do JS (tamanho do texto): min() escolhe o menor entre o
+    tamanho cheio e o que cabe na carta — "가" fica grande, "안녕하세요"
+    encolhe até caber.
+  */
+  font-size: min(72px, calc(200px / var(--chars, 1)));
+  line-height: 1;
+  text-align: center;
+  background: #fff;
+  box-shadow:
+    var(--bevel-in),
+    0 0 18px rgb(185 103 255 / 0.6);
+  backface-visibility: hidden;
+}
+
+/* Leitura no lugar do hangul ("ttui", "g/k"): fonte normal, menor. */
+/* Leitura no lugar do hangul: letras latinas ocupam metade da largura. */
+.card-front.is-latin {
+  font: bold min(44px, calc(380px / var(--chars, 1))) var(--font);
+}
+
+.card-back {
+  align-content: center;
+  gap: 8px;
+  font-size: min(56px, calc(200px / var(--chars, 1)));
+  font-weight: bold;
+  transform: rotateY(180deg);
+}
+
+.card-back small {
+  font: bold 20px var(--font);
+}
+
+.card.is-hit .card-back {
+  background: var(--mint);
+}
+
+.card.is-miss .card-back {
+  color: #fff;
+  background: #d0216b;
+}
+
+.feedback {
+  min-height: 1.45em;
+  font-weight: bold;
+  text-align: center;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.choice {
+  padding: 10px;
+  font-size: 18px;
+}
+
+.choice kbd {
+  float: left;
+}
+
+.choice.is-hit {
+  background: var(--mint);
+}
+
+.choice.is-miss {
+  color: #fff;
+  background: #d0216b;
+}
+
+/* Montar: prévia do bloco à esquerda, paletas à direita. */
+.build-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.build-preview {
+  width: 84px;
+  margin: 0;
+  font-size: 56px;
+  line-height: 84px;
+  text-align: center;
+}
+
+.build-pickers .picker {
+  margin-bottom: 6px;
+}
+
+.build-actions {
+  text-align: center;
+}
+
+.game-actions,
+.end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+/* ---------- Resultado ---------- */
+
+.end-title {
+  margin: 0 0 8px;
+  font-size: 22px;
+  text-align: center;
+}
+
+.end-stars {
+  margin: 0;
+  font-size: 40px;
+  line-height: 1;
+  text-align: center;
+  color: #b8860b;
+  text-shadow: 2px 2px 0 #fff;
+}
+
+.end-note {
+  font-weight: bold;
+  text-align: center;
+  color: var(--purple);
+  animation: blink 0.8s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* Lista de definições em duas colunas: termo à esquerda, valor à direita. */
+.results {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 0 0 10px;
+}
+
+.results dd {
+  margin: 0;
+  font-weight: bold;
+}
+
+.missed {
+  font-size: 20px;
+}
+
+/* ---------- Jornada ---------- */
+
+.level-map {
+  max-height: 460px;
+  margin-bottom: 8px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.level-map h3 {
+  margin: 10px 0 4px;
+  padding: 2px 6px;
+  font-size: 13px;
+  color: #fff;
+  background: var(--purple);
+}
+
+.level-map h3:first-child {
+  margin-top: 0;
+}
+
+/*
+  auto-fill + minmax: o grid cria quantas colunas couberem, cada uma
+  com pelo menos 110px — a lista se ajusta sozinha à largura da janela.
+*/
+.levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.level {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  width: 100%;
+  padding: 4px 6px;
+  text-align: left;
+}
+
+.level-number {
+  grid-row: span 2;
+  align-self: center;
+  margin-right: 6px;
+  font-weight: bold;
+  color: var(--purple);
+}
+
+.level-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.level-stars {
+  font-size: 14px;
+  color: #b8860b;
+  letter-spacing: 1px;
+}
+
+.level.is-review {
+  background: linear-gradient(#ffe3f4, var(--face));
+}
+
+/* O nível da vez pisca de leve, chamando para o próximo passo. */
+.level.is-current {
+  outline: 2px solid var(--pink);
+  outline-offset: -2px;
+  animation: pulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to {
+    outline-color: var(--cyan);
+  }
+}
+
+/* Botão desabilitado (:disabled): nível ainda bloqueado. */
+.level:disabled {
+  color: #808080;
+  text-shadow: 1px 1px #fff;
+  cursor: not-allowed;
+}
+
+.level:disabled .level-number {
+  color: inherit;
+}
