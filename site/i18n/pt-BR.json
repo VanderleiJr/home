@@ -544,7 +544,24 @@
           "pl": "A moeda de maior valor. 1 PL vale 10 PO."
         },
         "notes": "Notas da sessão",
-        "longConfirm": "Fazer um descanso longo? Voltam todos os PV, dados de vida, espaços e recursos; a exaustão cai 1."
+        "longConfirm": "Fazer um descanso longo? Voltam todos os PV, dados de vida, espaços e recursos; a exaustão cai 1.",
+        "combat": "Em combate",
+        "newTurn": "Novo turno",
+        "spent": "Já gastei neste turno",
+        "kind": {
+          "action": "Ação",
+          "bonus": "Ação Bônus",
+          "reaction": "Reação",
+          "free": "Movimento e livre"
+        },
+        "attack": "Atacar",
+        "dash": "Correr",
+        "lightAttack": "Ataque com a segunda arma Leve",
+        "combatSpells": "Magias ({n})",
+        "commonActions": "Ações comuns ({n})",
+        "moveLeft": "{n} m de {total} m",
+        "moveWalk": "Andar 1,5 m",
+        "moveBack": "Desfazer 1,5 m"
       },
       "passive": "Percepção passiva",
       "saveShort": "Salv.",

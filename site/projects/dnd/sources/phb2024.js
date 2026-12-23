@@ -1269,7 +1269,18 @@
     }));
     for (const [term, title] of Object.entries(TERMS)) {
       const text = glossary(title);
-      if (text) actions.push({ id: `termo-${term}`, name: title, term, text });
+      if (!text) continue;
+      // Ataque de Oportunidade: o gatilho é o "quando …" da 1ª frase.
+      const when = /\bquando\s([^.,;]+?)(?=\s+usando\b|[.,;])/i.exec(
+        text[0]?.text || "",
+      );
+      actions.push({
+        id: `termo-${term}`,
+        name: title,
+        term,
+        text,
+        ...(term === "opportunity" && when && { trigger: `Quando ${when[1]}` }),
+      });
     }
     return actions;
   }
