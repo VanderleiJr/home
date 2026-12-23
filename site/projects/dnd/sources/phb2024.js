@@ -1098,6 +1098,193 @@
     return data;
   }
 
+  // ---------- Combate: o que cada coisa gasta no turno ----------
+
+  /*
+    O livro usa termos de jogo fixos para dizer o custo de uma opção:
+    "como uma Ação Bônus", "executar uma Reação", "como uma ação Usar
+    Magia". Cada frase de uma característica é testada contra esses
+    verbos (não basta citar o termo: "enquanto sua Fúria…" ou "a criatura
+    pode usar a própria Reação" não são opções suas).
+  */
+  const ACTION_VERBS = {
+    bonus:
+      /como (?:uma|um) ação bônus|(?:executar|usar|realizar) (?:uma|essa|esta|sua) ação bônus/i,
+    reaction: /como uma reação|(?:executar|usar) (?:uma|sua|essa) reação/i,
+    action:
+      /como uma ação (?:usar magia|usar objeto|magia)\b|(?:executar|usar) uma ação (?:usar magia|usar objeto)\b/i,
+  };
+  // Frases que citam o termo sem ser uma opção do personagem: efeitos em
+  // outra criatura, listas ("uma ação, Ação Bônus ou Reação"), partes de
+  // uma ação já contada ("como parte dessa…") e restrições.
+  const NOT_MINE =
+    /própria (?:reação|ação bônus)|reação dele|turnos? dele|um alvo pode|uma criatura pode (?:executar|usar)|ação, (?:uma )?ação bônus ou|como parte d|não exija|condição encerra/i;
+  // Início de frase que diz quando a opção vale (o "gatilho").
+  const WHEN =
+    /^(?:quando|sempre que|ao|após|se|imediatamente|enquanto|caso)\b/i;
+
+  // Gatilho: a oração antes de "…, você pode" ou, sem ela, o "ao …" logo
+  // depois do termo ("uma Reação ao sofrer dano"). Encurtado para caber.
+  function triggerOf(sentence) {
+    const before = /^(.*?),\s*(?:você\s+)?(?:também\s+)?pode\b/i.exec(sentence);
+    let out = before && WHEN.test(before[1]) ? before[1] : null;
+    if (!out) {
+      const after =
+        /(?:reação|ação bônus)\s+((?:ao|quando|sempre que)\s[^,.;]+?)(?=\s+para\b|[,.;]|$)/i.exec(
+          sentence,
+        );
+      out = after ? after[1] : null;
+    }
+    if (!out) return null;
+    out = out.replace(/-\s+-/g, "-"); // hífen de fim de linha repetido
+    out = out.charAt(0).toUpperCase() + out.slice(1);
+    return out.length > 140 ? `${out.slice(0, 139).trimEnd()}…` : out;
+  }
+
+  // "Pontos de Foco" e "gastar 1 Ponto de Foco": compara sem plural.
+  const loose = (s) => DND.norm(s).replace(/s\b/g, "");
+
+  /*
+    Marca uma característica/traço/talento: .actions = [{ kind, trigger }]
+    (kind = action | bonus | reaction | free, um de cada no máximo), .resource =
+    o recurso de classe que ela gasta (nome como em RESOURCES) e .attacks
+    = quantos ataques a ação Atacar passa a ter (Ataque Extra e afins).
+  */
+  function tagActions(f, classId) {
+    const text = (f.text || []).map((p) => p.text || "").join(" ");
+    if (!text) return f;
+    const actions = [];
+    for (const s of text.split(/(?<=[.!?])\s+/)) {
+      if (NOT_MINE.test(s)) continue;
+      for (const [kind, verb] of Object.entries(ACTION_VERBS)) {
+        if (!verb.test(s)) continue;
+        const old = actions.find((a) => a.kind === kind);
+        const trigger = triggerOf(s);
+        if (!old) actions.push({ kind, ...(trigger && { trigger }) });
+        else if (!old.trigger && trigger) old.trigger = trigger;
+      }
+      const n = /atacar (duas|três|quatro) vezes, em vez de uma/i.exec(s);
+      if (n) f.attacks = { duas: 2, três: 3, quatro: 4 }[n[1].toLowerCase()];
+    }
+    /*
+      Recurso que não custa ação nenhuma mas é usado no turno (Surto de
+      Ação): vai para a coluna "livre". Sem "no seu turno" no texto
+      (Recuperação Arcana, que é no descanso), fica fora do combate.
+    */
+    const own = (RESOURCES[classId] || []).find(
+      (r) => DND.norm(f.name) === DND.norm(r.name || r.column || ""),
+    );
+    if (!actions.length && own && /no seu turno/i.test(text))
+      actions.push({ kind: "free" });
+    if (!actions.length) return f;
+    f.actions = actions;
+    // Recurso: a característica que o explica, ou uma frase que o gasta.
+    const spends = text
+      .split(/(?<=[.!?])\s+/)
+      .filter((s) => /gast/i.test(s))
+      .map(loose);
+    const res = (RESOURCES[classId] || []).find(
+      (r) =>
+        DND.norm(f.name) === DND.norm(r.feature || r.name || r.column) ||
+        spends.some((s) => s.includes(loose(r.name || r.column))),
+    );
+    if (res) f.resource = res.name || res.column;
+    return f;
+  }
+
+  // Magias: o tempo de conjuração já diz o tipo; o resto da frase
+  // ("…, que você executa quando …") é o gatilho.
+  function spellAction(s) {
+    const kind = /^ação bônus/i.test(s.castingTime)
+      ? "bonus"
+      : /^reação/i.test(s.castingTime)
+        ? "reaction"
+        : /^(?:uma )?ação\b/i.test(s.castingTime)
+          ? "action"
+          : null;
+    if (!kind) return; // minutos ou horas: fora do combate
+    const rest = /,\s*que você (?:executa|realiza)\s+(.+)$/i.exec(
+      s.castingTime,
+    );
+    s.action = {
+      kind,
+      ...(rest && {
+        trigger: rest[1].charAt(0).toUpperCase() + rest[1].slice(1),
+      }),
+    };
+  }
+
+  function linkActions(data) {
+    for (const cls of data.classes) {
+      cls.features.forEach((f) => tagActions(f, cls.id));
+      for (const sub of cls.subclasses)
+        sub.features.forEach((f) => tagActions(f, cls.id));
+      for (const g of cls.optionGroups || [])
+        g.options.forEach((o) => tagActions(o, cls.id));
+    }
+    for (const sp of data.species) sp.traits.forEach((tr) => tagActions(tr));
+    data.feats.forEach((f) => tagActions(f));
+    data.spells.forEach(spellAction);
+    return data;
+  }
+  // O Guia do Mestre (outro source) usa as mesmas palavras: reaproveita.
+  DND.tagActions = tagActions;
+
+  /*
+    Ações comuns (Atacar, Esquivar…): nome e resumo vêm da tabela "Ações"
+    do capítulo 1; a regra completa, do verbete "<Nome> [Ação]" do
+    Glossário de Regras. Os verbetes "Ação", "Ação Bônus", "Reação",
+    "Deslocamento" e o do Ataque de Oportunidade (a reação que todo mundo
+    tem) entram como term, para o ⓘ dos títulos das colunas. É uma lista
+    (com ids) porque o DND.merge só junta listas.
+  */
+  const TERMS = {
+    action: "Ação",
+    bonus: "Ação Bônus",
+    reaction: "Reação",
+    opportunity: "Ataques de Oportunidade",
+    speed: "Deslocamento",
+  };
+  function extractActions(book) {
+    // Verbete do glossário: título no corpo 13, texto até o próximo título.
+    const glossary = (title) => {
+      const i = book.lines.findIndex(
+        (l) => l.size === 13 && DND.norm(l.text) === DND.norm(title),
+      );
+      if (i < 0) return null;
+      const lines = [];
+      for (let k = i + 1; k < book.lines.length; k++) {
+        if (book.lines[k].size >= 13) break;
+        lines.push(book.lines[k]);
+      }
+      return DND.paragraphs(lines.filter((l) => !isNoise(l)));
+    };
+    const t = tableNamed(book, "Ações");
+    const actions = (t?.rows || []).map((r) => ({
+      id: slug(r[0]),
+      name: r[0],
+      kind: "action",
+      summary: r[1],
+      text: glossary(`${r[0]} [Ação]`) || [{ text: r[1] }],
+    }));
+    for (const [term, title] of Object.entries(TERMS)) {
+      const text = glossary(title);
+      if (!text) continue;
+      // Ataque de Oportunidade: o gatilho é o "quando …" da 1ª frase.
+      const when = /\bquando\s([^.,;]+?)(?=\s+usando\b|[.,;])/i.exec(
+        text[0]?.text || "",
+      );
+      actions.push({
+        id: `termo-${term}`,
+        name: title,
+        term,
+        text,
+        ...(term === "opportunity" && when && { trigger: `Quando ${when[1]}` }),
+      });
+    }
+    return actions;
+  }
+
   // Formato: "Aumente <atributo> ou <atributo> em 1, até no máximo 20."
   function parseAsi(text) {
     const from = abilitiesIn(text);
@@ -1469,7 +1656,7 @@
     name: "Livro do Jogador (2024)",
     // Versão do extrator: suba o número sempre que a leitura mudar, para
     // que os dados guardados no navegador (store.js) sejam relidos.
-    version: 7,
+    version: 8,
     edition: "2024",
     lang: "pt-BR",
     sha256: [
@@ -1482,20 +1669,23 @@
       fixDropCaps(book);
       markStatBlocks(book);
       const outline = DND.outline(book, { headings, skip: isFooter });
-      return linkSpells({
-        source: this.id,
-        offset: pageOffset(book),
-        outline,
-        toc: DND.parseToc(book, this.tocPages),
-        classes: extractClasses(book, outline),
-        backgrounds: extractBackgrounds(book, outline),
-        species: extractSpecies(book, outline),
-        feats: extractFeats(book, outline),
-        languages: extractLanguages(book),
-        skills: extractSkills(book),
-        spells: extractSpells(book, outline),
-        equipment: extractEquipment(book, outline),
-      });
+      return linkActions(
+        linkSpells({
+          source: this.id,
+          offset: pageOffset(book),
+          outline,
+          toc: DND.parseToc(book, this.tocPages),
+          classes: extractClasses(book, outline),
+          backgrounds: extractBackgrounds(book, outline),
+          species: extractSpecies(book, outline),
+          feats: extractFeats(book, outline),
+          languages: extractLanguages(book),
+          skills: extractSkills(book),
+          spells: extractSpells(book, outline),
+          equipment: extractEquipment(book, outline),
+          actions: extractActions(book),
+        }),
+      );
     },
   });
 })(globalThis);

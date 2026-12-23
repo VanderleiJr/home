@@ -534,9 +534,10 @@
     if (kind === "long") return {};
     const out = { ...used };
     for (const r of rules) {
-      if (r.rest === "short") delete out[r.column];
-      if (r.rest === "one" && out[r.column])
-        out[r.column] = Math.max(0, out[r.column] - 1);
+      // A ficha guarda os usos pelo nome (Surto de Ação não tem coluna).
+      const key = r.name || r.column;
+      if (r.rest === "short") delete out[key];
+      if (r.rest === "one" && out[key]) out[key] = Math.max(0, out[key] - 1);
     }
     return out;
   }
@@ -583,6 +584,58 @@
     resources: {},
     concentration: null,
     exhaustion: Math.max(0, play.exhaustion - 1),
+  });
+
+  /*
+    Turno de combate: o que já foi gasto (ação, Ação Bônus, Reação) e
+    quantos metros já andou. Guarda o gasto, não o que sobra: se o
+    Deslocamento mudar no meio do turno (uma magia, uma condição), o que
+    resta continua certo. A Reação volta no início do seu turno, por isso
+    "novo turno" limpa tudo junto.
+  */
+  const TURN = {
+    action: false,
+    bonus: false,
+    reaction: false,
+    moved: 0,
+    dash: false,
+  };
+  // Personagens salvos antes disto não têm .turn: começam do zero.
+  const turnOf = (play) => ({ ...TURN, ...play.turn });
+  const useTurn = (play, kind, on = !turnOf(play)[kind]) => ({
+    ...play,
+    turn: { ...turnOf(play), [kind]: on },
+  });
+  const newTurn = (play) => ({ ...play, turn: { ...TURN } });
+  // Correr (Disparada) dá mais um Deslocamento inteiro neste turno.
+  const movementMax = (play, speed) => speed * (turnOf(play).dash ? 2 : 1);
+  const movementLeft = (play, speed) =>
+    Math.max(0, movementMax(play, speed) - turnOf(play).moved);
+  /*
+    Anda (metros > 0) ou desfaz (< 0), sem passar do máximo nem de 0.
+    Arredonda a 0,1 m: 1,5 + 1,5 em ponto flutuante não dá 3 exato.
+  */
+  function move(play, meters, speed) {
+    const t = turnOf(play);
+    const moved = Math.min(
+      movementMax(play, speed),
+      Math.max(0, Math.round((t.moved + meters) * 10) / 10),
+    );
+    return { ...play, turn: { ...t, moved } };
+  }
+  // Desligar o Correr devolve o excedente: andado fica no máximo normal.
+  function dash(play, on, speed) {
+    const t = { ...turnOf(play), dash: on };
+    if (!on) t.moved = Math.min(t.moved, speed);
+    return { ...play, turn: t };
+  }
+  // Gasta (n > 0) ou devolve (n < 0) usos de um recurso, entre 0 e o total.
+  const useResource = (play, name, total, n = 1) => ({
+    ...play,
+    resources: {
+      ...play.resources,
+      [name]: Math.max(0, Math.min(total, (play.resources?.[name] || 0) + n)),
+    },
   });
 
   /*
@@ -692,6 +745,14 @@
     setTemp,
     spendHitDie,
     restoreResources,
+    turnOf,
+    useTurn,
+    newTurn,
+    movementMax,
+    movementLeft,
+    move,
+    dash,
+    useResource,
     resourceTotal,
     resourceRest,
     shortRest,

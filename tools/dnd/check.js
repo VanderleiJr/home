@@ -329,6 +329,76 @@ function expect(label, ok, detail = "") {
       }),
     `${tc.length}`,
   );
+  // ---------- Combate: tipo de ação de cada opção ----------
+  // Contagens da leitura de "como uma Ação Bônus", "executar uma
+  // Reação"… (tagActions). Mudou a regra? Confira a lista e atualize.
+  const owners = [
+    ...classes.flatMap((c) => [
+      ...c.features,
+      ...c.subclasses.flatMap((s) => s.features),
+      ...(c.optionGroups || []).flatMap((g) => g.options),
+    ]),
+    ...data.species.flatMap((s) => s.traits),
+    ...data.feats,
+  ];
+  const kinds = (k) =>
+    owners.filter((f) => f.actions?.some((a) => a.kind === k)).length;
+  const byKind = ["action", "bonus", "reaction", "free"].map(kinds);
+  expect(
+    "opções de combate: ação/bônus/reação/livre",
+    same(byKind, [22, 77, 33, 1]),
+    byKind.join("/"),
+  );
+  const noTrigger = owners.filter((f) =>
+    f.actions?.some((a) => a.kind === "reaction" && !a.trigger),
+  );
+  expect(
+    "reações sem gatilho (texto sem 'quando…')",
+    noTrigger.length <= 5,
+    noTrigger.map((f) => f.name).join(", "),
+  );
+  const feature = (cls, name) =>
+    classes
+      .find((c) => c.id === cls)
+      ?.features.concat(
+        classes.find((c) => c.id === cls).subclasses.flatMap((s) => s.features),
+      )
+      .find((f) => f.name === name);
+  const kindOf = (f) => f?.actions?.map((a) => a.kind).join();
+  expect(
+    "amostras: Fúria = bônus (Fúrias), Retaliação = reação, Surto = livre",
+    kindOf(feature("barbaro", "Fúria")) === "bonus" &&
+      feature("barbaro", "Fúria").resource === "Fúrias" &&
+      kindOf(feature("barbaro", "Retaliação")) === "reaction" &&
+      kindOf(feature("guerreiro", "Surto de Ação")) === "free",
+  );
+  const extra = owners.filter((f) => f.attacks).map((f) => f.attacks);
+  expect(
+    "Ataque Extra e afins (5× duas, três, quatro…)",
+    extra.length === 8 && Math.max(...extra) === 4,
+    extra.join(","),
+  );
+  const spellKinds = ["action", "bonus", "reaction"].map(
+    (k) => spells.filter((s) => s.action?.kind === k).length,
+  );
+  const escudo = spells.find((s) => s.id === "escudo-arcano");
+  expect(
+    "magias por tempo: ação/bônus/reação; Escudo Arcano com gatilho",
+    same(spellKinds, [297, 35, 4]) &&
+      escudo?.action?.kind === "reaction" &&
+      /^Quando/.test(escudo.action.trigger || ""),
+    spellKinds.join("/"),
+  );
+  const common = data.actions.filter((a) => a.kind === "action");
+  const terms = data.actions.filter((a) => a.term).map((a) => a.term);
+  expect(
+    "12 ações comuns com regra do glossário + 5 termos",
+    common.length === 12 &&
+      common.every((a) => a.text.length && a.text[0].text !== a.summary) &&
+      same(terms, ["action", "bonus", "reaction", "opportunity", "speed"]),
+    `${common.length} ações · termos ${terms.join(",")}`,
+  );
+
   console.log(
     `   ${spells.filter((s) => s.ritual).length} rituais ·${spells.filter((s) => s.concentration).length} de concentração · ${spells.filter((s) => s.components.cost).length} com componente de custo · ${spells.filter((s) => s.higher).length} com efeito em círculo superior`,
   );
@@ -591,6 +661,42 @@ function expect(label, ok, detail = "") {
       lr.death.fail === 0 &&
       lr.slotsUsed.length === 0 &&
       R.longRest(fresh).exhaustion === 1,
+  );
+  const surgeBack = R.shortRest(
+    { ...fresh, resources: { "Surto de Ação": 1 } },
+    [{ name: "Surto de Ação", rest: "short" }],
+  );
+  expect(
+    "descanso curto devolve recurso sem coluna (Surto de Ação)",
+    !("Surto de Ação" in surgeBack.resources),
+  );
+  // Turno de combate: gasto por tipo, movimento e recursos.
+  let turn = R.useTurn(R.useTurn(fresh, "bonus"), "reaction");
+  turn = R.move(R.move(turn, 1.5, 9), 1.5, 9);
+  expect(
+    "turno: marca bônus/reação; anda 1,5 + 1,5 = 3 m (sobram 6 de 9)",
+    R.turnOf(turn).bonus &&
+      R.turnOf(turn).reaction &&
+      !R.turnOf(turn).action &&
+      R.turnOf(turn).moved === 3 &&
+      R.movementLeft(turn, 9) === 6 &&
+      !R.turnOf(R.useTurn(turn, "bonus")).bonus,
+  );
+  const dashed = R.move(R.dash(turn, true, 9), 30, 9);
+  expect(
+    "turno: Correr dobra (18 m); desligar volta ao máximo normal; novo turno zera",
+    R.turnOf(dashed).moved === 18 &&
+      R.turnOf(R.dash(dashed, false, 9)).moved === 9 &&
+      R.move(fresh, -3, 9).turn.moved === 0 &&
+      JSON.stringify(R.turnOf(R.newTurn(dashed))) ===
+        JSON.stringify(R.turnOf(fresh)),
+  );
+  expect(
+    "recurso: gasta e devolve sem passar de 0 nem do total",
+    R.useResource(fresh, "Fúrias", 3).resources["Fúrias"] === 3 &&
+      R.useResource(fresh, "Fúrias", 3, 5).resources["Fúrias"] === 3 &&
+      R.useResource(fresh, "Fúrias", 3, -9).resources["Fúrias"] === 0 &&
+      R.useResource(fresh, "Ki", 2).resources.Ki === 1,
   );
   // Recursos da classe: quantidade pela tabela ou pela regra da fonte.
   const res = (cls, name) =>

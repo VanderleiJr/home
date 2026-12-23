@@ -759,3 +759,79 @@
   flex-basis: 100%;
   margin: 0;
 }
+
+/* ---------- Em combate ---------- */
+
+/*
+  Quatro colunas (Ação · Bônus · Reação · Movimento) que viram duas ou
+  uma quando a janela estreita: auto-fit + minmax faz isso sem media
+  query, porque quem manda é a largura da janela, não a da tela.
+*/
+.w-combat-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 4px 12px;
+  align-items: start;
+}
+
+/*
+  Fechada, a caixa vira uma linha só: o título dentro do <summary> é o
+  botão de abrir. O h4 fica inline para o triângulo do <summary>
+  aparecer ao lado dele, não numa linha à parte.
+*/
+.w-combat > summary {
+  cursor: pointer;
+}
+
+.w-combat > summary h4 {
+  display: inline;
+  margin: 0;
+}
+
+.w-combat-head {
+  justify-content: flex-end;
+}
+
+.w-combat-col h5 {
+  margin: 4px 0 2px;
+  font-size: 0.9rem;
+  border-bottom: 1px solid currentcolor;
+}
+
+.w-combat-col li {
+  margin-bottom: 3px;
+}
+
+/*
+  Tipo já gasto no turno: a coluna esmaece, mas não some nem trava (o
+  ⓘ ainda serve, e o Mestre pode abrir exceções). O título fica aceso
+  para a caixinha continuar visível.
+*/
+.w-combat-col.is-spent > :not(h5) {
+  opacity: 0.45;
+}
+
+/* Gatilho da reação: logo abaixo do nome, menor e em itálico. */
+.w-trigger {
+  display: block;
+  font-style: italic;
+  line-height: 1.2;
+}
+
+.w-chip {
+  white-space: nowrap;
+}
+
+.w-combat-col details {
+  margin-top: 2px;
+}
+
+.w-combat-col summary {
+  cursor: pointer;
+}
+
+/* Armas dentro do Atacar: recuadas, sem bolinha (já estão sob o título). */
+.w-combat-col li ul {
+  padding-left: 12px;
+  list-style: none;
+}

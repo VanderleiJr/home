@@ -115,6 +115,7 @@ const Wizard = (() => {
       coins: null, // null = ainda o ouro da criação
       items: { added: [], qty: {} }, // veja Rules.inventory
       notes: "",
+      turn: null, // veja Rules.turnOf: o que já foi gasto no turno
     };
   }
 
@@ -2959,6 +2960,349 @@ const Wizard = (() => {
   }
 
   // Descansos: as regras de recuperação ficam no rules.js.
+  // ---------- Em combate ----------
+
+  /*
+    Tudo o que o personagem pode fazer num turno, separado pelo que
+    custa: Ação, Ação Bônus, Reação e o resto (movimento, Surto de
+    Ação). Quem diz o custo é a fonte (tagActions/spellAction leem o
+    livro); aqui só se junta o que o personagem tem e se desenha.
+  */
+  const KINDS = ["action", "bonus", "reaction", "free"];
+
+  // Características, opções escolhidas (invocações…), traços e talentos
+  // (all = também os que não custam ação nenhuma).
+  function combatOwners(d, all = false) {
+    const options = (d.cls?.optionGroups || []).flatMap((g) =>
+      g.options.filter((o) => (c.options[g.id] || []).includes(o.id)),
+    );
+    return [
+      ...gainedFeatures(d),
+      ...options,
+      ...(d.sp?.traits || []),
+      ...d.feats.map((f) => f.feat),
+    ].filter((f) => all || f.actions);
+  }
+
+  /*
+    Recurso ao lado da opção: "Fúrias 2/3" e um botão que gasta um uso.
+    Gasta o mesmo contador da caixa Recursos (c.play.resources), então
+    as duas caixas mostram sempre o mesmo número.
+  */
+  function resourceChip(d, name) {
+    const r = classResources(d).find((x) => x.name === name);
+    if (!r) return null;
+    const left = r.total - Math.min(r.total, c.play.resources[r.name] || 0);
+    const label = t("p.use", { name: r.name });
+    return el(
+      "span",
+      { className: "w-chip" },
+      el(
+        "button",
+        {
+          type: "button",
+          className: "btn w-small",
+          title: label,
+          "aria-label": label,
+          disabled: !left,
+          onclick: () => play((x) => R.useResource(x, r.name, r.total)),
+        },
+        "−1",
+      ),
+      ` ${r.name} ${left}/${r.total}`,
+    );
+  }
+
+  // Uma linha: nome, recurso, ⓘ e, se houver, o gatilho embaixo.
+  const combatRow = (name, { text, trigger, chip, cast } = {}) =>
+    el(
+      "li",
+      {},
+      cast || null,
+      name,
+      chip ? " " : "",
+      chip || "",
+      " ",
+      more(name, text, "ⓘ"),
+      trigger ? el("small", { className: "w-trigger" }, trigger) : null,
+    );
+
+  /*
+    Magias de um tipo num <details>: um mago tem dezenas de magias de
+    ação, que encheriam a coluna. Poucas (até 4) já vêm abertas.
+  */
+  function combatSpells(d, kind) {
+    const list = knownSpells(d).filter((s) => s.action?.kind === kind);
+    if (!list.length) return null;
+    return el(
+      "details",
+      { className: "w-combat-spells", open: list.length <= 4 },
+      el("summary", {}, t("p.combatSpells", { n: list.length })),
+      el(
+        "ul",
+        { className: "sheet-list" },
+        list.map((s) => {
+          const item = spellItem(s);
+          return el(
+            "li",
+            {},
+            castButton(d, s),
+            item.label,
+            " ",
+            item.more,
+            s.action.trigger
+              ? el("small", { className: "w-trigger" }, s.action.trigger)
+              : null,
+          );
+        }),
+      ),
+    );
+  }
+
+  // Ação Atacar: quantos ataques (Ataque Extra) e cada arma com os números.
+  function attackRow(d) {
+    // all: o Ataque Extra não custa ação, então não tem .actions.
+    const n = Math.max(1, ...combatOwners(d, true).map((f) => f.attacks || 1));
+    const atk = (data.actions || []).find((a) => a.id === "atacar");
+    return el(
+      "li",
+      {},
+      el("strong", {}, atk?.name || t("p.attack")),
+      n > 1 ? ` ×${n}` : "",
+      " ",
+      more(atk?.name || t("p.attack"), atk?.text, "ⓘ"),
+      d.attacks.length
+        ? el(
+            "ul",
+            {},
+            d.attacks.map((a) =>
+              el(
+                "li",
+                {},
+                `${a.weapon.name}: ${signed(a.attack)} · ${a.damage} ${a.type}`,
+              ),
+            ),
+          )
+        : null,
+    );
+  }
+
+  /*
+    Duas armas Leves: depois de atacar com uma, a outra ataca como Ação
+    Bônus (regra da propriedade Leve). Só aparece com duas armas leves
+    diferentes no inventário; o ⓘ mostra a propriedade.
+  */
+  function lightRow(d) {
+    const light = d.attacks.filter((a) =>
+      a.weapon.properties?.some((p) => p.id === "leve"),
+    );
+    if (light.length < 2) return null;
+    const prop = data.equipment?.properties?.find((p) => p.id === "leve");
+    return combatRow(t("p.lightAttack"), {
+      text: prop?.text,
+      trigger: light.map((a) => a.weapon.name).join(", "),
+    });
+  }
+
+  function movementBox(d) {
+    const speed = Math.max(
+      0,
+      (d.sp?.speed || 0) + R.exhaustionPenalty(c.play.exhaustion).speed,
+    );
+    const turn = R.turnOf(c.play);
+    const m = (n) => String(n).replace(".", ",");
+    const step = (id, sign, label) =>
+      el(
+        "button",
+        {
+          type: "button",
+          className: "btn w-small",
+          id,
+          title: label,
+          "aria-label": label,
+          disabled: sign > 0 ? !R.movementLeft(c.play, speed) : !turn.moved,
+          onclick: () => play((x) => R.move(x, sign * 1.5, speed)),
+        },
+        sign > 0 ? "+1,5" : "−1,5",
+      );
+    const dash = (data.actions || []).find((a) => a.id === "correr");
+    return el(
+      "div",
+      {},
+      el(
+        "p",
+        { className: "w-row" },
+        el(
+          "strong",
+          { role: "status" },
+          t("p.moveLeft", {
+            n: m(R.movementLeft(c.play, speed)),
+            total: m(R.movementMax(c.play, speed)),
+          }),
+        ),
+      ),
+      el(
+        "p",
+        { className: "w-row" },
+        step("move-back", -1, t("p.moveBack")),
+        step("move-walk", 1, t("p.moveWalk")),
+        el(
+          "label",
+          {},
+          el("input", {
+            type: "checkbox",
+            id: "move-dash",
+            checked: turn.dash,
+            onchange: (e) => play((x) => R.dash(x, e.target.checked, speed)),
+          }),
+          ` ${dash?.name || t("p.dash")}`,
+        ),
+        more(dash?.name || t("p.dash"), dash?.text, "ⓘ"),
+      ),
+    );
+  }
+
+  /*
+    A caixa é um <details>: fora da luta ela fica fechada e não ocupa a
+    ficha. Aberta ou fechada fica guardado no navegador, porque cada
+    clique redesenha a ficha e recriaria o <details> fechado.
+  */
+  const COMBAT_KEY = "dnd-exe:combat";
+  let combatOpen = (() => {
+    try {
+      return localStorage.getItem(COMBAT_KEY) === "1";
+    } catch {
+      return false;
+    }
+  })();
+
+  function sheetCombat(d) {
+    const turn = R.turnOf(c.play);
+    const owners = combatOwners(d);
+    const term = (k) => (data.actions || []).find((a) => a.term === k);
+    const rowsOf = (kind) =>
+      owners
+        .map((f) => [f, f.actions.find((a) => a.kind === kind)])
+        .filter(([, a]) => a)
+        .map(([f, a]) =>
+          combatRow(f.name, {
+            text: f.text,
+            trigger: a.trigger,
+            chip: f.resource && resourceChip(d, f.resource),
+          }),
+        );
+    const common = (data.actions || []).filter(
+      (a) => a.kind === "action" && a.id !== "atacar",
+    );
+    const opportunity = term("opportunity");
+
+    /*
+      Cada coluna tem a sua caixinha de "gasto neste turno". Marcada, a
+      coluna fica esmaecida (.is-spent), mas continua clicável: o ⓘ e os
+      botões ainda servem, e quem decide se pode é o jogador e o Mestre.
+    */
+    const column = (kind, ...content) => {
+      const spent = kind !== "free" && turn[kind];
+      const name = term(kind)?.name || t(`p.kind.${kind}`);
+      return el(
+        "section",
+        { className: `w-combat-col${spent ? " is-spent" : ""}` },
+        el(
+          "h5",
+          {},
+          kind === "free"
+            ? t("p.kind.free")
+            : el(
+                "label",
+                {},
+                el("input", {
+                  type: "checkbox",
+                  id: `turn-${kind}`,
+                  checked: turn[kind],
+                  title: t("p.spent"),
+                  onchange: (e) =>
+                    play((x) => R.useTurn(x, kind, e.target.checked)),
+                }),
+                ` ${name}`,
+              ),
+          " ",
+          more(name, term(kind === "free" ? "speed" : kind)?.text, "ⓘ"),
+        ),
+        ...content,
+      );
+    };
+    const list = (...rows) => {
+      const items = rows.flat().filter(Boolean);
+      return items.length ? el("ul", { className: "sheet-list" }, items) : null;
+    };
+
+    return el(
+      "details",
+      {
+        className: "sheet-box w-combat",
+        open: combatOpen,
+        // toggle dispara depois de abrir/fechar: só guarda, sem redesenhar.
+        ontoggle: (e) => {
+          combatOpen = e.currentTarget.open;
+          try {
+            localStorage.setItem(COMBAT_KEY, combatOpen ? "1" : "");
+          } catch {}
+        },
+      },
+      el("summary", {}, el("h4", {}, t("p.combat"))),
+      el(
+        "div",
+        { className: "w-row w-combat-head" },
+        el(
+          "button",
+          {
+            type: "button",
+            className: "btn",
+            id: "turn-new",
+            onclick: () => play(R.newTurn),
+          },
+          t("p.newTurn"),
+        ),
+      ),
+      el(
+        "div",
+        { className: "w-combat-cols" },
+        column(
+          "action",
+          list(attackRow(d), rowsOf("action")),
+          combatSpells(d, "action"),
+          common.length
+            ? el(
+                "details",
+                { className: "w-combat-common" },
+                el("summary", {}, t("p.commonActions", { n: common.length })),
+                list(common.map((a) => combatRow(a.name, { text: a.text }))),
+              )
+            : null,
+        ),
+        column(
+          "bonus",
+          list(rowsOf("bonus"), lightRow(d)),
+          combatSpells(d, "bonus"),
+        ),
+        column(
+          "reaction",
+          list(
+            opportunity
+              ? combatRow(opportunity.name, {
+                  text: opportunity.text,
+                  trigger: opportunity.trigger,
+                })
+              : null,
+            rowsOf("reaction"),
+          ),
+          combatSpells(d, "reaction"),
+        ),
+        column("free", movementBox(d), list(rowsOf("free"))),
+      ),
+    );
+  }
+
   function playRest(d) {
     const rules = classResources(d);
     return el(
@@ -3013,6 +3357,7 @@ const Wizard = (() => {
           el("div", {}, playResources(d), playSlots(d)),
         ),
         playStatus(d),
+        sheetCombat(d),
         sheetAbilities(d),
         el("div", { className: "sheet-cols" }, sheetAttacks(d), sheetSpells(d)),
         sheetFeatures(d),

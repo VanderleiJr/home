@@ -54,6 +54,12 @@ module.exports = async function checkDmg({ DND, PDF, expect, file, base }) {
 
   // Dádivas épicas: talentos "epic-boon" a partir do 19º nível, sem
   // aumento de atributo e sem vazar a folha de rosto da parte seguinte.
+  // Combate: mesma leitura de Ação Bônus/Reação do Livro do Jogador.
+  const tagged = [...subs.flatMap((s) => s.features), ...data.feats]
+    .filter((f) => f.actions)
+    .map((f) => `${f.name}=${f.actions.map((a) => a.kind).join("+")}`);
+  expect("opções de combate marcadas", tagged.length > 0, tagged.join(", "));
+
   const boons = data.feats;
   expect("26 dádivas épicas", boons.length === 26, `${boons.length}`);
   expect(
