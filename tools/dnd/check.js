@@ -280,8 +280,57 @@ function expect(label, ok, detail = "") {
     fireball &&
       `${fireball.level}º círculo, ${fireball.school}, ${fireball.range}, ${fireball.classes.join("/")}`,
   );
+  // Magias dadas por características, traços e talentos (linkSpells).
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const tagged = (list) => list.filter((x) => x.spells).length;
+  const classFeatures = classes.flatMap((c) => [
+    ...c.features,
+    ...c.subclasses.flatMap((s) => s.features),
+  ]);
+  const invocations = classes.flatMap((c) =>
+    (c.optionGroups || []).flatMap((g) => g.options),
+  );
+  const lineages = data.species.flatMap((s) =>
+    s.traits.flatMap((t) => [t, ...(t.options || [])]),
+  );
+  const linked = [
+    tagged(classFeatures),
+    tagged(invocations),
+    tagged(lineages),
+    data.feats.filter((f) => f.spells?.fixed).length,
+  ];
+  expect(
+    "magias concedidas: características/invocações/espécies/talentos",
+    same(linked, [21, 12, 10, 4]),
+    linked.join("/"),
+  );
+  const ranger = classes
+    .find((c) => c.id === "guardiao")
+    .features.find((f) => f.level === 1 && f.spells);
+  expect(
+    "amostra: Guardião já tem Marca do Predador",
+    ranger?.spells.includes("marca-do-predador"),
+  );
+  const choices = data.feats.filter(
+    (f) => f.spells?.schools || f.spells?.ritual,
+  );
+  expect(
+    "talentos com escolha por escola ou ritual",
+    choices.length === 3,
+    `${choices.length}`,
+  );
+  const tc = [...classes, ...data.backgrounds].filter((x) => x.toolChoice);
+  expect(
+    "escolhas de ferramenta (Bardo: 3 instrumentos)",
+    tc.length === 7 &&
+      same(classes.find((c) => c.id === "bardo").toolChoice, {
+        count: 3,
+        kinds: ["instrument"],
+      }),
+    `${tc.length}`,
+  );
   console.log(
-    `   ${spells.filter((s) => s.ritual).length} rituais · ${spells.filter((s) => s.concentration).length} de concentração · ${spells.filter((s) => s.components.cost).length} com componente de custo · ${spells.filter((s) => s.higher).length} com efeito em círculo superior`,
+    `   ${spells.filter((s) => s.ritual).length} rituais ·${spells.filter((s) => s.concentration).length} de concentração · ${spells.filter((s) => s.components.cost).length} com componente de custo · ${spells.filter((s) => s.higher).length} com efeito em círculo superior`,
   );
 
   // ---------- Vazamentos no texto ----------
@@ -655,6 +704,23 @@ function expect(label, ok, detail = "") {
   expect(
     "Domínio da Vida nível 5: 6 magias sempre preparadas, todas existentes",
     life.length === 6 && life.every((id) => spellIds.has(id)),
+  );
+  // featureSpells: linhagem por nível do personagem + talento fixo.
+  const elf = data.species.find((s) => s.id === "elfo");
+  const lineage = elf.traits.find((t) => t.options);
+  const drow = lineage.options.find((o) => o.spells?.length === 3);
+  const fsAt = (level) =>
+    R.featureSpells({
+      cls: by(classes, "Paladino"),
+      level,
+      species: elf,
+      traits: { [lineage.name]: drow.name },
+      feats: [data.feats.find((f) => f.id === "telepatico")],
+    }).length;
+  expect(
+    "featureSpells: Paladino elfo telepático nível 1/3/5 → 2/4/6",
+    eqv([fsAt(1), fsAt(3), fsAt(5)], [2, 4, 6]),
+    [fsAt(1), fsAt(3), fsAt(5)].join("/"),
   );
   const listed = classes.flatMap((c) =>
     c.subclasses.flatMap((s) =>

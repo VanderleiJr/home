@@ -310,6 +310,7 @@
       "standard": "Conjunto padrão ({list})",
       "pointBuy": "Compra de pontos ({n})",
       "roll": "Rolar 4d6 (descarta o menor)",
+      "manual": "Manual (digitar os valores)",
       "rollButton": "🎲 Rolar seis vezes",
       "rolled": "Resultados: {list}",
       "pointsLeft": "Pontos restantes: {n}",
@@ -351,6 +352,15 @@
       "pact": "{n} espaço(s) de {circle}º círculo",
       "landList": "Terreno",
       "granted": "Sempre preparadas (subclasse)",
+      "featureSpells": "Magias de características e talentos",
+      "typed": {
+        "instrument": "ex.: alaúde",
+        "games": "ex.: dados"
+      },
+      "typedLegend": {
+        "instrument": "Instrumentos musicais (digite)",
+        "games": "Kits de jogos (digite)"
+      },
       "featList": "Lista de magias",
       "noSpells": "Este personagem não conjura magias (ainda).",
       "inventory": "Inventário",

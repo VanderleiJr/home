@@ -205,10 +205,16 @@
     // Rótulo quebrado em duas linhas ("Proficiências com" / "Ferramentas"):
     // a segunda metade vem como um campo vazio logo depois.
     const fields = [];
+    // Quando o valor também quebra ("Proficiências com" / "Escolha 3
+    // Instrumentos", depois "Ferramentas" / "Musicais"), o rótulo de cima
+    // termina numa preposição: junta rótulo com rótulo e valor com valor.
     for (const f of raw) {
       const prev = fields.at(-1);
       if (prev && !f.value && prev.value) prev.label += " " + f.label;
-      else fields.push({ ...f });
+      else if (prev && /\s(com|em|de)$/i.test(prev.label)) {
+        prev.label += " " + f.label;
+        prev.value = DND.join(prev.value, f.value);
+      } else fields.push({ ...f });
     }
     const traits = { fields };
     for (const { label, value } of fields) {
@@ -963,7 +969,133 @@
     const ac =
       /usando armadura[^.]*bônus de \+(\d) na Classe de Armadura/i.exec(all);
     if (ac) out.ac = { bonus: Number(ac[1]), armored: true };
+    // Magia à escolha de uma ou duas escolas ("da escola de magia <A> ou <B>").
+    const school =
+      /magia de 1º círculo da escola de magia (\S+) ou (\S+?)\./i.exec(all);
+    if (school && !out.spells)
+      out.spells = { cantrips: 0, level1: 1, schools: [school[1], school[2]] };
+    // Rituais: tantas magias quanto o Bônus de Proficiência ("prof").
+    if (
+      /igual ao seu Bônus de Proficiência que tem o marcador Ritual/i.test(all)
+    )
+      out.spells = { cantrips: 0, level1: "prof", ritual: true };
     return out;
+  }
+
+  /*
+    Escolha de ferramenta nas proficiências da classe e do antecedente:
+    "Escolha <N> Instrumentos Musicais", "Escolha um tipo de Kit de Jogos",
+    "Escolha um tipo de Ferramentas de Artesão ou Instrumento Musical".
+    Devolve { count, kinds } (artisan = há lista no capítulo de
+    equipamento; instrument/games = o livro não lista os tipos, então a
+    pessoa digita).
+  */
+  function toolChoice(text) {
+    const m = /^Escolha (\S+)(?: tipos?)?(?: de)? (.+?)(?:\s*\(|$)/i.exec(
+      text || "",
+    );
+    if (!m) return null;
+    const count = Number(m[1]) || WORDS[DND.norm(m[1])] || 1;
+    const kinds = [
+      [/artes[ãa]o/i, "artisan"],
+      [/instrumento/i, "instrument"],
+      [/kit de jogos/i, "games"],
+    ]
+      .filter(([re]) => re.test(m[2]))
+      .map(([, k]) => k);
+    return kinds.length ? { count, kinds } : null;
+  }
+
+  /*
+    Magias que uma característica, traço ou talento dá sem contar no
+    limite de preparadas. Lê frase por frase procurando nomes da lista de
+    magias, só nas frases em que a pessoa "conhece", "aprende" ou tem a
+    magia "preparada"; frases de sugestão ("… são recomendados") ficam
+    de fora. Invocações usam outro formato ("pode conjurar <magia> sem
+    gastar…"): aí vale só o nome logo depois de "conjurar".
+  */
+  function spellLinker(spells) {
+    const ids = new Map(spells.map((s) => [s.name, s.id]));
+    const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const alt = [...ids.keys()]
+      .sort((a, b) => b.length - a.length) // nome mais longo primeiro
+      .map(esc)
+      .join("|");
+    // \p{L} = qualquer letra (com acento também): evita achar "Luz" em "Luzes".
+    // "de/da/do" antes = parte de outro nome ("Deslocamento de Voo",
+    // "Domínio da Luz"), não a magia.
+    const anyName = new RegExp(
+      `(?<!\\p{L})(?<!\\s(?:de|da|do) )(${alt})(?!\\p{L})`,
+      "gu",
+    );
+    const afterCast = new RegExp(
+      `conjurar (?:a magia )?(${alt})(?!\\p{L})`,
+      "gu",
+    );
+    return (paragraphs) => {
+      const text = (paragraphs || []).reduce(
+        (all, p) => DND.join(all, p.text || ""),
+        "",
+      );
+      const out = new Set();
+      for (const s of text.split(/(?<=[.!?])\s+/)) {
+        if (/recomendad|se já o conhece/i.test(s)) continue;
+        if (/conhece|aprende|preparad/i.test(s))
+          for (const m of s.matchAll(anyName)) out.add(ids.get(m[1]));
+        if (/sem gastar/i.test(s))
+          for (const m of s.matchAll(afterCast)) out.add(ids.get(m[1]));
+      }
+      return [...out];
+    };
+  }
+
+  // Marca em cada característica/traço/talento as magias que ele dá:
+  // .spells = [ids] (traço de linhagem por nível: [{ id, level }]).
+  function linkSpells(data) {
+    const find = spellLinker(data.spells);
+    // Nome sozinho na célula, comparado sem plural: o livro às vezes
+    // escreve "Passos" onde a magia se chama "Passo".
+    const loose = (s) => DND.norm(s).replace(/s\b/g, "");
+    const exact = new Map(data.spells.map((s) => [loose(s.name), s.id]));
+    const tag = (owner, text = owner.text) => {
+      const ids = find(text);
+      if (ids.length) owner.spells = ids;
+    };
+    for (const cls of data.classes) {
+      cls.features.forEach((f) => tag(f));
+      for (const sub of cls.subclasses) sub.features.forEach((f) => tag(f));
+      for (const g of cls.optionGroups || []) g.options.forEach((o) => tag(o));
+    }
+    for (const sp of data.species)
+      for (const tr of sp.traits) {
+        tag(tr);
+        for (const o of tr.options || []) {
+          // Tabela de linhagem: colunas "Nível 1/3/5"; a do nível 1 é uma
+          // frase, as outras costumam ser só o nome da magia.
+          const rows = Object.entries(o.values || {})
+            .map(([k, v]) => [Number((/(\d+)/.exec(k) || [])[1]), v])
+            .filter(([lv]) => lv);
+          const spells = rows.flatMap(([level, v]) =>
+            (exact.has(loose(v))
+              ? [exact.get(loose(v))]
+              : find([{ text: v }])
+            ).map((id) => ({ id, level })),
+          );
+          if (o.text)
+            spells.push(...find(o.text).map((id) => ({ id, level: 1 })));
+          if (spells.length) o.spells = spells;
+        }
+      }
+    for (const f of data.feats) {
+      const fixed = find(f.text);
+      if (fixed.length)
+        f.spells = { cantrips: 0, level1: 0, ...f.spells, fixed };
+    }
+    for (const x of [...data.classes, ...data.backgrounds]) {
+      const tc = toolChoice(x.tools ?? x.tool);
+      if (tc) x.toolChoice = tc;
+    }
+    return data;
   }
 
   // Formato: "Aumente <atributo> ou <atributo> em 1, até no máximo 20."
@@ -1337,7 +1469,7 @@
     name: "Livro do Jogador (2024)",
     // Versão do extrator: suba o número sempre que a leitura mudar, para
     // que os dados guardados no navegador (store.js) sejam relidos.
-    version: 6,
+    version: 7,
     edition: "2024",
     lang: "pt-BR",
     sha256: [
@@ -1350,7 +1482,7 @@
       fixDropCaps(book);
       markStatBlocks(book);
       const outline = DND.outline(book, { headings, skip: isFooter });
-      return {
+      return linkSpells({
         source: this.id,
         offset: pageOffset(book),
         outline,
@@ -1363,7 +1495,7 @@
         skills: extractSkills(book),
         spells: extractSpells(book, outline),
         equipment: extractEquipment(book, outline),
-      };
+      });
     },
   });
 })(globalThis);

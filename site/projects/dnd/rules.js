@@ -282,6 +282,44 @@
   }
 
   /*
+    Magias que vêm de características (não contam no limite de
+    preparadas): classe e subclasse até o nível, opções escolhidas
+    (invocações…), traços da espécie e da linhagem escolhida (por nível
+    do personagem) e as fixas dos talentos. O source marca .spells em
+    cada uma; aqui só se filtra pelo que o personagem tem.
+    Devolve [{ id, from }] (from = nome de onde veio, para a lista).
+  */
+  function featureSpells({
+    cls,
+    sub,
+    level,
+    options = {},
+    species,
+    traits = {},
+    feats = [],
+  }) {
+    const out = [];
+    const add = (ids, from) => {
+      for (const s of ids || []) {
+        const id = typeof s === "string" ? s : s.level <= level ? s.id : null;
+        if (id && !out.some((x) => x.id === id)) out.push({ id, from });
+      }
+    };
+    for (const f of [...(cls?.features || []), ...(sub?.features || [])])
+      if (f.level <= level) add(f.spells, f.name);
+    for (const g of cls?.optionGroups || [])
+      for (const o of g.options)
+        if ((options[g.id] || []).includes(o.id)) add(o.spells, o.name);
+    for (const tr of species?.traits || []) {
+      add(tr.spells, tr.name);
+      const o = tr.options?.find((x) => x.name === traits[tr.name]);
+      if (o) add(o.spells, o.name);
+    }
+    for (const f of feats) add(f.spells?.fixed, f.name);
+    return out;
+  }
+
+  /*
     Marcos da classe pelo nome da característica na tabela: em que
     níveis ela ganha subclasse, aumento de atributo, dádiva épica,
     estilo de luta. Os nomes vêm do livro; aqui só o padrão de busca.
@@ -641,6 +679,7 @@
     maxSpellLevel,
     casting,
     grantedSpells,
+    featureSpells,
     milestones,
     featAllowed,
     skillIds,
