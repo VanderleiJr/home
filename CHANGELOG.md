@@ -4,6 +4,24 @@ O que muda no site a cada versão. A numeração segue o [SemVer](https://semver
 patch (0.2.1) = correções; minor (0.3.0) = projeto novo ou funcionalidade grande; major = mudança que quebra algo
 (URLs, dados salvos no navegador). A série 0.x é o site em desenvolvimento, ainda não divulgado; a 1.0.0 será o lançamento.
 
+## 0.10.1 — 2026-12-23
+
+### Corrigido
+
+- **d&d.exe**: magias que vêm de características de classe e subclasse, invocações, espécies (linhagens de elfo, gnomo e
+  tiferino, Aasimar) e talentos (Telepático, Telecinético, Tocado por Fadas, Tocado pelas Sombras) agora aparecem na
+  etapa Magias e na ficha, sem contar no limite de magias preparadas.
+- **d&d.exe**: Tocado por Fadas, Tocado pelas Sombras e Conjurador Ritualista deixam escolher a magia de 1º círculo
+  certa (da escola indicada ou de ritual).
+- **d&d.exe**: quando o livro manda escolher instrumentos musicais ou kits de jogos sem listar os tipos (Bardo, Artista,
+  Músico, Guarda, Nobre, Soldado, Monge), agora você digita cada um; os de várias origens ficam num quadro só, e o
+  aviso de pendência some quando estão preenchidos.
+
+### Novo
+
+- **d&d.exe**: quarto método de atributos, "Manual", para digitar os valores livremente (começa com os do método
+  anterior).
+
 ## 0.10.0 — 2026-12-10
 
 ### Novo
