@@ -172,6 +172,9 @@
             };
           })
           .sort((a, b) => a.level - b.level);
+        // Ação Bônus, Reação…: a mesma leitura do Livro do Jogador.
+        if (DND.tagActions)
+          features.forEach((f) => DND.tagActions(f, slug(cls)));
         return {
           id: slug(name),
           name: titleCase(name),
@@ -209,20 +212,22 @@
       (n) => DND.norm(n.title) === "dadivas epicas",
     );
     if (!section) return [];
-    return section.children.map((node) => {
-      const id = slug(node.title);
-      return {
-        id: BOON_ALIASES[id] || id,
-        name: titleCase(node.title),
-        source: "dmg2014",
-        page: node.page,
-        category: "epic-boon",
-        categoryName: "Dádiva Épica",
-        prerequisite: { level: 19, other: [] },
-        repeatable: false,
-        text: paragraphs(DND.body(book, node, { skip: isNoise })),
-      };
-    });
+    return section.children
+      .map((node) => {
+        const id = slug(node.title);
+        return {
+          id: BOON_ALIASES[id] || id,
+          name: titleCase(node.title),
+          source: "dmg2014",
+          page: node.page,
+          category: "epic-boon",
+          categoryName: "Dádiva Épica",
+          prerequisite: { level: 19, other: [] },
+          repeatable: false,
+          text: paragraphs(DND.body(book, node, { skip: isNoise })),
+        };
+      })
+      .map((f) => (DND.tagActions ? DND.tagActions(f) : f));
   }
 
   DND.registerSource({
@@ -230,7 +235,7 @@
     name: "Guia do Mestre (2014)",
     // Nome curto: etiqueta das opções que vêm deste livro no criador.
     short: "Guia do Mestre",
-    version: 2,
+    version: 3,
     edition: "2014",
     lang: "pt-BR",
     sha256: [
